@@ -1,4 +1,5 @@
 import { contactLinks } from "../lib/content.mjs";
+import Image from "next/image";
 
 export default function SiteFooter({ contact, socials = [] }) {
   const links = contactLinks(contact);
@@ -8,7 +9,7 @@ export default function SiteFooter({ contact, socials = [] }) {
         <div className="footer-grid">
           <div className="footer-brand">
             <a className="brand" href="/">
-              <span className="brand-mark"><img src="/assets/ovira-logo.png" alt="" width="40" height="40" /></span>
+              <span className="brand-mark"><Image src="/assets/ovira-logo.png" alt="" width={40} height={40} sizes="40px" /></span>
               <span className="brand-word">OVIRA<small>Life Begins Here</small></span>
             </a>
             <p>Fertility information, thoughtful science, and support for every journey.</p>
