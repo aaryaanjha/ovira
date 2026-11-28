@@ -2,6 +2,7 @@ import IVFCycle from "../../components/IVFCycle";
 import { ArticleCard, ContactRibbon, MythPreview, PopularGuides } from "../../components/PublicContent";
 import { publicArticles, publicContact, publicMyths, publicSlides, publicTestimonials } from "../../lib/store.mjs";
 import { pageMetadata } from "../../lib/seo.mjs";
+import Image from "next/image";
 
 export const metadata = pageMetadata({
   title: "Fertility & IVF Guidance in India",
@@ -37,8 +38,9 @@ export default async function Home() {
           </div>
         </div>
         <figure className="hero-art hero-feature">
-          <img className="hero-photo" src={heroSlide.image} alt={heroSlide.alt} width="1200" height="900"
-            loading="eager" fetchPriority="high" decoding="async" />
+          <Image className="hero-photo" src={heroSlide.image} alt={heroSlide.alt} width={1200} height={900}
+            sizes="(max-width: 700px) calc(100vw - 38px), (max-width: 900px) 435px, 510px"
+            priority preload />
           <figcaption>{heroSlide.caption}</figcaption>
         </figure>
       </section>
