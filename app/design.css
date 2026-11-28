@@ -1648,3 +1648,19 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+@media (min-width: 701px) {
+  .ivf-cycle-mini-orbit,
+  .ivf-cycle-mini-number {
+    animation: none;
+  }
+
+  .contact-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .contact-marquee:hover .contact-marquee-track,
+  .contact-marquee:focus-within .contact-marquee-track {
+    animation-play-state: running;
+  }
+}
