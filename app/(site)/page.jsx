@@ -40,7 +40,7 @@ export default async function Home() {
         <figure className="hero-art hero-feature">
           <Image className="hero-photo" src={heroSlide.image} alt={heroSlide.alt} width={1200} height={900}
             sizes="(max-width: 700px) calc(100vw - 38px), (max-width: 900px) 435px, 510px"
-            priority preload />
+            preload />
           <figcaption>{heroSlide.caption}</figcaption>
         </figure>
       </section>
