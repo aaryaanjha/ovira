@@ -45,8 +45,8 @@ export default function MythQuestionForm() {
           consent: Boolean(values.consent),
         }),
       });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "Please try again.");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || "We could not send your question. Please try again or call us directly.");
       setStatus("success");
       form.reset();
     } catch (submitError) {

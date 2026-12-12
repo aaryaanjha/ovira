@@ -8,8 +8,8 @@ export default function SiteFooter({ contact, socials = [] }) {
       <div className="wrap">
         <div className="footer-grid">
           <div className="footer-brand">
-            <a className="brand" href="/">
-              <span className="brand-mark"><Image src="/assets/ovira-logo.png" alt="" width={40} height={40} sizes="40px" /></span>
+            <a className="brand" href="/" aria-label="OVIRA home">
+              <span className="brand-mark"><Image src="/assets/ovira-logo.png" alt="OVIRA fertility care emblem" width={40} height={40} sizes="40px" /></span>
               <span className="brand-word">OVIRA<small>Life Begins Here</small></span>
             </a>
             <p>Fertility information, thoughtful science, and support for every journey.</p>
@@ -24,8 +24,8 @@ export default function SiteFooter({ contact, socials = [] }) {
             <a href={links.phone}>{contact.phone}</a>
             <a href={links.whatsapp} target="_blank" rel="nofollow noopener noreferrer">WhatsApp us</a>
             <a href={links.email}>{contact.email}</a>
-            {!!socials.length && <div className="footer-socials" aria-label="Social links">
-              {socials.map(social => <a key={social.platform} href={social.url} target="_blank" rel="noreferrer">{social.platform}</a>)}
+            {!!socials.length && <div className="footer-socials" role="group" aria-label="Social links">
+              {socials.map(social => <a key={social.platform + social.url} href={social.url} target="_blank" rel="noreferrer">{social.platform}</a>)}
             </div>}
           </div>
           <div className="footer-column footer-company">
@@ -37,7 +37,7 @@ export default function SiteFooter({ contact, socials = [] }) {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 OVIRA. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} OVIRA. All rights reserved.</span>
           <span className="footer-legal"><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a></span>
         </div>
       </div>

@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import JsonLd from "../../../../components/JsonLd";
 import { ArticleView } from "../../../../components/PublicContent";
 import { publicArticles } from "../../../../lib/store.mjs";
+import { articleSummary } from "../../../../lib/content.mjs";
 import { fullTitle, pageMetadata, shortDescription, siteUrl } from "../../../../lib/seo.mjs";
 
 const loadArticles = cache(publicArticles);
+
+export const dynamicParams = true;
 
 // Pre-build the published articles; new ones are built on first visit and then cached.
 export async function generateStaticParams() {
@@ -18,7 +21,7 @@ export async function generateMetadata({ params }) {
   if (!article) return {};
   const slug = article.slug || article.id;
   const title = fullTitle(article.seoTitle || article.title);
-  const description = shortDescription(article.metaDescription || article.description);
+  const description = shortDescription(article.metaDescription || articleSummary(article));
   const url = "/article/" + encodeURIComponent(slug);
   const image = article.featuredImage || "/assets/ovira-share.jpg";
   return {
@@ -60,7 +63,7 @@ export default async function Article({ params }) {
         "@id": url + "#article",
         // Google truncates headlines over 110 characters in Article results.
         headline: article.title.length > 110 ? article.title.slice(0, 109).trimEnd() + "…" : article.title,
-        description: shortDescription(article.metaDescription || article.description),
+        description: shortDescription(article.metaDescription || articleSummary(article)),
         // The page's sharing image is used when the article has no featured image of its own.
         image: [siteUrl(article.featuredImage || "/assets/ovira-share.jpg")],
         datePublished: article.publishedAt || undefined,

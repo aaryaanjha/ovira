@@ -35,8 +35,8 @@ export default function AppointmentForm() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...values, consent: Boolean(values.consent), id: id.current }),
       });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || "Please try again.");
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || "We could not send your request. Please try again or call us directly.");
       setStatus("success");
       form.reset();
       setMethod("Phone");

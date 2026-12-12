@@ -6,7 +6,7 @@ import { breadcrumbSchema, pageMetadata, siteUrl } from "../../../lib/seo.mjs";
 
 export const metadata = pageMetadata({
   title: "Contact OVIRA: Fertility and IVF Enquiries",
-  description: "Contact OVIRA by phone, WhatsApp, email or the enquiry form with fertility and IVF questions, and see what happens after you reach out to our team.",
+  description: "Contact OVIRA about a fertility or IVF consultation by phone, WhatsApp, email or the enquiry form. Learn what happens after you reach out and discuss next steps.",
   path: "/appointment",
   keywords: ["contact OVIRA", "fertility enquiry", "IVF enquiry", "fertility appointment", "IVF questions"],
 });
@@ -25,7 +25,7 @@ export default async function Page() {
       <section className="page-hero wrap">
         <p className="eyebrow">A thoughtful first step</p>
         <h1>Contact OVIRA about<br /><em>fertility &amp; IVF care.</em></h1>
-        <p>Share a few details and our care team will reach out to help you find the right next step.</p>
+        <p>Contact our care team with a fertility or IVF consultation enquiry, or ask about the next step for infertility treatment. Share a few details and we will reach out to help.</p>
       </section>
       <section className="contact-section">
         <div className="wrap appointment-layout">

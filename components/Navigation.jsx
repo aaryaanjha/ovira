@@ -13,7 +13,8 @@ export default function Navigation() {
       aria-expanded={open} aria-controls="public-navigation" onClick={() => setOpen(!open)}>{open ? "×" : "☰"}</button>
     <nav id="public-navigation" className={"nav-links" + (open ? " open" : "")} aria-label="Main navigation"
       onKeyDown={event => { if (event.key === "Escape") setOpen(false); }}>
-      {links.map(([label, href]) => <a key={href} href={href} aria-current={path === href ? "page" : undefined}
+      {links.map(([label, href]) => <a key={href} href={href}
+        aria-current={path === href ? "page" : href === "/blogs" && path?.startsWith("/article") ? "true" : undefined}
         onClick={() => setOpen(false)}>{label}</a>)}
     </nav>
   </>;

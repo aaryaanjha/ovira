@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { appointmentStatuses, dateLabel, leadStatuses, postStatuses } from "../../lib/content.mjs";
+import { appointmentStatuses, dateLabel, postStatuses } from "../../lib/content.mjs";
+import { readResult } from "./request";
 
 const emptyMyth = { myth: "", fact: "", more: "", status: "Draft", position: 0 };
 const emptyTestimonial = { name: "", content: "", details: "", profileImage: "", rating: "", status: "Draft", position: 0 };
@@ -32,8 +33,7 @@ export function ImageField({ label, value, onChange, onUploaded }) {
       const form = new FormData();
       form.append("file", file);
       const response = await fetch("/api/admin/media", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Image upload failed.");
+      const result = await readResult(response, "Image upload failed.");
       onChange(result.data.url);
       onUploaded?.(result.data);
       setFile(null);
@@ -46,7 +46,7 @@ export function ImageField({ label, value, onChange, onUploaded }) {
 
   return <div className="admin-image-field">
     <label>{label} URL<input value={value || ""} maxLength={500} placeholder="/assets/image.webp or an uploaded image" onChange={event => { onChange(event.target.value); setFile(null); }} /></label>
-    <label>Or upload a JPG, PNG, or WebP (5 MB max)<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={event => { setError(""); setFile(event.target.files?.[0] || null); event.target.value = ""; }} /></label>
+    <label>Or upload a JPG, PNG, or WebP (4 MB max)<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={event => { setError(""); setFile(event.target.files?.[0] || null); event.target.value = ""; }} /></label>
     {preview && <img className="admin-image-preview" src={preview} alt="Selected image preview" />}
     {file && <button className="admin-button quiet" type="button" disabled={uploading} onClick={upload}>{uploading ? "Uploading…" : "Upload selected image"}</button>}
     {error && <p className="admin-error" role="alert">{error}</p>}
@@ -128,9 +128,9 @@ export function MythManager({ items, save, remove }) {
 function MythForm({ item, save, close }) {
   return <form className="admin-panel admin-editor" onSubmit={event => { event.preventDefault(); void save({ ...toFormObject(event.currentTarget), id: item.id || "", updatedAt: item.updatedAt || "" }); }}>
     <div className="admin-editor-top"><h2>{item.id ? "Edit myth & fact" : "Add myth & fact"}</h2><button className="admin-button quiet" type="button" onClick={close}>Close editor</button></div>
-    <label>Myth<input name="myth" defaultValue={item.myth} maxLength={500} required /></label>
-    <label>Fact<textarea name="fact" defaultValue={item.fact} maxLength={3000} rows={3} required /></label>
-    <label>Short explanation (optional)<textarea name="more" defaultValue={item.more} maxLength={5000} rows={4} /></label>
+    <label>Myth<input name="myth" defaultValue={item.myth} required /></label>
+    <label>Fact<textarea name="fact" defaultValue={item.fact} rows={3} required /></label>
+    <label>Short explanation (optional)<textarea name="more" defaultValue={item.more} rows={4} /></label>
     <div className="admin-editor-fields">
       <label>Status<select name="status" defaultValue={item.status || "Draft"}>{postStatuses.map(value => <option key={value}>{value}</option>)}</select></label>
       <label>Display order<input name="position" type="number" min="0" max="10000" defaultValue={item.position || 0} /></label>
@@ -169,9 +169,9 @@ function TestimonialForm({ item, save, close }) {
     void save({ ...toFormObject(event.currentTarget), profileImage, id: item.id || "", updatedAt: item.updatedAt || "" });
   }}>
     <div className="admin-editor-top"><h2>{item.id ? "Edit testimonial" : "Add testimonial"}</h2><button className="admin-button quiet" type="button" onClick={close}>Close editor</button></div>
-    <label>Person’s name<input name="name" defaultValue={item.name} maxLength={120} required /></label>
-    <label>Testimonial<textarea name="content" defaultValue={item.content} maxLength={3000} rows={4} required /></label>
-    <label>Role or description<input name="details" defaultValue={item.details} maxLength={200} /></label>
+    <label>Person’s name<input name="name" defaultValue={item.name} required /></label>
+    <label>Testimonial<textarea name="content" defaultValue={item.content} rows={4} required /></label>
+    <label>Role or description<input name="details" defaultValue={item.details} /></label>
     <ImageField label="Profile image" value={profileImage} onChange={setProfileImage} />
     <div className="admin-editor-fields">
       <label>Rating (optional)<select name="rating" defaultValue={item.rating || ""}><option value="">No rating</option>{[1, 2, 3, 4, 5].map(value => <option key={value}>{value}</option>)}</select></label>
@@ -212,8 +212,8 @@ function SlideForm({ item, save, close, refresh }) {
   }}>
     <div className="admin-editor-top"><h2>{item.id ? "Edit slide" : "Add slide"}</h2><button className="admin-button quiet" type="button" onClick={close}>Close editor</button></div>
     <ImageField label="Slide image" value={image} onChange={setImage} onUploaded={refresh} />
-    <label>Accessible image description<input name="alt" defaultValue={item.alt} maxLength={250} required /></label>
-    <label>Caption<input name="caption" defaultValue={item.caption} maxLength={160} required /></label>
+    <label>Accessible image description<input name="alt" defaultValue={item.alt} required /></label>
+    <label>Caption<input name="caption" defaultValue={item.caption} required /></label>
     <div className="admin-editor-fields">
       <label>Display order<input name="position" type="number" min="0" max="10000" defaultValue={item.position || 0} /></label>
       <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={item.enabled ?? true} /> Show this slide</label>
@@ -227,7 +227,7 @@ export function MediaManager({ items, remove, refresh }) {
   return <>
     <div className="admin-panel admin-media-upload">
       <h2>Upload an image</h2>
-      <p>Use JPG, PNG, or WebP images up to 5 MB. Uploads are available to Blogs, Testimonials, and Banners.</p>
+      <p>Use JPG, PNG, or WebP images up to 4 MB. Uploads are available to Blogs, Testimonials, and Banners.</p>
       <ImageField label="Image library" value="" onChange={() => {}} onUploaded={() => { setUploadError(""); refresh(); }} />
       {uploadError && <p className="admin-error" role="alert">{uploadError}</p>}
     </div>
@@ -245,8 +245,8 @@ export function MediaManager({ items, remove, refresh }) {
 export function ContactEditor({ contact, save }) {
   return <form className="admin-panel admin-contact" onSubmit={event => { event.preventDefault(); void save(toFormObject(event.currentTarget)); }}>
     <p>These details appear on the public Contact Us section and in the footer.</p>
-    <label>Company name<input name="companyName" defaultValue={contact.companyName} maxLength={200} required /></label>
-    <label>Full address<textarea name="address" defaultValue={contact.address} maxLength={500} rows={4} required /></label>
+    <label>Company name<input name="companyName" defaultValue={contact.companyName} required /></label>
+    <label>Full address<textarea name="address" defaultValue={contact.address} rows={4} required /></label>
     <div className="admin-editor-fields">
       <label>Phone number<input name="phone" type="tel" defaultValue={contact.phone} maxLength={40} required /></label>
       <label>WhatsApp number<input name="whatsapp" type="tel" defaultValue={contact.whatsapp} maxLength={40} required /><small>Include the country code.</small></label>

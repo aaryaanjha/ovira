@@ -13,7 +13,7 @@ export default function IVFCycle() {
   return <div className="ivf-cycle-mini" role="group" aria-label="Animated overview of common IVF stages">
     <div className="ivf-cycle-mini-orbit" aria-hidden="true" />
     <div className="ivf-cycle-mini-center">
-      <Image src="/assets/ovira-logo.png" alt="" width={66} height={66} sizes="66px" />
+      <Image src="/assets/ovira-logo.png" alt="OVIRA fertility care emblem" width={66} height={66} sizes="66px" />
       <p>OVIRA</p>
     </div>
     <ol className="ivf-cycle-mini-steps" aria-label="Typical stages of IVF">

@@ -1,4 +1,5 @@
-import { contactLinks, dateLabel } from "../lib/content.mjs";
+import { articleSummary, contactLinks, dateLabel } from "../lib/content.mjs";
+import ArticleText from "./ArticleText";
 import ResilientImage from "./ResilientImage";
 import { mythGuideSlug, relatedAnchor } from "../lib/seo-content.mjs";
 
@@ -21,7 +22,7 @@ export function ArticleCard({ article, index }) {
       </div>
       <div className="article-body">
         <div className="article-meta">{article.category}<span />{dateLabel(article.publishedAt)}</div>
-        <h3>{article.title}</h3><p>{article.description}</p><span className="read-link">Read article →</span>
+        <h3>{article.title}</h3><p>{articleSummary(article)}</p><span className="read-link">Read article →</span>
       </div>
     </a>
   </article>;
@@ -41,8 +42,8 @@ export function ArticleView({ article, related, guides = [], index }) {
         <ol><li><a href="/">Home</a></li><li><a href="/blogs">Fertility articles</a></li><li aria-current="page">{article.title}</li></ol>
       </nav>
       <div className="article-meta" style={{ marginTop: 25 }}>{article.category}<span />{dateLabel(article.publishedAt)}<span />{Math.max(1, Math.ceil(words / 225))} min read</div>
-      <h1>{article.title}</h1><p className="article-intro">{article.intro}</p>
-      {article.sections.map(([heading, body], i) => <section key={i}><h2>{heading}</h2><p className="article-paragraph">{body}</p></section>)}
+      <h1>{article.title}</h1>{article.intro && <ArticleText text={article.intro} className="article-paragraph" firstClassName="article-intro" />}
+      {article.sections.map(([heading, body], i) => <section key={i}><h2>{heading}</h2><ArticleText text={body} className="article-paragraph" /></section>)}
       <p>Every person’s experience is different. For guidance that considers your needs, speak with a qualified fertility clinician.</p>
       {guides.length > 0 && <nav className="article-next-steps" aria-label="Related fertility guides">
         <h2>Related fertility guides</h2>
@@ -54,7 +55,7 @@ export function ArticleView({ article, related, guides = [], index }) {
       </nav>
     </article>
     {!!related.length && <section className="wrap related-section"><h2>Keep exploring</h2>
-      <div className="article-grid">{related.filter(item => item.id !== article.id).map((item, i) => <ArticleCard key={item.id} article={item} index={i} />)}</div>
+      <div className="article-grid">{related.map((item, i) => <ArticleCard key={item.id} article={item} index={i} />)}</div>
     </section>}
   </main>;
 }

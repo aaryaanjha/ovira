@@ -7,7 +7,12 @@ const pageSize = 20;
 
 function exportCsv(leads) {
   const columns = ["id", "name", "phone", "email", "source", "createdAt", "status", "notes"];
-  const cell = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  // Lead fields come from the public form. A leading = + - @ (or tab / carriage return) would make
+  // Excel or Sheets run the cell as a formula, so such values are prefixed with an apostrophe.
+  const cell = value => {
+    const text = String(value ?? "");
+    return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""') + '"';
+  };
   const csv = [columns, ...leads.map(lead => columns.map(key => lead[key]))].map(row => row.map(cell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");

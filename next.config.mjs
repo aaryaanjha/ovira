@@ -1,3 +1,6 @@
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
 const redirects = [
   { source: "/index.html", destination: "/", permanent: true },
   { source: "/article.html", destination: "/article", permanent: true },
@@ -54,6 +57,3 @@ export default {
     ];
   },
 };
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-

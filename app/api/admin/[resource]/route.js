@@ -8,7 +8,7 @@ import {
   addMedia, adminAnalytics, adminAppointments, adminLeads, adminMedia, adminMyths, adminPosts, publicContact,
   adminSlides, adminSocials, adminTestimonials, deleteMedia, deleteMyth, deletePost, deleteSlide,
   deleteSocial, deleteTestimonial, saveAppointment, saveContact, saveLead, saveMyth, savePost,
-  saveSlide, saveSocial, saveTestimonial, InputError,
+  saveSlide, saveSocial, saveTestimonial, InputError, usesGoogleSheetsForAppointments,
 } from "../../../../lib/store.mjs";
 import { revalidatePath } from "next/cache";
 import { body, failure, json, limited, rejectOrigin } from "../../../../lib/http.mjs";
@@ -49,6 +49,11 @@ const deleters = {
   socials: deleteSocial,
 };
 
+const contentResources = new Set(["blogs", "posts", "myths", "testimonials", "banners", "contact"]);
+
+// Vercel rejects request bodies over 4.5 MB before they reach this code, so keep uploads below it.
+const maximumImageBytes = 4 * 1024 * 1024;
+
 function imageMime(bytes) {
   if (bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";
   if (bytes.length > 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
@@ -58,11 +63,11 @@ function imageMime(bytes) {
 
 async function uploadImage(request) {
   const contentLength = Number(request.headers.get("content-length"));
-  if (contentLength && contentLength > 5 * 1024 * 1024 + 128 * 1024) throw new InputError("Image files must be no larger than 5 MB.");
+  if (contentLength && contentLength > maximumImageBytes + 128 * 1024) throw new InputError("Image files must be no larger than 4 MB.");
   const form = await request.formData();
   const file = form.get("file");
   if (!file || typeof file.arrayBuffer !== "function") throw new InputError("Choose an image file to upload.");
-  if (file.size < 1 || file.size > 5 * 1024 * 1024) throw new InputError("Image files must be no larger than 5 MB.");
+  if (file.size < 1 || file.size > maximumImageBytes) throw new InputError("Image files must be no larger than 4 MB.");
   const bytes = Buffer.from(await file.arrayBuffer());
   const mimeType = imageMime(bytes);
   if (!mimeType) throw new InputError("Upload a valid JPG, PNG, or WebP image.");
@@ -84,7 +89,7 @@ async function uploadImage(request) {
       const media = await addMedia({ id, fileName, mimeType, size: bytes.length, url: blob.url });
       return json({ data: { ...media, url: "/media/" + media.id } }, 201);
     } catch (error) {
-      await deleteBlob(blob.url);
+      await deleteBlob(blob.url).catch(() => {});
       throw error;
     }
   }
@@ -121,22 +126,29 @@ async function respond(request, context) {
   const write = method !== "GET";
   if (write && rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   if (write && limited(request, "admin-writes", 120, 60000)) return json({ error: "Too many changes. Wait a minute and try again." }, 429);
-  if (write && !hasPersistentDatabase()) {
+  const { resource } = await context.params;
+  // Lead and appointment updates are saved to Google Sheets when it is the configured store.
+  const sheetsWrite = privateResources.has(resource) && usesGoogleSheetsForAppointments();
+  if (write && !hasPersistentDatabase() && !sheetsWrite) {
     return json({ error: "Saving is disabled until DATABASE_URL is set in Vercel to your Supabase connection string." }, 503);
   }
 
-  const { resource } = await context.params;
   if (!Object.hasOwn(readers, resource)) return json({ error: "Not found." }, 404);
   try {
     if (method === "GET") return json({ data: await readers[resource]() });
     if (resource === "media" && method === "POST") return await uploadImage(request);
     if (method === "POST" || method === "PATCH") {
-      const data = await body(request);
+      const data = await body(request, contentResources.has(resource) ? 8 * 1024 * 1024 : undefined);
       if (resource === "leads" && method === "POST") return json({ error: "Leads are created from the public appointment form." }, 405);
       if (resource === "appointments" && method === "POST") return json({ error: "Appointments are created from the public appointment form." }, 405);
       const save = writers[resource];
       if (!save) return json({ error: "This item cannot be changed." }, 405);
-      return json({ data: await save(data) });
+      const saved = await save(data);
+      if (resource === "blogs" || resource === "posts") {
+        revalidatePath("/blogs");
+        revalidatePath("/article/" + saved.slug);
+      }
+      return json({ data: saved });
     }
     if (method === "DELETE") {
       const data = await body(request, 2000);

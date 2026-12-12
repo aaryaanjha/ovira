@@ -6,7 +6,7 @@ import Image from "next/image";
 
 export const metadata = pageMetadata({
   title: "Fertility & IVF Guidance in India",
-  description: "Clear, compassionate fertility and IVF information from OVIRA: how IVF works, IVF vs IUI, PCOS and fertility, common myths, and how to reach our team.",
+  description: "Fertility and infertility treatment guidance from OVIRA, with IVF and IUI options, PCOS and ovulation information, and questions for your next consultation.",
   path: "/",
   keywords: ["fertility care India", "IVF guidance", "IVF treatment", "fertility treatment", "IVF vs IUI", "PCOS and fertility", "IVF myths and facts", "fertility specialist"],
 });
@@ -20,6 +20,7 @@ export default async function Home() {
     alt: "Fertility specialist listening during a consultation",
     caption: "Care that begins by listening",
   };
+  const heroAlt = heroSlide.alt?.trim() || heroSlide.caption?.trim() || "Fertility care consultation";
   const wellbeingArticle = articles.find(article => article.id === "supporting-wellbeing");
   return (
     <main>
@@ -27,7 +28,7 @@ export default async function Home() {
         <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-dot" /> Fertility care, made personal</p>
           <h1>Fertility &amp; IVF care<br />that starts with <em>you.</em></h1>
-          <p className="hero-lead">Clear, plain-language information on fertility, IVF and IUI treatment, PCOS and ovulation, with support for your next conversation.</p>
+          <p className="hero-lead">Clear, plain-language guidance on fertility and infertility treatment, IVF and IUI options, PCOS and ovulation, and questions to take to a fertility consultation.</p>
           <div className="hero-actions">
             <a className="button button-primary" href="/appointment">Contact our care team <span aria-hidden="true">↗</span></a>
             <a className="text-link" href="/myths">Explore fertility facts <span aria-hidden="true">→</span></a>
@@ -38,9 +39,12 @@ export default async function Home() {
           </div>
         </div>
         <figure className="hero-art hero-feature">
-          <Image className="hero-photo" src={heroSlide.image} alt={heroSlide.alt} width={1200} height={900}
+          <Image className="hero-photo" src={heroSlide.image} alt={heroAlt} width={1200} height={900}
             sizes="(max-width: 700px) calc(100vw - 38px), (max-width: 900px) 435px, 510px"
-            priority preload />
+            // Uploaded images (/media/…) redirect to external storage, which the image optimizer
+            // rejects, so only the bundled /assets images go through it.
+            unoptimized={!heroSlide.image.startsWith("/assets/")}
+            preload />
           <figcaption>{heroSlide.caption}</figcaption>
         </figure>
       </section>
@@ -84,7 +88,7 @@ export default async function Home() {
             <div className="quote-mark" aria-hidden="true">“</div>
             <blockquote>{testimonial.content}</blockquote>
             <div className="quote-by">
-              {testimonial.profileImage ? <img className="quote-avatar" src={testimonial.profileImage} alt="" /> : <span className="quote-avatar" aria-hidden="true">{testimonial.name.slice(0, 1)}</span>}
+              {testimonial.profileImage ? <img className="quote-avatar" src={testimonial.profileImage} alt={"Portrait of " + testimonial.name} /> : <span className="quote-avatar" aria-hidden="true">{testimonial.name.slice(0, 1)}</span>}
               <div><b>{testimonial.name}</b>{testimonial.details && <small>{testimonial.details}</small>}</div>
               {testimonial.rating && <span className="quote-stars" aria-label={testimonial.rating + " out of 5 stars"}>{"★".repeat(testimonial.rating)}</span>}
             </div>

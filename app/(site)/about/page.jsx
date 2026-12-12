@@ -29,11 +29,12 @@ export default async function AboutPage() {
           <article className="about-page-card">
             <h2>Our approach</h2>
             <p>We aim to make the first conversation easier with clear information, respectful communication, and space for your questions. Treatment decisions should be made with a qualified clinician who understands your individual health.</p>
+            <p>Whether you are visiting a fertility clinic or fertility centre or preparing for an IVF doctor consultation, ask a qualified IVF or infertility specialist about fertility evaluation, treatment options, costs, and risks. Our guide to a first fertility consultation can help you prepare.</p>
             <p><a href="/terms">Read the website terms</a> · <a href="/privacy">Read the privacy policy</a></p>
           </article>
           <article className="about-page-card">
             <h2>What this website offers</h2>
-            <p>Plain-language guides to common fertility and IVF topics, including how IVF works, the stages of IVF treatment, the difference between IVF and IUI, PCOS and fertility, ovulation, and emotional wellbeing while trying to conceive. You can also contact our team by phone, WhatsApp, email or the enquiry form.</p>
+            <p>Plain-language guides to fertility concerns and evaluation, how IVF works, the stages of IVF treatment, the difference between IVF and IUI, PCOS-related ovulation problems, and emotional wellbeing while trying to conceive. You can also contact our team by phone, WhatsApp, email or the enquiry form.</p>
           </article>
           <article className="about-page-card">
             <h2>What this website is not</h2>

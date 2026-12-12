@@ -6,7 +6,7 @@ import { breadcrumbSchema, pageMetadata, siteUrl } from "../../../lib/seo.mjs";
 
 export const metadata = pageMetadata({
   title: "Fertility and IVF Articles: Guides and Advice",
-  description: "Read OVIRA’s fertility and IVF guides: what IVF is, the IVF process step by step, IVF vs IUI, PCOS and fertility, ovulation, and emotional wellbeing.",
+  description: "Read OVIRA’s fertility and IVF guides on treatment steps, IUI, fertility evaluation, infertility causes, PCOS, ovulation, and emotional wellbeing.",
   path: "/blogs",
   keywords: ["fertility articles", "IVF articles", "IVF guide", "fertility blog", "IVF process", "IVF vs IUI", "PCOS and fertility", "ovulation"],
 });
@@ -29,6 +29,6 @@ export default async function Page() {
     },
   };
   return (
-    <main><JsonLd data={breadcrumbSchema("Fertility Articles", "/blogs")} />{articles.length > 0 && <JsonLd data={collectionSchema} />}<section className="page-hero wrap"><p className="eyebrow">The OVIRA blogs</p><h1>Fertility and IVF articles<br />for your <em>journey.</em></h1><p>Clear, compassionate guides to IVF and IUI treatment, PCOS and fertility, ovulation, your first fertility consultation and emotional wellbeing. Every article is general information to help you prepare questions for a qualified fertility specialist.</p></section><div className="wrap blogs-guides"><PopularGuides articles={articles} heading="Start with these guides" /></div><Journal articles={articles} /></main>
+    <main><JsonLd data={breadcrumbSchema("Fertility Articles", "/blogs")} />{articles.length > 0 && <JsonLd data={collectionSchema} />}<section className="page-hero wrap"><p className="eyebrow">The OVIRA blogs</p><h1>Fertility and IVF articles<br />for your <em>journey.</em></h1><p>Explore IVF treatment steps and procedures, IUI treatment, fertility evaluation, common fertility problems and causes of infertility, male and female infertility factors, PCOS treatment options and ovulation problems, and emotional wellbeing. Every article is general information to help you prepare questions for a qualified fertility specialist.</p></section><div className="wrap blogs-guides"><PopularGuides articles={articles} heading="Start with these guides" /></div><Journal articles={articles} /></main>
   );
 }

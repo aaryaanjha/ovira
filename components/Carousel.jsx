@@ -30,7 +30,7 @@ export default function Carousel({ slides }) {
     onFocus={() => setFocus(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false); }}>
     <div className="hero-slides">{slides.map((slide, index) =>
       <figure key={slide.id} className={"hero-slide" + (index === current ? " is-active" : "")} aria-hidden={index !== current}>
-        <img src={slide.image} alt={slide.alt} loading={index === 0 ? "eager" : "lazy"}
+        <img src={slide.image} alt={slide.alt?.trim() || slide.caption?.trim() || "Fertility care image"} loading={index === 0 ? "eager" : "lazy"}
           decoding="async" fetchPriority={index === 0 ? "high" : "low"} />
         <figcaption><span>{String(index + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span><b>{slide.caption}</b></figcaption>
       </figure>)}</div>

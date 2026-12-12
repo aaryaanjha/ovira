@@ -85,6 +85,8 @@
   .admin-record summary .admin-tag{grid-column:2;grid-row:1 / 3}
   .admin-record summary::after{grid-column:3;grid-row:1 / 3}
   .admin-record-body,.admin-editor-fields{grid-template-columns:1fr}
+  .admin-content-mode{grid-template-columns:1fr}
+  .admin-point-row{grid-template-columns:1fr}
   .admin-post-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}
   .admin-post-row .admin-post-actions{grid-column:1 / -1}
 }
@@ -157,6 +159,16 @@
 .admin-editor{margin-bottom:16px}
 .admin-editor>label small,.admin-image-field label small{color:#685b5e}
 .admin-editor-actions{justify-content:flex-end;flex-wrap:wrap}
+.admin-content-mode,.admin-point-editor{display:grid;gap:10px}
+.admin-content-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-content-mode .admin-button[aria-pressed=true]{background:#f0e0e5;border-color:#843c50}
+.admin-article-text{display:grid;gap:6px}
+.admin-selection-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-selection-tools small{color:#685b5e}
+.admin-point-editor{padding:14px;border:1px solid #e8dcd7;border-radius:10px;background:#faf7f3}
+.admin-point-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin:0;padding:12px;border:1px solid #e8dcd7;border-radius:8px;min-inline-size:0;background:#fffdfb}
+.admin-point-row legend{padding:0 5px;font-size:.875rem;font-weight:700}
+.admin-point-row .admin-button{align-self:end}
 .admin-image-field{display:grid;gap:10px}
 .admin-image-field label{display:grid;gap:5px}
 .admin-image-field input[type=file]{padding:8px;background:#fff}
@@ -166,6 +178,9 @@
 .admin-blog-preview>p:first-of-type{color:#843c50;font-size:13px;font-weight:700}
 .admin-blog-preview h2{font:500 32px/1.2 var(--serif,Georgia,serif)}
 .admin-blog-preview h3{font:600 18px/1.3 var(--sans,Arial,sans-serif)}
+.admin-blog-preview-text{margin:8px 0;line-height:1.75}
+.admin-blog-preview .article-content-list{margin:8px 0 16px;padding-left:1.5em;line-height:1.75}
+.admin-blog-preview .article-content-list li+li{margin-top:8px}
 .admin-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .admin-media-card{display:grid;align-content:start;gap:10px;padding:12px;border:1px solid #e8dcd7;border-radius:12px;background:#fffdfb;min-width:0}
 .admin-media-card>img{width:100%;height:160px;object-fit:cover;border-radius:7px;background:#f1e8e4}
