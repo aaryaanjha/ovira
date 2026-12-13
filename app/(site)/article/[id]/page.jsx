@@ -1,8 +1,8 @@
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import JsonLd from "../../../../components/JsonLd";
 import { ArticleView } from "../../../../components/PublicContent";
-import { publicArticles } from "../../../../lib/store.mjs";
+import { articleRedirect, publicArticles } from "../../../../lib/store.mjs";
 import { articleSummary } from "../../../../lib/content.mjs";
 import { fullTitle, pageMetadata, shortDescription, siteUrl } from "../../../../lib/seo.mjs";
 
@@ -50,7 +50,12 @@ export default async function Article({ params }) {
   const { id } = await params;
   const articles = await loadArticles();
   const index = articles.findIndex(item => item.id === id || item.slug === id);
-  if (index === -1) notFound();
+  if (index === -1) {
+    // An article whose address was changed in the admin panel keeps its old links working.
+    const moved = await articleRedirect(id);
+    if (moved) permanentRedirect("/article/" + encodeURIComponent(moved));
+    notFound();
+  }
   const article = articles[index];
   const slug = article.slug || article.id;
   const url = siteUrl("/article/" + encodeURIComponent(slug));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { leadSource } from "./leadSource";
 
 export default function AppointmentForm() {
   const [method, setMethod] = useState("Phone");
@@ -33,7 +34,7 @@ export default function AppointmentForm() {
       id.current ||= crypto.randomUUID();
       const response = await fetch("/api/appointments", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, consent: Boolean(values.consent), id: id.current }),
+        body: JSON.stringify({ ...values, ...leadSource(), consent: Boolean(values.consent), id: id.current }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || "We could not send your request. Please try again or call us directly.");

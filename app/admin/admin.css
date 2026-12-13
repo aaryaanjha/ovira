@@ -1318,3 +1318,260 @@
   margin: 4px 0 0;
   font-size: .9rem;
 }
+
+/* ---- Roles, enquiries, accounts and partners ---- */
+.admin-record summary {
+  grid-template-columns: minmax(0,1fr) minmax(7rem,auto) auto auto 1rem;
+}
+.admin-record-date small {
+  display: block;
+  font-size: .75rem;
+  color: #4a707a;
+}
+.admin-record-date small.overdue {
+  color: #a3352a;
+  font-weight: 700;
+}
+.admin-tag[data-status="Appointment Booked"],
+.admin-tag[data-status=Confirmed],
+.admin-tag[data-status=Completed],
+.admin-tag[data-status=Active] {
+  background: #e0ebe2;
+  color: #315440;
+}
+.admin-tag[data-status="Not Interested"],
+.admin-tag[data-status=Cancelled],
+.admin-tag[data-status=Disabled] {
+  background: #efe6e6;
+  color: #7a2f2a;
+}
+.admin-tag[data-status="Needs Review"],
+.admin-tag[data-status="Follow-up Required"] {
+  background: #f6ecc9;
+  color: #6a5212;
+}
+.admin-record-body .admin-contact-actions,
+.admin-record-body .admin-lead-form,
+.admin-record-body .admin-note-form,
+.admin-record-body .admin-history-title,
+.admin-record-body .admin-history,
+.admin-record-body > .admin-error,
+.admin-record-body > .admin-editor-fields,
+.admin-record-body > .admin-post-actions,
+.admin-record-body > p,
+.admin-record-body > .admin-button {
+  grid-column: 1 / -1;
+}
+.admin-record-body > .admin-button {
+  justify-self: start;
+}
+.admin-contact-actions,
+.admin-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+a.admin-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.lead-info .wide {
+  grid-column: 1 / -1;
+}
+.admin-note-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.admin-note-form label {
+  display: grid;
+  gap: 5px;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.admin-note-form .grow {
+  flex: 1 1 240px;
+}
+.admin-history-title {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+.admin-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.admin-history li {
+  border-left: 3px solid #d9cfc4;
+  padding: 2px 0 2px 10px;
+}
+.admin-history small {
+  color: #66555a;
+}
+.admin-history p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
+.admin-hint {
+  color: #66555a;
+  font-size: .875rem;
+  margin: 0 0 12px;
+}
+.admin-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.admin-order {
+  display: inline-flex;
+  gap: 4px;
+}
+.admin-order .admin-button {
+  min-width: 36px;
+  padding-inline: 8px;
+}
+.admin-library-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(110px,1fr));
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid #e7dfd3;
+  border-radius: 10px;
+}
+.admin-library-picker button {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: .75rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.admin-library-picker button[aria-selected=true] {
+  border-color: #4a707a;
+}
+.admin-library-picker img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.admin-table-wrap {
+  overflow-x: auto;
+}
+.admin-table-wrap table,
+.admin-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+}
+.admin-table-wrap th,
+.admin-table-wrap td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eee5e2;
+  vertical-align: top;
+}
+.admin-table-wrap tr.flag td {
+  background: #fbf1ef;
+}
+.admin-table-wrap td.detail {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  color: #66555a;
+  font-size: .8125rem;
+}
+.admin-report {
+  margin-bottom: 16px;
+}
+.admin-report h2 {
+  margin-top: 0;
+}
+button.admin-metric {
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+button.admin-metric:disabled {
+  cursor: default;
+  color: inherit;
+}
+.admin-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.admin-sessions small {
+  display: block;
+  color: #66555a;
+  overflow-wrap: anywhere;
+}
+.admin-secret {
+  font-size: 1rem;
+  letter-spacing: .04em;
+  background: #f4efe9;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.admin-steps {
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.admin-referral {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.admin-menu-toggle {
+  display: none;
+}
+@media(max-width:760px) {
+  .admin-menu-toggle {
+    display: inline-flex;
+    justify-self: start;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #3a4f54;
+    color: #fff;
+    font-weight: 700;
+  }
+  .admin-sidebar:not(.open) .admin-side-nav,
+  .admin-sidebar:not(.open) .admin-sidebar-profile,
+  .admin-sidebar:not(.open) .admin-sidebar-logout,
+  .admin-sidebar:not(.open) .admin-sidebar-site {
+    display: none;
+  }
+  .admin-record summary {
+    grid-template-columns: minmax(0,1fr) auto 1rem;
+  }
+  .admin-record summary .admin-record-date {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .admin-record summary .admin-tag:last-of-type {
+    display: none;
+  }
+  .admin-record-body {
+    grid-template-columns: 1fr;
+  }
+}
+.admin-record-body .lead-info,
+.admin-referral .lead-info {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill,minmax(200px,1fr));
+  gap: 12px 20px;
+}

@@ -7,7 +7,7 @@ export async function POST(request) {
     return json({ error: "Please wait a minute and try again." }, 429);
   }
   if (!hasAppointmentStorage()) {
-    console.error("Appointment form disabled: configure a persistent database or Google Sheets storage.");
+    console.error("Appointment form disabled: configure DATABASE_URL.");
     return json({ error: "Online requests are temporarily unavailable. Please call or WhatsApp our team directly." }, 503);
   }
   try {

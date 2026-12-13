@@ -1,6 +1,7 @@
-import { authConfigured, createSession, credentialsMatch, currentUsername, sessionLifetime, sessionName, validSession } from "../../../../lib/auth.mjs";
-import { body, clientIpKnown, failure, json, limited, rejectOrigin } from "../../../../lib/http.mjs";
 import { cookies } from "next/headers";
+import { LoginError, authConfigured, currentUser, sessionLifetime, sessionName, signIn, signOut } from "../../../../lib/auth.mjs";
+import { audit } from "../../../../lib/audit.mjs";
+import { body, clientIp, clientIpKnown, failure, json, limited, rejectOrigin } from "../../../../lib/http.mjs";
 
 const cookie = () => ({
   httpOnly: true,
@@ -11,29 +12,34 @@ const cookie = () => ({
 });
 
 export async function GET() {
-  const token = (await cookies()).get(sessionName)?.value;
-  if (!validSession(token)) return json({ error: "Sign in to continue." }, 401);
-  return json({ data: { username: currentUsername() } });
+  const user = await currentUser((await cookies()).get(sessionName)?.value).catch(() => null);
+  if (!user) return json({ error: "Sign in to continue." }, 401);
+  return json({ data: user });
 }
 
 export async function POST(request) {
   if (rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   if (!authConfigured()) return json({ error: "Staff sign-in has not been configured." }, 503);
-  // 8 attempts per visitor IP per 15 minutes; a looser shared cap applies when the IP is unknown.
-  if (limited(request, "admin", clientIpKnown() ? 8 : 30, 15 * 60000)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
+  // Per visitor IP; accounts also lock after 8 failures in 15 minutes (counted in the database).
+  if (limited(request, "admin-login", clientIpKnown() ? 20 : 60, 15 * 60000)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
   try {
-    const { username, password } = await body(request, 2000);
-    if (!await credentialsMatch(username, password)) return json({ error: "Incorrect username or password." }, 401);
+    const data = await body(request, 2000);
+    const token = await signIn(data, { ip: clientIp(request), userAgent: request.headers.get("user-agent") || "" });
     const response = json({ ok: true });
-    response.cookies.set(sessionName, createSession(), { ...cookie(), maxAge: sessionLifetime });
+    response.cookies.set(sessionName, token, { ...cookie(), maxAge: sessionLifetime });
     return response;
   } catch (error) {
+    if (error instanceof LoginError) return json({ error: error.message, needsCode: error.needsCode }, 401);
     return failure(error, "Sign-in is temporarily unavailable.");
   }
 }
 
 export async function DELETE(request) {
   if (rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  const token = (await cookies()).get(sessionName)?.value;
+  const user = await currentUser(token).catch(() => null);
+  await signOut(token).catch(() => {});
+  if (user) await audit(user, "logout", user.username, "", clientIp(request));
   const response = json({ ok: true });
   response.cookies.set(sessionName, "", { ...cookie(), maxAge: 0 });
   return response;

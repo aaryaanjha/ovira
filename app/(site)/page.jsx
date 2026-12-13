@@ -139,7 +139,6 @@ export default async function Home() {
             <div className="quote-by">
               {testimonial.profileImage ? <img className="quote-avatar" src={testimonial.profileImage} alt={"Portrait of " + testimonial.name} /> : <span className="quote-avatar" aria-hidden="true">{testimonial.name.slice(0, 1)}</span>}
               <div><b>{testimonial.name}</b>{testimonial.details && <small>{testimonial.details}</small>}</div>
-              {testimonial.rating && <span className="quote-stars" aria-label={testimonial.rating + " out of 5 stars"}>{"★".repeat(testimonial.rating)}</span>}
             </div>
           </article>)}
         </div>

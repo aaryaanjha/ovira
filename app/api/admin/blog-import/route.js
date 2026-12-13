@@ -1,14 +1,17 @@
-import { sessionName, validSession } from "../../../../lib/auth.mjs";
+import { currentUser, sessionName } from "../../../../lib/auth.mjs";
 import { extractDocxText } from "../../../../lib/docx.mjs";
 import { failure, json, limited, rejectOrigin } from "../../../../lib/http.mjs";
-import { InputError } from "../../../../lib/store.mjs";
+import { can } from "../../../../lib/roles.mjs";
+import { InputError } from "../../../../lib/validation.mjs";
 
 // Vercel rejects request bodies over 4.5 MB before they reach this code, so keep uploads below it.
 const maximumUploadBytes = 4 * 1024 * 1024;
 
 export async function POST(request) {
-  if (!validSession(request.cookies.get(sessionName)?.value)) return json({ error: "Sign in to continue." }, 401);
   if (rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  const user = await currentUser(request.cookies.get(sessionName)?.value).catch(() => null);
+  if (!user) return json({ error: "Sign in to continue." }, 401);
+  if (!can(user, "content.edit") || user.mustChangePassword) return json({ error: "Your role does not allow this." }, 403);
   if (limited(request, "admin-import", 20, 60000)) return json({ error: "Too many imports. Wait a minute and try again." }, 429);
 
   try {
