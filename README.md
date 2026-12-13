@@ -32,7 +32,16 @@ page order). Change a section in its block in `handcrafted.css`; do not add "fix
 - Every write checks the request origin; inputs are validated on the server; uploads are checked by file signature and size.
 - Security headers (CSP, HSTS, frame and content-type protection) are set in `next.config.mjs`.
 - Enquiry forms collect contact details only; never add diagnosis or medical-record fields, and never send lead data to analytics.
-- Run `npm audit --omit=dev` before each release.
+- Database queries always use placeholders (`?`), never text joined into SQL. Lists are indexed and capped.
+- A friendly error page (`app/(site)/error.jsx`, `app/global-error.jsx`) replaces any crash; server logs hold error messages only, never visitor details.
+
+## Before every release
+
+1. `npm test`: checks sign-in, request checks and the enquiry form against a throwaway database.
+2. `npm audit --omit=dev`: must report 0 high or critical issues.
+3. `npm run build`.
+
+GitHub runs all three automatically on every push and pull request (`.github/workflows/ci.yml`). Vercel builds a preview link for every branch: check it there before merging into `main`.
 
 ## Run locally
 
