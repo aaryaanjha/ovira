@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 
-const links = [["Home", "/"], ["Myths & Facts", "/myths"], ["Blogs", "/blogs"], ["About", "/about"], ["Contact Us", "/appointment"]];
+const links = [["Home", "/"], ["Myths & Facts", "/myths"], ["Blogs", "/ivf-blog"], ["About", "/about"], ["Contact Us", "/contact"]];
 
 export default function Navigation() {
   const [open, setOpen] = useState(false);
@@ -14,7 +14,7 @@ export default function Navigation() {
     <nav id="public-navigation" className={"nav-links" + (open ? " open" : "")} aria-label="Main navigation"
       onKeyDown={event => { if (event.key === "Escape") setOpen(false); }}>
       {links.map(([label, href]) => <a key={href} href={href}
-        aria-current={path === href ? "page" : href === "/blogs" && path?.startsWith("/article") ? "true" : undefined}
+        aria-current={path === href ? "page" : href === "/ivf-blog" && path?.startsWith("/article") ? "true" : undefined}
         onClick={() => setOpen(false)}>{label}</a>)}
     </nav>
   </>;

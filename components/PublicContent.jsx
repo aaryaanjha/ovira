@@ -39,7 +39,7 @@ export function ArticleView({ article, related, guides = [], index }) {
     </div>
     <article className="article-reading">
       <nav className="article-breadcrumb" aria-label="Breadcrumb">
-        <ol><li><a href="/">Home</a></li><li><a href="/blogs">Fertility articles</a></li><li aria-current="page">{article.title}</li></ol>
+        <ol><li><a href="/">Home</a></li><li><a href="/ivf-blog">Fertility articles</a></li><li aria-current="page">{article.title}</li></ol>
       </nav>
       <div className="article-meta" style={{ marginTop: 25 }}>{article.category}<span />{dateLabel(article.publishedAt)}<span />{Math.max(1, Math.ceil(words / 225))} min read</div>
       <h1>{article.title}</h1>{article.intro && <ArticleText text={article.intro} className="article-paragraph" firstClassName="article-intro" />}
@@ -48,7 +48,7 @@ export function ArticleView({ article, related, guides = [], index }) {
       <aside className="article-cta" aria-labelledby="article-cta-title">
         <h2 id="article-cta-title">Have a question about your own situation?</h2>
         <p>Our care team can talk you through the next step and help you prepare for a consultation with a qualified fertility specialist.</p>
-        <a className="button button-primary" href="/appointment">Contact our care team <span aria-hidden="true">↗</span></a>
+        <a className="button button-primary" href="/contact">Contact our care team <span aria-hidden="true">↗</span></a>
       </aside>
       {guides.length > 0 && <nav className="article-next-steps" aria-label="Related fertility guides">
         <h2>Related fertility guides</h2>
@@ -56,7 +56,7 @@ export function ArticleView({ article, related, guides = [], index }) {
       </nav>}
       <nav className="article-next-steps" aria-label="Related fertility resources">
         <h2>Explore more fertility resources</h2>
-        <ul><li><a href="/myths">Read IVF myths and facts</a></li><li><a href="/blogs">Browse fertility and IVF articles</a></li><li><a href="/appointment">Contact the OVIRA care team</a></li></ul>
+        <ul><li><a href="/myths">Read IVF myths and facts</a></li><li><a href="/ivf-blog">Browse fertility and IVF articles</a></li><li><a href="/contact">Contact the OVIRA care team</a></li></ul>
       </nav>
     </article>
     {!!related.length && <section className="wrap related-section"><h2>Keep exploring</h2>

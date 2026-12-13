@@ -77,7 +77,7 @@ export default async function Home() {
             <h1>Fertility &amp; IVF care <br />that starts with <em className="scribbled">you.<Scribble /></em></h1>
             <p className="hx-lead">Plain-language fertility guidance on IVF, IUI, PCOS and ovulation, plus a care team you can call, WhatsApp or email when you’re ready to talk about your next step.</p>
             <div className="hx-actions">
-              <a className="button button-primary" href="/appointment">Contact our care team <span aria-hidden="true">↗</span></a>
+              <a className="button button-primary" href="/contact">Contact our care team <span aria-hidden="true">↗</span></a>
               <a className="hx-secondary" href="/myths">Explore fertility facts <span aria-hidden="true">→</span></a>
             </div>
           </div>
@@ -159,7 +159,7 @@ export default async function Home() {
               <div><span>02</span><p><b>Clear information</b><small>Plain-language explanations of common topics.</small></p></div>
               <div><span>03</span><p><b>One step at a time</b><small>Use each resource to prepare for your next conversation.</small></p></div>
             </div>
-            <a className="button button-outline" href="/appointment">Ask the care team a question <span aria-hidden="true">→</span></a>
+            <a className="button button-outline" href="/contact">Ask the care team a question <span aria-hidden="true">→</span></a>
             {wellbeingArticle && <p><a className="text-link" href={"/article/" + encodeURIComponent(wellbeingArticle.slug || wellbeingArticle.id)}>Read about supporting your wellbeing <span aria-hidden="true">→</span></a></p>}
           </div>
         </div>
@@ -171,7 +171,7 @@ export default async function Home() {
           <div className="mission-card">
             <p className="eyebrow">Our mission</p>
             <p>To make fertility information easier to navigate through clear explanations and compassionate support.</p>
-            <a href="/appointment">Let’s talk about your next step <span aria-hidden="true">→</span></a>
+            <a href="/contact">Let’s talk about your next step <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>
@@ -182,7 +182,7 @@ export default async function Home() {
             <p className="eyebrow">Quick answers</p>
             <h2 id="faq-title">Fertility questions, <br /><em>answered.</em></h2>
             <p>Short answers to what people ask us most. For anything about your own situation, our care team is a call or message away.</p>
-            <a className="button button-primary" href="/appointment">Ask the care team <span aria-hidden="true">↗</span></a>
+            <a className="button button-primary" href="/contact">Ask the care team <span aria-hidden="true">↗</span></a>
           </div>
           <div className="faq-list">
             {faqs.map((item, index) => (
@@ -190,7 +190,7 @@ export default async function Home() {
                 <summary><span>{item.question}</span><span className="faq-sign" aria-hidden="true" /></summary>
                 <div className="faq-answer">
                   <p>{item.answer}</p>
-                  {item.href && <a className="text-link" href={item.href}>{item.href === "/appointment" ? "Go to the contact page" : "Read the full guide"} <span aria-hidden="true">→</span></a>}
+                  {item.href && <a className="text-link" href={item.href}>{item.href === "/contact" ? "Go to the contact page" : "Read the full guide"} <span aria-hidden="true">→</span></a>}
                 </div>
               </details>
             ))}
@@ -202,7 +202,7 @@ export default async function Home() {
         <Wave className="wave-top" />
         <div className="wrap closing-inner">
           <div><p className="eyebrow">You don’t have to have it all figured out</p><h2>Start with a <br /><em>conversation.</em></h2><p className="closing-note">Call, WhatsApp or send a short enquiry. Our team will get back to you to talk through availability and next steps.</p></div>
-          <a className="button button-light" href="/appointment">Get in touch with OVIRA <span aria-hidden="true">↗</span></a>
+          <a className="button button-light" href="/contact">Get in touch with OVIRA <span aria-hidden="true">↗</span></a>
           <Sprig className="closing-sprig" />
         </div>
       </section>

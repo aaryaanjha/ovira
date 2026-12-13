@@ -8,7 +8,7 @@ export default function NotFound() {
       <p>The page may have moved or the address may be incorrect.</p>
       <div className="hero-actions" style={{ justifyContent: "center", marginTop: "28px" }}>
         <Link className="button button-primary" href="/">Return home</Link>
-        <Link className="text-link" href="/appointment">Contact our care team</Link>
+        <Link className="text-link" href="/contact">Contact our care team</Link>
       </div>
     </main>
   );

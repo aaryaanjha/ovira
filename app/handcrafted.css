@@ -927,7 +927,7 @@ body.site-fonts {
   }
 }
 
-/* ---------- Article cards (/blogs and related articles) ---------- */
+/* ---------- Article cards (/ivf-blog and related articles) ---------- */
 
 /* Matching boxes: photo on top, text below, all cards in a row the same height. */
 .site-fonts .article-card {
@@ -1439,6 +1439,75 @@ body.site-fonts {
   .bg-read span,
   .bg-more-arrow {
     transition: none;
+  }
+}
+
+/* ---------- Blog topic guide (app/(site)/ivf-blog/page.jsx) ---------- */
+.blog-topics {
+  padding-block: 0 clamp(48px, 7vw, 88px);
+}
+
+.site-fonts .blog-topics h2 {
+  margin: 0 0 12px;
+  max-width: 720px;
+}
+
+.blog-topics > p {
+  max-width: 680px;
+  margin: 0 0 32px;
+  color: #56676a;
+}
+
+.blog-topics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.blog-topics-grid article {
+  padding: 26px;
+  border: 1px solid var(--card-line);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.site-fonts .blog-topics-grid h3 {
+  margin: 0 0 10px;
+  font-size: 1.3rem;
+}
+
+.blog-topics-grid p {
+  margin: 0 0 14px;
+  color: #56676a;
+}
+
+.blog-topics-grid ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.blog-topics-grid li + li {
+  margin-top: 6px;
+}
+
+.blog-topics a {
+  color: var(--teal-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.blog-topics .blog-topics-note {
+  margin: 28px 0 0;
+  font-size: .95rem;
+}
+
+@media (max-width: 760px) {
+  .blog-topics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .blog-topics-grid article {
+    padding: 20px;
   }
 }
 

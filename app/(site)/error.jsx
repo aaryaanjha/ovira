@@ -12,7 +12,7 @@ export default function SiteError({ retry }) {
       <p>Please try again in a moment. You can still call or WhatsApp our care team.</p>
       <div className="hero-actions" style={{ justifyContent: "center", marginTop: "28px" }}>
         <button type="button" className="button button-primary" onClick={() => retry()}>Try again</button>
-        <Link className="text-link" href="/appointment">Contact our care team</Link>
+        <Link className="text-link" href="/contact">Contact our care team</Link>
       </div>
     </main>
   );

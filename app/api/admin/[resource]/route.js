@@ -145,7 +145,7 @@ async function respond(request, context) {
       if (!save) return json({ error: "This item cannot be changed." }, 405);
       const saved = await save(data);
       if (resource === "blogs" || resource === "posts") {
-        revalidatePath("/blogs");
+        revalidatePath("/ivf-blog");
         revalidatePath("/article/" + saved.slug);
       }
       return json({ data: saved });

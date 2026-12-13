@@ -4,9 +4,15 @@ import { fileURLToPath } from "node:url";
 const redirects = [
   { source: "/index.html", destination: "/", permanent: true },
   { source: "/article.html", destination: "/article", permanent: true },
-  ...["appointment", "blogs", "myths", "privacy", "terms"].map(page => ({
+  ...["myths", "privacy", "terms"].map(page => ({
     source: "/" + page + ".html", destination: "/" + page, permanent: true,
   })),
+  // Keyword-friendly addresses (Dec 2026). Old links, bookmarks and search results keep working.
+  { source: "/blogs.html", destination: "/ivf-blog", permanent: true },
+  { source: "/blogs", destination: "/ivf-blog", permanent: true },
+  { source: "/appointment.html", destination: "/contact", permanent: true },
+  { source: "/appointment", destination: "/contact", permanent: true },
+  { source: "/article/myth-multiple-pregnancy", destination: "/article/ivf-and-twins", permanent: true },
   // Merged into the step-by-step guide to stop three IVF articles competing for the same searches.
   { source: "/article/ivf-explained", destination: "/article/ivf-treatment-process", permanent: true },
 ];

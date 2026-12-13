@@ -24,7 +24,7 @@ export default async function AboutPage() {
           <article className="about-page-card">
             <h2>Explore the information</h2>
             <p>Browse our fertility and IVF articles, or visit Myths &amp; Facts for plain-language answers to common questions.</p>
-            <p><a href="/blogs">Read fertility articles</a> · <a href="/myths">Explore Myths &amp; Facts</a></p>
+            <p><a href="/ivf-blog">Read fertility articles</a> · <a href="/myths">Explore Myths &amp; Facts</a></p>
           </article>
           <article className="about-page-card">
             <h2>Our approach</h2>
@@ -50,7 +50,7 @@ export default async function AboutPage() {
             <h2>Contact OVIRA</h2>
             <p>For questions about the website or to request a conversation, use the contact details below.</p>
             <ContactLines contact={contact} />
-            <p><a href="/appointment">View appointment and contact options</a></p>
+            <p><a href="/contact">View appointment and contact options</a></p>
           </article>
         </div>
         <PopularGuides articles={articles} heading="Fertility topics we cover" />

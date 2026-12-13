@@ -7,10 +7,10 @@ export const revalidate = 600;
 // use the newest article date; legal pages use the "Last updated" date shown on the page.
 const publicPages = [
   { path: "/", listsArticles: true, priority: 1, changeFrequency: "weekly" },
-  { path: "/blogs", listsArticles: true, priority: 0.9, changeFrequency: "weekly" },
+  { path: "/ivf-blog", listsArticles: true, priority: 0.9, changeFrequency: "weekly" },
   { path: "/myths", priority: 0.8 },
   { path: "/about", priority: 0.6 },
-  { path: "/appointment", priority: 0.7 },
+  { path: "/contact", priority: 0.7 },
   { path: "/privacy", lastModified: "2026-11-19", priority: 0.3, changeFrequency: "yearly" },
   { path: "/terms", lastModified: "2026-11-24", priority: 0.3, changeFrequency: "yearly" },
 ];

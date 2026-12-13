@@ -10,9 +10,9 @@ Each public page is one file. Shared pieces live in `components/`, data and rule
 |---|---|
 | Home page (hero, journey picker, myths preview, blog cards, about, FAQ, closing) | `app/(site)/page.jsx` |
 | Myths & Facts page | `app/(site)/myths/page.jsx` |
-| Blogs list page | `app/(site)/blogs/page.jsx` (list, search and page numbers: `components/Journal.jsx`) |
+| Blogs list page | `app/(site)/ivf-blog/page.jsx` (list, search and page numbers: `components/Journal.jsx`) |
 | One article page | `app/(site)/article/[id]/page.jsx` (layout: `ArticleView` in `components/PublicContent.jsx`) |
-| About, Contact, Privacy, Terms | `app/(site)/about`, `appointment`, `privacy`, `terms` |
+| About, Contact, Privacy, Terms | `app/(site)/about`, `contact`, `privacy`, `terms` |
 | Header, footer, phone contact bar | `components/SiteHeader.jsx`, `SiteFooter.jsx`, `MobileContactBar.jsx` |
 | Hero photos | Admin → Banners & Media (code: `components/HeroBackdrop.jsx`) |
 | IVF cycle diagram | `components/IVFCycle.jsx` |
@@ -93,7 +93,7 @@ Before deployment, run `npm run build` and `npm start`. Verify that a test appoi
    | `APP_ORIGIN` | Your live site address, for example `https://www.ovirascience.com` (no trailing slash) |
 
 4. **Redeploy** from Vercel → Deployments → ⋯ → **Redeploy**.
-5. **Check it:** send a test request from `/appointment`, sign in at `/admin` and confirm it appears under Leads and Appointments. Upload an image under Media, verify it displays on the site, then edit and publish a test post to confirm database and Storage work together.
+5. **Check it:** send a test request from `/contact`, sign in at `/admin` and confirm it appears under Leads and Appointments. Upload an image under Media, verify it displays on the site, then edit and publish a test post to confirm database and Storage work together.
 
 After signing in, the **Dashboard** shows a setup check for the database, image storage and site address. Each problem comes with the exact fix (wrong password, wrong connection string type, missing bucket, wrong key). If something on the live site looks wrong, check there first.
 

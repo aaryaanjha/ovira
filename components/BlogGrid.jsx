@@ -21,7 +21,7 @@ export default function BlogGrid({ items, total }) {
       </a>
     </li>)}
     <li className="bg-card bg-more">
-      <a href="/blogs">
+      <a href="/ivf-blog">
         <span className="bg-more-count">{total}<small>guides</small></span>
         <span className="bg-more-text">
           <b>View more blogs</b>

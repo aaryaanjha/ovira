@@ -8,7 +8,7 @@ export default function MobileContactBar({ contact }) {
     <nav className="mobile-contact-bar" aria-label="Contact OVIRA">
       <a href={links.phone}><span aria-hidden="true">☎</span>Call</a>
       <a href={links.whatsapp} target="_blank" rel="nofollow noopener noreferrer"><span aria-hidden="true">◌</span>WhatsApp</a>
-      <a className="is-primary" href="/appointment"><span aria-hidden="true">↗</span>Enquire</a>
+      <a className="is-primary" href="/contact"><span aria-hidden="true">↗</span>Enquire</a>
     </nav>
   );
 }

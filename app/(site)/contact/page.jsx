@@ -7,7 +7,7 @@ import { breadcrumbSchema, pageMetadata, siteUrl } from "../../../lib/seo.mjs";
 export const metadata = pageMetadata({
   title: "Contact OVIRA: Fertility & IVF Enquiries, Greater Noida",
   description: "Contact OVIRA in Greater Noida West (Noida Extension), Delhi NCR about a fertility or IVF consultation by phone, WhatsApp, email or the enquiry form.",
-  path: "/appointment",
+  path: "/contact",
   keywords: ["contact OVIRA", "fertility consultation Greater Noida West", "IVF enquiry Noida Extension", "fertility enquiry Delhi NCR", "fertility enquiry", "IVF enquiry", "fertility appointment", "IVF questions"],
 });
 
@@ -17,11 +17,11 @@ export default async function Page() {
     "@context": "https://schema.org",
     "@type": "ContactPage",
     name: "Contact OVIRA: Fertility and IVF Enquiries",
-    url: siteUrl("/appointment"),
+    url: siteUrl("/contact"),
     mainEntity: { "@id": siteUrl("/#organization") },
   };
   return (
-    <main><JsonLd data={breadcrumbSchema("Contact OVIRA", "/appointment")} /><JsonLd data={contactPageSchema} />
+    <main><JsonLd data={breadcrumbSchema("Contact OVIRA", "/contact")} /><JsonLd data={contactPageSchema} />
       <section className="page-hero wrap">
         <p className="eyebrow">A thoughtful first step</p>
         <h1>Contact OVIRA about <br /><em>fertility &amp; IVF care.</em></h1>

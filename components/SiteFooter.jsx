@@ -16,7 +16,7 @@ export default function SiteFooter({ contact, socials = [] }) {
           </div>
           <div className="footer-column">
             <h3>Explore</h3>
-            <a href="/">Home</a><a href="/myths">Myths &amp; Facts</a><a href="/blogs">Blogs</a>
+            <a href="/">Home</a><a href="/myths">Myths &amp; Facts</a><a href="/ivf-blog">Blogs</a>
             <a href="/about">About OVIRA</a>
           </div>
           <div className="footer-column">
@@ -33,7 +33,7 @@ export default function SiteFooter({ contact, socials = [] }) {
             <p className="footer-company-name">{contact.companyName}</p>
             <address>{contact.address}</address>
             {contact.mapsUrl && <a href={contact.mapsUrl} target="_blank" rel="noreferrer">Open in Maps ↗</a>}
-            <a href="/appointment">Contact us ↗</a>
+            <a href="/contact">Contact us ↗</a>
           </div>
         </div>
         <div className="footer-bottom">

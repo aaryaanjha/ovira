@@ -80,7 +80,7 @@ export default async function Article({ params }) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: siteUrl("/") },
-          { "@type": "ListItem", position: 2, name: "Fertility Articles", item: siteUrl("/blogs") },
+          { "@type": "ListItem", position: 2, name: "Fertility Articles", item: siteUrl("/ivf-blog") },
           { "@type": "ListItem", position: 3, name: article.title, item: url },
         ],
       },
