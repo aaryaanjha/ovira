@@ -5,7 +5,7 @@ import { publicArticles, publicContact } from "../../../lib/store.mjs";
 
 export const metadata = pageMetadata({
   title: "About OVIRA: Fertility and IVF Information",
-  description: "Learn about OVIRA, our approach to clear fertility and IVF information, what this website does and does not offer, and our company and contact details.",
+  description: "About OVIRA: plain-language fertility and IVF information, what we do and do not offer, and our head office in Greater Noida West, Delhi NCR.",
   path: "/about",
   keywords: ["about OVIRA", "OVIRA fertility", "fertility information", "IVF information", "Shree Shyam Srijan Services"],
 });
@@ -16,7 +16,7 @@ export default async function AboutPage() {
     <main><JsonLd data={breadcrumbSchema("About OVIRA", "/about")} />
       <section className="page-hero wrap">
         <p className="eyebrow">About OVIRA</p>
-        <h1>About OVIRA.<br /><em>Clear fertility &amp; IVF information.</em></h1>
+        <h1>Clear fertility &amp; IVF information, <br /><em>in plain language.</em></h1>
         <p>OVIRA brings together general fertility information and a way to contact our team. Every person’s circumstances are different; use the information here to prepare questions for a qualified healthcare professional, not as a diagnosis or treatment plan.</p>
       </section>
       <section className="wrap about-page">
@@ -29,7 +29,7 @@ export default async function AboutPage() {
           <article className="about-page-card">
             <h2>Our approach</h2>
             <p>We aim to make the first conversation easier with clear information, respectful communication, and space for your questions. Treatment decisions should be made with a qualified clinician who understands your individual health.</p>
-            <p>Whether you are visiting a fertility clinic or fertility centre or preparing for an IVF doctor consultation, ask a qualified IVF or infertility specialist about fertility evaluation, treatment options, costs, and risks. Our guide to a first fertility consultation can help you prepare.</p>
+            <p>Whether you are choosing a fertility clinic or preparing for your first IVF consultation, ask a qualified IVF or infertility specialist about evaluation, treatment options, costs and risks. Our guide to a first fertility consultation can help you prepare.</p>
             <p><a href="/terms">Read the website terms</a> · <a href="/privacy">Read the privacy policy</a></p>
           </article>
           <article className="about-page-card">
@@ -42,7 +42,7 @@ export default async function AboutPage() {
           </article>
           <article className="about-page-card">
             <h2>Company details</h2>
-            <p>The website’s contact information lists {contact.companyName}.</p>
+            <p><b>{contact.companyName}</b></p>
             <address>{contact.address}</address>
             {contact.mapsUrl && <p><a href={contact.mapsUrl} target="_blank" rel="noreferrer">Open the address in Maps ↗</a></p>}
           </article>

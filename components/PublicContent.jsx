@@ -45,6 +45,11 @@ export function ArticleView({ article, related, guides = [], index }) {
       <h1>{article.title}</h1>{article.intro && <ArticleText text={article.intro} className="article-paragraph" firstClassName="article-intro" />}
       {article.sections.map(([heading, body], i) => <section key={i}><h2>{heading}</h2><ArticleText text={body} className="article-paragraph" /></section>)}
       <p>Every person’s experience is different. For guidance that considers your needs, speak with a qualified fertility clinician.</p>
+      <aside className="article-cta" aria-labelledby="article-cta-title">
+        <h2 id="article-cta-title">Have a question about your own situation?</h2>
+        <p>Our care team can talk you through the next step and help you prepare for a consultation with a qualified fertility specialist.</p>
+        <a className="button button-primary" href="/appointment">Contact our care team <span aria-hidden="true">↗</span></a>
+      </aside>
       {guides.length > 0 && <nav className="article-next-steps" aria-label="Related fertility guides">
         <h2>Related fertility guides</h2>
         <ul>{guides.map(item => <li key={item.id}><a href={"/article/" + encodeURIComponent(item.slug || item.id)}>{relatedAnchor(item)}</a></li>)}</ul>

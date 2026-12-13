@@ -21,7 +21,7 @@ export default function StaffLogin({ configured, problems = [] }) {
   }
   return <main className="admin-login">
     <div className="admin-login-card">
-      <a className="admin-brand" href="/"><img src="/assets/ovira-logo.png" alt="" width="42" height="42" /> OVIRA</a>
+      <a className="admin-brand" href="/"><img src="/assets/ovira-logo-192.webp" alt="" width="42" height="42" /> OVIRA</a>
       <h1>Staff sign-in</h1>
       {configured ? <form method="post" action="/api/admin/session" onSubmit={submit}>
         <label>Username<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} required /></label>

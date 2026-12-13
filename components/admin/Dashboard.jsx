@@ -97,7 +97,7 @@ export default function Dashboard({ username, sheetsOnly = false, setup = [] }) 
 
   return <div className="admin-app">
     <aside className="admin-sidebar">
-      <a className="admin-brand" href="/admin"><img src="/assets/ovira-logo.png" alt="" width="38" height="38" /> OVIRA <small>Admin</small></a>
+      <a className="admin-brand" href="/admin"><img src="/assets/ovira-logo-192.webp" alt="" width="38" height="38" /> OVIRA <small>Admin</small></a>
       <nav className="admin-side-nav" aria-label="Admin panel">
         {visibleGroups.map(group => <section key={group.title}>
           <h2>{group.title}</h2>

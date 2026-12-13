@@ -9,7 +9,7 @@ export default function SiteFooter({ contact, socials = [] }) {
         <div className="footer-grid">
           <div className="footer-brand">
             <a className="brand" href="/" aria-label="OVIRA home">
-              <span className="brand-mark"><Image src="/assets/ovira-logo.png" alt="OVIRA fertility care emblem" width={40} height={40} sizes="40px" /></span>
+              <span className="brand-mark"><Image unoptimized src="/assets/ovira-logo-192.webp" alt="OVIRA fertility care emblem" width={40} height={40} sizes="40px" /></span>
               <span className="brand-word">OVIRA<small>Life Begins Here</small></span>
             </a>
             <p>Fertility information, thoughtful science, and support for every journey.</p>
@@ -29,7 +29,7 @@ export default function SiteFooter({ contact, socials = [] }) {
             </div>}
           </div>
           <div className="footer-column footer-company">
-            <h3>Company address</h3>
+            <h3>Head office</h3>
             <p className="footer-company-name">{contact.companyName}</p>
             <address>{contact.address}</address>
             {contact.mapsUrl && <a href={contact.mapsUrl} target="_blank" rel="noreferrer">Open in Maps ↗</a>}

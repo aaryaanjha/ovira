@@ -1,52 +1,99 @@
+import Image from "next/image";
 import IVFCycle from "../../components/IVFCycle";
-import { ArticleCard, ContactRibbon, MythPreview, PopularGuides } from "../../components/PublicContent";
+import { ContactRibbon, MythPreview, PopularGuides } from "../../components/PublicContent";
+import BlogGrid from "../../components/BlogGrid";
+import { articleSummary } from "../../lib/content.mjs";
 import { publicArticles, publicContact, publicMyths, publicSlides, publicTestimonials } from "../../lib/store.mjs";
 import { pageMetadata } from "../../lib/seo.mjs";
-import Image from "next/image";
+import HeroBackdrop from "../../components/HeroBackdrop";
+import { Scribble, Sprig, Wave } from "../../components/Doodles";
+import JsonLd from "../../components/JsonLd";
+import { contactFaq, homeFaqs } from "../../lib/faq.mjs";
 
 export const metadata = pageMetadata({
-  title: "Fertility & IVF Guidance in India",
-  description: "Fertility and infertility treatment guidance from OVIRA, with IVF and IUI options, PCOS and ovulation information, and questions for your next consultation.",
+  title: "IVF & Fertility Guidance in India and Delhi NCR",
+  description: "Plain-language IVF and fertility guidance from OVIRA: IVF vs IUI, PCOS, ovulation and myths. Talk to our care team in Greater Noida West, Delhi NCR.",
   path: "/",
-  keywords: ["fertility care India", "IVF guidance", "IVF treatment", "fertility treatment", "IVF vs IUI", "PCOS and fertility", "IVF myths and facts", "fertility specialist"],
+  keywords: ["fertility care India", "IVF guidance", "fertility consultation Greater Noida West", "IVF Delhi NCR", "IVF treatment", "fertility treatment", "IVF vs IUI", "PCOS and fertility", "IVF myths and facts", "fertility specialist"],
 });
 
 export default async function Home() {
   const [articles, contact, myths, slides, testimonials] = await Promise.all([
     publicArticles(), publicContact(), publicMyths(), publicSlides(), publicTestimonials(),
   ]);
-  const heroSlide = slides[0] || {
+  // The admin can switch every slide off; fall back to the bundled consultation photo so the hero
+  // is never empty.
+  const heroSlides = slides.length ? slides : [{
+    id: "consultation",
     image: "/assets/ivf-consultation.webp",
     alt: "Fertility specialist listening during a consultation",
     caption: "Care that begins by listening",
-  };
-  const heroAlt = heroSlide.alt?.trim() || heroSlide.caption?.trim() || "Fertility care consultation";
+  }];
   const wellbeingArticle = articles.find(article => article.id === "supporting-wellbeing");
+  // "Where are you right now?" shortcuts. Each points at a published guide, so a link is only
+  // shown when its article exists and can never break.
+  const bySlug = new Map(articles.map(article => [article.slug || article.id, article]));
+  const journeys = [
+    { label: "Just starting to ask questions", note: "What a first consultation looks like", slug: "fertility-first-steps" },
+    { label: "Thinking about IVF", note: "How IVF works, step by step", slug: "what-is-ivf" },
+    { label: "Living with PCOS", note: "PCOS, ovulation and your options", slug: "pcos-and-infertility" },
+    { label: "Heard something worrying", note: "Common IVF myths, and the facts", href: "/myths" },
+  ].map(item => ({ ...item, href: item.href || (bySlug.has(item.slug) ? "/article/" + encodeURIComponent(item.slug) : null) }))
+    .filter(item => item.href);
+  // Latest three guides for the blog section, with a reading time worked out the same way as the article page.
+  const blogItems = articles.slice(0, 3).map(article => {
+    const words = [article.intro, ...(article.sections || []).flat()].join(" ").trim().split(/\s+/).length;
+    return {
+      href: "/article/" + encodeURIComponent(article.slug || article.id),
+      title: article.title,
+      category: article.category,
+      image: article.featuredImage || "",
+      minutes: Math.max(1, Math.ceil(words / 225)),
+      summary: articleSummary(article, 140),
+    };
+  });
+  // Quick answers: each links to its full guide only when that guide is published.
+  const faqs = [
+    ...homeFaqs.map(item => ({ ...item, href: bySlug.has(item.guide) ? "/article/" + encodeURIComponent(item.guide) : null })),
+    contactFaq(contact),
+  ];
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map(item => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
   return (
     <main>
-      <section className="hero wrap" id="home">
-        <div className="hero-copy">
-          <p className="eyebrow"><span className="eyebrow-dot" /> Fertility care, made personal</p>
-          <h1>Fertility &amp; IVF care<br />that starts with <em>you.</em></h1>
-          <p className="hero-lead">Clear, plain-language guidance on fertility and infertility treatment, IVF and IUI options, PCOS and ovulation, and questions to take to a fertility consultation.</p>
-          <div className="hero-actions">
-            <a className="button button-primary" href="/appointment">Contact our care team <span aria-hidden="true">↗</span></a>
-            <a className="text-link" href="/myths">Explore fertility facts <span aria-hidden="true">→</span></a>
-          </div>
-          <div className="hero-proof">
-            <div className="avatar-stack" aria-hidden="true"><span>✦</span><span>♡</span><span>✿</span></div>
-            <p><strong>A little more hope, a lot more support.</strong><br />Care that starts by listening.</p>
+      <JsonLd data={faqSchema} />
+      <section className="hx" id="home">
+        <HeroBackdrop slides={heroSlides} />
+        <div className="wrap hx-inner">
+          <div className="hx-copy">
+            <p className="hx-kicker"><span className="hx-kicker-logo"><Image unoptimized src="/assets/ovira-logo-192.webp" alt="" width={40} height={40} sizes="40px" /></span>OVIRA · Fertility care, made personal</p>
+            <h1>Fertility &amp; IVF care <br />that starts with <em className="scribbled">you.<Scribble /></em></h1>
+            <p className="hx-lead">Plain-language fertility guidance on IVF, IUI, PCOS and ovulation, plus a care team you can call, WhatsApp or email when you’re ready to talk about your next step.</p>
+            <div className="hx-actions">
+              <a className="button button-primary" href="/appointment">Contact our care team <span aria-hidden="true">↗</span></a>
+              <a className="hx-secondary" href="/myths">Explore fertility facts <span aria-hidden="true">→</span></a>
+            </div>
           </div>
         </div>
-        <figure className="hero-art hero-feature">
-          <Image className="hero-photo" src={heroSlide.image} alt={heroAlt} width={1200} height={900}
-            sizes="(max-width: 700px) calc(100vw - 38px), (max-width: 900px) 435px, 510px"
-            // Uploaded images (/media/…) redirect to external storage, which the image optimizer
-            // rejects, so only the bundled /assets images go through it.
-            unoptimized={!heroSlide.image.startsWith("/assets/")}
-            preload />
-          <figcaption>{heroSlide.caption}</figcaption>
-        </figure>
+        {journeys.length > 0 && <nav className="wrap hx-journey" aria-labelledby="hx-journey-title">
+          <h2 id="hx-journey-title" className="hx-journey-title">Where are you right now?</h2>
+          <ul>
+            {journeys.map((item, index) => <li key={item.href}>
+              <a href={item.href}>
+                <span className="hx-journey-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <span className="hx-journey-text"><b>{item.label}</b><small>{item.note}</small></span>
+                <span className="hx-journey-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>)}
+          </ul>
+        </nav>}
       </section>
 
       <ContactRibbon contact={contact} />
@@ -54,7 +101,7 @@ export default async function Home() {
       <section className="section wrap myths-preview" id="myths">
         <div className="section-intro">
           <p className="eyebrow">Myths &amp; Facts</p>
-          <h2>IVF myths,<br />and <em>the facts.</em></h2>
+          <h2>IVF myths, <br />and <em>the facts.</em></h2>
           <p>There’s a lot of fertility advice out there. We’re here to help you find what’s helpful, what’s not, and what to ask next.</p>
           <a className="text-link" href="/myths">Browse all fertility facts <span aria-hidden="true">→</span></a>
         </div>
@@ -64,23 +111,25 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="section section-soft">
+      <section className="section section-soft has-wave blog-home">
+        <Wave className="wave-top" />
         <div className="wrap">
-          <div className="section-heading-row">
-            <div><p className="eyebrow">Blogs</p><h2>Fertility &amp; IVF guides<br />worth <em>keeping.</em></h2></div>
-            <a className="text-link" href="/blogs">Visit the blogs <span aria-hidden="true">→</span></a>
+          <div className="blog-home-head">
+            <div>
+              <p className="eyebrow">Blogs</p>
+              <h2>Fertility &amp; IVF guides <br />worth <em>keeping.</em></h2>
+            </div>
+            <p className="blog-home-intro">Short, plain-language reads written to help you prepare questions for your next appointment.</p>
           </div>
-          <div id="featured-articles" className="article-grid article-grid-featured">
-            {articles.slice(0, 4).map((article, index) => <ArticleCard key={article.id} article={article} index={index} />)}
-          </div>
-          <PopularGuides articles={articles} />
+          <BlogGrid items={blogItems} total={articles.length} />
+          <PopularGuides articles={articles} heading="Or jump straight to a topic" />
         </div>
       </section>
 
       {testimonials.length > 0 && <section className="section wrap testimonials" id="testimonials">
         <div className="testimonial-heading">
           <p className="eyebrow">Testimonials</p>
-          <h2>Care that stays<br />with <em>you.</em></h2>
+          <h2>Care that stays <br />with <em>you.</em></h2>
           <p>Every journey is personal. We’re grateful to be trusted with the moments that matter.</p>
         </div>
         <div className="testimonial-quotes">
@@ -98,15 +147,15 @@ export default async function Home() {
 
       <section className="section about-section" id="about">
         <div className="wrap about-grid">
-          <div className="about-stamp">
+          <div className="about-visual">
             <IVFCycle />
           </div>
           <div className="about-copy">
             <p className="eyebrow">A better kind of care</p>
-            <h2>Fertility information<br />with <em>a human touch.</em></h2>
+            <h2>Fertility information <br />with <em>a human touch.</em></h2>
             <p>We believe fertility conversations should begin with listening, clear explanations, and respect. Our resources aim to help you prepare questions and understand general topics.</p>
             <div className="value-list">
-              <div><span>01</span><p><b>Compassion, first</b><small>Your questions and feelings belong in the room.</small></p></div>
+              <div><span>01</span><p><b>Compassion first</b><small>Your questions and feelings belong in the room.</small></p></div>
               <div><span>02</span><p><b>Clear information</b><small>Plain-language explanations of common topics.</small></p></div>
               <div><span>03</span><p><b>One step at a time</b><small>Use each resource to prepare for your next conversation.</small></p></div>
             </div>
@@ -118,9 +167,8 @@ export default async function Home() {
 
       <section className="mission-section">
         <div className="wrap mission-grid">
-          <div><p className="eyebrow">Our vision</p><h2>A future where<br />more people can<br /><em>begin with hope.</em></h2></div>
+          <div><p className="eyebrow">Our vision</p><h2>A future where <br />more people can <br /><em>begin with hope.</em></h2></div>
           <div className="mission-card">
-            <span className="mission-icon" aria-hidden="true">✳</span>
             <p className="eyebrow">Our mission</p>
             <p>To make fertility information easier to navigate through clear explanations and compassionate support.</p>
             <a href="/appointment">Let’s talk about your next step <span aria-hidden="true">→</span></a>
@@ -128,11 +176,34 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="closing-cta">
+      <section className="section faq-home" aria-labelledby="faq-title">
+        <div className="wrap faq-grid">
+          <div className="faq-intro">
+            <p className="eyebrow">Quick answers</p>
+            <h2 id="faq-title">Fertility questions, <br /><em>answered.</em></h2>
+            <p>Short answers to what people ask us most. For anything about your own situation, our care team is a call or message away.</p>
+            <a className="button button-primary" href="/appointment">Ask the care team <span aria-hidden="true">↗</span></a>
+          </div>
+          <div className="faq-list">
+            {faqs.map((item, index) => (
+              <details className="faq-item" key={item.question} open={index === 0}>
+                <summary><span>{item.question}</span><span className="faq-sign" aria-hidden="true" /></summary>
+                <div className="faq-answer">
+                  <p>{item.answer}</p>
+                  {item.href && <a className="text-link" href={item.href}>{item.href === "/appointment" ? "Go to the contact page" : "Read the full guide"} <span aria-hidden="true">→</span></a>}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="closing-cta has-wave">
+        <Wave className="wave-top" />
         <div className="wrap closing-inner">
-          <div><p className="eyebrow">You don’t have to have it all figured out</p><h2>Start with a<br /><em>conversation.</em></h2></div>
+          <div><p className="eyebrow">You don’t have to have it all figured out</p><h2>Start with a <br /><em>conversation.</em></h2><p className="closing-note">Call, WhatsApp or send a short enquiry. Our team will get back to you to talk through availability and next steps.</p></div>
           <a className="button button-light" href="/appointment">Get in touch with OVIRA <span aria-hidden="true">↗</span></a>
-          <div className="closing-flower" aria-hidden="true">✿</div>
+          <Sprig className="closing-sprig" />
         </div>
       </section>
     </main>

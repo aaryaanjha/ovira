@@ -47,8 +47,9 @@ export default {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
-          // Preview deployments duplicate the live site; keep them out of search results.
-          ...(process.env.VERCEL_ENV === "preview" ? [noindex] : []),
+          // Preview deployments and standalone review copies (SITE_NOINDEX=1) duplicate the live
+          // site; keep them out of search results.
+          ...(process.env.VERCEL_ENV === "preview" || process.env.SITE_NOINDEX === "1" ? [noindex] : []),
         ],
       },
       { source: "/admin/:path*", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },

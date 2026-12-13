@@ -1,6 +1,7 @@
 import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import JsonLd from "../../components/JsonLd";
+import MobileContactBar from "../../components/MobileContactBar";
 import { publicContact, publicSocials } from "../../lib/store.mjs";
 import { postalAddress, siteUrl } from "../../lib/seo.mjs";
 
@@ -25,9 +26,13 @@ export default async function SiteLayout({ children }) {
         email: contact.email || undefined,
         telephone: contact.phone || undefined,
         address: postalAddress(contact.address),
+        description: "OVIRA shares plain-language fertility and IVF information and connects people with its care team by phone, WhatsApp, email or enquiry form.",
+        areaServed: { "@type": "Country", name: "India" },
+        knowsAbout: ["Fertility", "Infertility", "In vitro fertilisation (IVF)", "Intrauterine insemination (IUI)", "Polycystic ovary syndrome (PCOS)", "Ovulation", "Emotional wellbeing while trying to conceive"],
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",
+          areaServed: "IN",
           telephone: contact.phone || undefined,
           email: contact.email || undefined,
         },
@@ -44,5 +49,5 @@ export default async function SiteLayout({ children }) {
       },
     ],
   };
-  return <><SiteHeader /><JsonLd data={schema} />{children}<SiteFooter contact={contact} socials={socials} /></>;
+  return <><SiteHeader /><JsonLd data={schema} />{children}<SiteFooter contact={contact} socials={socials} /><MobileContactBar contact={contact} /></>;
 }

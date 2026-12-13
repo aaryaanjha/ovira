@@ -20,5 +20,9 @@
     "postgres": "^3.4.7",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
+  },
+  "overrides": {
+    "zod": "^4.6.6",
+    "cross-spawn": "^7.0.7"
   }
 }

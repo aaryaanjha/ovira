@@ -1,3 +1,9 @@
+/*
+  OVIRA styles, layer 2 of 3: the brand palette (variables below) and component refinements.
+  Load order: globals.css -> design.css -> handcrafted.css. To change a colour site-wide, edit the
+  variables in :root here. To change how a section looks, use its block in handcrafted.css.
+*/
+
 :root {
   --ink: #2C3E42;
   --muted: #5A686B;
@@ -88,10 +94,8 @@ body {
 
 .button,
 .text-link,
-.contact-inner a,
 .myth-card > a,
 .read-link,
-.article-reading .article-back,
 .mission-card a,
 .footer-column a {
   font-size: 14px;
@@ -104,11 +108,6 @@ body {
 .nav-cta {
   min-height: 46px;
   white-space: nowrap;
-}
-
-.hero-proof p,
-.hero-proof strong {
-  font-size: 13px;
 }
 
 .myth-card summary {
@@ -222,14 +221,8 @@ body {
   font-size: 14px;
 }
 
-.quote-by small,
-.control-label {
+.quote-by small {
   font-size: 13px;
-}
-
-.quote-controls {
-  justify-content: flex-end;
-  min-height: 24px;
 }
 
 .value-list b {
@@ -440,10 +433,6 @@ body {
   font-size: 14px;
 }
 
-.inline-cta p {
-  font-family: var(--serif);
-}
-
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -567,9 +556,7 @@ summary:focus-visible {
     padding-bottom: 40px;
   }
 
-  .hero-copy {
-    padding: 0;
-  }
+  
 
   h1 {
     font-size: clamp(48px, 13vw, 66px);
@@ -581,26 +568,13 @@ summary:focus-visible {
     gap: 17px;
   }
 
-  .hero-proof {
-    margin-top: 31px;
-  }
+  
 
-  .contact-inner {
-    min-height: 0;
-    padding-block: 18px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
+  
 
-  .contact-inner p {
-    display: block;
-    width: 100%;
-    font-size: 18px;
-  }
+  
 
-  .contact-inner a {
-    font-size: 13px;
-  }
+  
 
   .section {
     padding-block: 76px;
@@ -634,12 +608,7 @@ summary:focus-visible {
     margin-left: 40px;
   }
 
-  .section-heading-row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 16px;
-    margin-bottom: 28px;
-  }
+  
 
   .article-grid,
   .article-grid-list {
@@ -660,14 +629,9 @@ summary:focus-visible {
     font-size: 23px;
   }
 
-  .about-stamp {
-    width: min(100%, 300px);
-    height: 300px;
-  }
+  
 
-  .stamp-center {
-    font-size: 42px;
-  }
+  
 
   .mission-section {
     padding-block: 76px;
@@ -689,11 +653,7 @@ summary:focus-visible {
     font-size: 44px;
   }
 
-  .closing-flower {
-    right: -25px;
-    bottom: -40px;
-    font-size: 170px;
-  }
+  
 
   .footer-grid {
     grid-template-columns: 1fr 1fr;
@@ -765,12 +725,7 @@ summary:focus-visible {
     font-size: 14px;
   }
 
-  .inline-cta {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 18px;
-    padding: 25px 22px;
-  }
+  
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -819,32 +774,8 @@ body {
   background: var(--sand-deep);
 }
 
-.hero-art {
-  background: radial-gradient(circle at 51% 40%, #F9F8F6 0, #F9F8F6 28%, #E6ECEB 68%, #DCE5E5 100%);
-}
-
-.hero-art:after {
-  background: #DCE5E5;
-}
-
-.line-art {
-  stroke: var(--teal);
-}
-
-.sun-disc,
-.visual-shape,
-.article-visual.tone-2 .visual-shape {
+.visual-shape {
   background-color: #D99B26;
-}
-
-.flower {
-  color: var(--rose);
-}
-
-.flower-b,
-.article-visual.tone-3 .visual-shape {
-  color: var(--olive);
-  background-color: #8A8D56;
 }
 
 .contact-ribbon,
@@ -856,18 +787,8 @@ body {
 .section-soft,
 .about-section,
 .mission-section,
-.inline-cta,
 .disclaimer-note {
   background: var(--sand-deep);
-}
-
-.about-stamp {
-  border-color: var(--gold);
-  background: radial-gradient(circle, #FFFFFF, #F9F8F6 70%);
-}
-
-.stamp-ring {
-  border-color: var(--gold);
 }
 
 .mission-card,
@@ -909,11 +830,6 @@ body {
 .company-address,
 .appointment-aside .contact-lines {
   border-color: var(--line);
-}
-
-.mission-icon,
-.note-icon {
-  background: var(--sand-deep);
 }
 
 .closing-inner .eyebrow {
@@ -999,26 +915,6 @@ body {
   background: transparent;
 }
 
-.hero-art.hero-slider {
-  border: 1px solid rgba(197, 160, 89, .55);
-  border-radius: 30px 30px 120px 30px;
-  box-shadow: 0 24px 65px rgba(44, 62, 66, .15);
-}
-
-.hero-slide figcaption span {
-  color: #F0D9A9;
-}
-
-.about-stamp {
-  width: min(100%, 360px);
-  height: auto;
-  aspect-ratio: 1;
-  padding: 28px;
-  border-color: var(--gold);
-  background: #FFFFFF;
-  box-shadow: 0 18px 48px rgba(44, 62, 66, .1);
-}
-
 .myth-question {
   margin-top: 60px;
 }
@@ -1076,10 +972,6 @@ body {
   }
 }
 
-.article-grid-featured {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 .article-visual.has-featured-image:before,
 .article-visual.has-featured-image:after {
   display: none;
@@ -1097,140 +989,6 @@ body {
   object-fit: contain;
 }
 
-@media (max-width: 850px) {
-  .article-grid-featured {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .article-grid-featured {
-    grid-template-columns: 1fr;
-  }
-}
-
-.ivf-cycle-mini {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.ivf-cycle-mini-orbit {
-  position: absolute;
-  inset: 8%;
-  border: 1px dashed rgba(74, 112, 122, .38);
-  border-radius: 50%;
-  animation: ivf-mini-orbit 9s linear infinite;
-}
-
-.ivf-cycle-mini-orbit::before {
-  position: absolute;
-  top: -7px;
-  left: calc(50% - 7px);
-  width: 14px;
-  height: 14px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--rose);
-  box-shadow: 0 0 0 4px rgba(201, 91, 72, .2);
-  content: "";
-}
-
-.ivf-cycle-mini-center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  width: 126px;
-  height: 126px;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  transform: translate(-50%, -50%);
-  border: 1px solid rgba(197, 160, 89, .55);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 12px 30px rgba(44, 62, 66, .12);
-}
-
-.ivf-cycle-mini-center img {
-  width: 66px;
-  height: 66px;
-  object-fit: contain;
-}
-
-.ivf-cycle-mini-center p {
-  margin: 1px 0 0;
-  color: var(--ink);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .1em;
-}
-
-.ivf-cycle-mini-steps {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ivf-cycle-mini-step {
-  position: absolute;
-  display: flex;
-  width: 90px;
-  align-items: center;
-  flex-direction: column;
-  gap: 3px;
-  transform: translate(-50%, -50%);
-}
-
-.ivf-cycle-mini-step-1 { top: 4%; left: 50%; }
-.ivf-cycle-mini-step-2 { top: 26%; left: 84%; }
-.ivf-cycle-mini-step-3 { top: 74%; left: 84%; }
-.ivf-cycle-mini-step-4 { top: 100%; left: 50%; transform: translate(-50%, -100%); }
-.ivf-cycle-mini-step-5 { top: 74%; left: 16%; }
-.ivf-cycle-mini-step-6 { top: 26%; left: 16%; }
-
-.ivf-cycle-mini-number {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border: 1px solid rgba(201, 91, 72, .22);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--rose-dark);
-  font-size: 9px;
-  font-weight: 800;
-  animation: ivf-mini-stage 9s ease-in-out infinite;
-  animation-delay: calc(var(--step-order) * 1.5s);
-}
-
-.ivf-cycle-mini-label {
-  color: var(--ink);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-}
-
-@keyframes ivf-mini-orbit {
-  to { transform: rotate(1turn); }
-}
-
-@keyframes ivf-mini-stage {
-  0%, 15% { background: #f5dfdb; box-shadow: 0 0 0 4px rgba(201, 91, 72, .14); }
-  16%, 100% { background: #fff; box-shadow: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ivf-cycle-mini-orbit,
-  .ivf-cycle-mini-number {
-    animation: none;
-  }
-}
-
 @media (max-width: 700px) {
   .brand-mark {
     width: 48px;
@@ -1238,14 +996,7 @@ body {
     flex-basis: 48px;
   }
 
-  .hero-art.hero-slider {
-    border-radius: 24px 24px 80px 24px;
-  }
-}
-
-.site-fonts {
-  --sans: var(--font-lora), Georgia, serif;
-  --serif: var(--font-cormorant-garamond), Georgia, serif;
+  
 }
 
 .contact-marquee {
@@ -1260,11 +1011,7 @@ body {
   will-change: transform;
 }
 
-.contact-marquee:hover .contact-marquee-track,
-.contact-marquee:focus-within .contact-marquee-track {
-  animation-play-state: paused;
-}
-
+/* The contact strip loops continuously: it does not pause on hover, focus or touch. */
 .contact-marquee-group {
   box-sizing: border-box;
   display: flex;
@@ -1420,70 +1167,6 @@ body {
   }
 }
 
-.hero-art.hero-slider .slider-controls {
-  right: 38px;
-  bottom: 38px;
-}
-
-@media (max-width: 700px) {
-  .hero-art.hero-slider .slider-controls {
-    right: 28px;
-    bottom: 28px;
-  }
-
-  .hero-art.hero-slider .hero-slide figcaption {
-    right: 170px;
-  }
-}
-
-@media (max-width: 380px) {
-  .hero-art.hero-slider .slider-controls {
-    right: 18px;
-    bottom: 72px;
-  }
-
-  .hero-art.hero-slider .hero-slide figcaption {
-    right: 14px;
-    bottom: 14px;
-  }
-}
-
-.hero-art.hero-feature {
-  height: 510px;
-  margin: 0;
-  border: 1px solid rgba(197, 160, 89, .55);
-  border-radius: 30px 30px 120px 30px;
-  box-shadow: 0 24px 65px rgba(44, 62, 66, .15);
-}
-
-.hero-art.hero-feature::after {
-  inset: 48% 0 0;
-  width: 100%;
-  height: auto;
-  bottom: 0;
-  left: 0;
-  border-radius: 0;
-  background: linear-gradient(transparent, rgba(38, 21, 27, .58));
-  pointer-events: none;
-}
-
-.hero-feature .hero-photo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-feature figcaption {
-  position: absolute;
-  z-index: 2;
-  right: 28px;
-  bottom: 30px;
-  left: 28px;
-  color: #fff;
-  font: 500 21px/1.3 var(--serif);
-}
-
 .appointment-aside {
   align-self: start;
   color: #F5F7F6;
@@ -1520,17 +1203,6 @@ body {
 
 .about-page {
   padding-bottom: 100px;
-}
-
-.about-page-intro {
-  max-width: 760px;
-  margin: 0 auto 48px;
-  text-align: center;
-}
-
-.about-page-intro > p:last-child {
-  color: var(--muted);
-  line-height: 1.85;
 }
 
 .about-page-grid {
@@ -1631,24 +1303,10 @@ body {
   margin-top: 12px;
 }
 
-@media (max-width: 900px) {
-  .hero-art.hero-feature {
-    height: 435px;
-  }
-}
-
 @media (max-width: 700px) {
-  .hero-art.hero-feature {
-    height: min(430px, 100vw);
-    border-radius: 24px 24px 80px 24px;
-  }
+  
 
-  .hero-feature figcaption {
-    right: 19px;
-    bottom: 24px;
-    left: 19px;
-    font-size: 18px;
-  }
+  
 
   .about-page-grid {
     grid-template-columns: 1fr;
@@ -1659,21 +1317,8 @@ body {
   }
 }
 
-@media (min-width: 701px) {
-  .ivf-cycle-mini-orbit,
-  .ivf-cycle-mini-number {
-    animation: none;
-  }
-
-  .contact-marquee-track {
-    animation-play-state: paused;
-  }
-
-  .contact-marquee:hover .contact-marquee-track,
-  .contact-marquee:focus-within .contact-marquee-track {
-    animation-play-state: running;
-  }
-}
+/* The IVF cycle and the contact strip animate at every screen size: they only animate transform
+   and colour, which is cheap. (Pausing them on desktop is what made them look stuck.) */
 
 .nav-links a[aria-current="true"] {
   color: var(--rose-dark);

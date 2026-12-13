@@ -2,6 +2,38 @@
 
 OVIRA is a Next.js fertility-care website with a protected admin panel at `/admin`. Public blogs, Myths & Facts, testimonials, homepage slides, contact information, and social links share the admin panel's content store.
 
+## Where to change what
+
+Each public page is one file. Shared pieces live in `components/`, data and rules in `lib/`.
+
+| To change | Edit |
+|---|---|
+| Home page (hero, journey picker, myths preview, blog cards, about, FAQ, closing) | `app/(site)/page.jsx` |
+| Myths & Facts page | `app/(site)/myths/page.jsx` |
+| Blogs list page | `app/(site)/blogs/page.jsx` (list, search and page numbers: `components/Journal.jsx`) |
+| One article page | `app/(site)/article/[id]/page.jsx` (layout: `ArticleView` in `components/PublicContent.jsx`) |
+| About, Contact, Privacy, Terms | `app/(site)/about`, `appointment`, `privacy`, `terms` |
+| Header, footer, phone contact bar | `components/SiteHeader.jsx`, `SiteFooter.jsx`, `MobileContactBar.jsx` |
+| Hero photos | Admin → Banners & Media (code: `components/HeroBackdrop.jsx`) |
+| IVF cycle diagram | `components/IVFCycle.jsx` |
+| Home FAQ answers | `lib/faq.mjs` |
+| Articles, myths, testimonials, contact details | Admin dashboard at `/admin` (starter text: `lib/seed.mjs`) |
+| Page titles, descriptions, structured data helpers | the `metadata` at the top of each page, and `lib/seo.mjs` |
+| Staff dashboard | `app/admin/page.jsx`, `components/admin/`, styles in `app/admin/admin.css` |
+
+Styles load in this order, and later files win: `app/globals.css` (base layout) → `app/design.css`
+(brand colours in `:root`) → `app/handcrafted.css` (the current look, one block per section in
+page order). Change a section in its block in `handcrafted.css`; do not add "fix" rules at the end.
+
+## Security
+
+- Secrets live only in environment variables (`.env.local` locally, Vercel settings in production) and are never committed. `.env*` and `.data/` are git-ignored.
+- Staff sign-in: scrypt-hashed password (`npm run admin:password`), signed HttpOnly SameSite=Strict session cookie, 8 attempts per 15 minutes per visitor.
+- Every write checks the request origin; inputs are validated on the server; uploads are checked by file signature and size.
+- Security headers (CSP, HSTS, frame and content-type protection) are set in `next.config.mjs`.
+- Enquiry forms collect contact details only; never add diagnosis or medical-record fields, and never send lead data to analytics.
+- Run `npm audit --omit=dev` before each release.
+
 ## Run locally
 
 Requires Node.js 24.x.
