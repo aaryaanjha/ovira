@@ -28,7 +28,11 @@ page order). Change a section in its block in `handcrafted.css`; do not add "fix
 ## Security
 
 - Secrets live only in environment variables (`.env.local` locally, Vercel settings in production) and are never committed. `.env*` and `.data/` are git-ignored.
-- Staff sign-in: scrypt-hashed password (`npm run admin:password`), signed HttpOnly SameSite=Strict session cookie, 8 attempts per 15 minutes per visitor.
+- Staff sign-in: the owner logs in with `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` from the hosting settings; everyone else gets their own account, created by the owner under **Staff & partners** (no self sign-up). Passwords are scrypt-hashed, new accounts must change their temporary password, and optional two-step login works with any authenticator app.
+- Sessions are stored in the database: signing out, disabling an account or "sign out on every device" takes effect at once. Sessions end after 30 minutes idle or 8 hours. Accounts lock for 15 minutes after 8 failed sign-ins.
+- Roles (`lib/roles.mjs`): Owner, Manager, Employee, Data entry, Partner. The server checks every request; employees see only enquiries assigned to them, data-entry staff can add enquiries but not list them, partners see only referrals sent to them (phone and message only after accepting). Only the owner can export enquiries, change the public phone/WhatsApp/email (after re-entering the password), manage accounts or read the activity log.
+- The activity log (`audit_log` table) records sign-ins, list views, opened enquiries, changes, exports, imports, refused actions and partner activity, without storing lead details.
+- Optional email alerts (Resend: `RESEND_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`) for new enquiries, exports, contact-detail changes and new-device sign-ins. Alerts contain a reference only, never a name or phone number.
 - Every write checks the request origin; inputs are validated on the server; uploads are checked by file signature and size.
 - Security headers (CSP, HSTS, frame and content-type protection) are set in `next.config.mjs`.
 - Enquiry forms collect contact details only; never add diagnosis or medical-record fields, and never send lead data to analytics.
@@ -65,15 +69,9 @@ Local development uses SQLite at `.data/ovira.sqlite` and stores uploads under `
 
 For Vercel, the site uses Supabase: Postgres for content, leads and appointments, and Supabase Storage for admin image uploads. See **Deploy on Vercel with Supabase** below. The local SQLite database and uploaded files are not copied automatically to Supabase; transfer them deliberately if needed, and do not commit `.data/`.
 
-### Google Sheets for appointments
+On other production hosts, SQLite and uploads can remain under `.data/` if the host provides persistent storage. Use HTTPS and set `APP_ORIGIN` to the exact public origin. The admin uses an HttpOnly session cookie backed by the `sessions` table. Rotating `ADMIN_SESSION_SECRET` signs everyone out. Use a single application instance for SQLite and configure host-level rate limits; set `TRUSTED_CLIENT_IP_HEADER` only when a trusted proxy overwrites that header.
 
-Google Sheets can store appointment requests and provide the Admin dashboard's Leads and Appointments views when a database is unavailable. Create a Google service account, enable the Google Sheets API, and share the spreadsheet with the service account's email as an editor. Set `GOOGLE_SHEET_ID`, `GOOGLE_CLIENT_EMAIL`, and `GOOGLE_PRIVATE_KEY` in the hosting provider's environment settings; keep the private key secret and never add it to Git or send it in chat. With no database, Sheets is selected automatically. If a database is also configured, set `OVIRA_APPOINTMENT_STORAGE=google-sheets` to select Sheets for leads and appointments.
-
-Put the Google variables in your private `.env.local` file, then run `npm run sheets:setup` from a trusted local environment to create or safely extend the workbook's `Leads`, `Posts`, and `Settings` tabs. Existing lead rows are preserved while the appointment columns are added. In Sheets-only mode, admin sign-in still requires `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, and `APP_ORIGIN`; only Analytics, Leads, Appointments, and Admin profile are available, while other website content management requires a database. Set the environment variables in Vercel and redeploy after setup. Appointment and contact data is sensitive: limit spreadsheet access to authorized staff and do not collect medical information in the form or staff notes.
-
-On other production hosts, SQLite and uploads can remain under `.data/` if the host provides persistent storage. Use HTTPS and set `APP_ORIGIN` to the exact public origin. The admin uses a signed, HttpOnly session cookie that expires after eight hours. Rotating the password hash or session secret invalidates existing sessions. Use a single application instance for SQLite and configure host-level rate limits; set `TRUSTED_CLIENT_IP_HEADER` only when a trusted proxy overwrites that header.
-
-Before deployment, run `npm run build` and `npm start`. Verify that a test appointment appears in Leads and Appointments, update its status, publish a test blog, and confirm published content and contact changes appear on the public site. Do not enter medical information in the appointment form or staff notes.
+Before deployment, run `npm run build` and `npm start`. Verify that a test appointment appears in Enquiries, update its status, publish a test blog, and confirm published content and contact changes appear on the public site. Do not enter medical information in the appointment form or staff notes.
 
 ## Deploy on Vercel with Supabase
 

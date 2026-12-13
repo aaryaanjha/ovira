@@ -3,10 +3,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { schema, seedStatements, toPostgres } from "../lib/database.mjs";
+import { addedColumns, lateIndexes, privateTables, schema, schemaVersion, seedStatements, toPostgres } from "../lib/database.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tables = ["leads", "appointments", "posts", "myths", "testimonials", "slides", "media", "contact", "socials"];
+const tables = ["leads", "appointments", "posts", "myths", "testimonials", "slides", "media", "contact", "socials", ...privateTables];
 
 const literal = value => {
   if (value === null || value === undefined) return "NULL";
@@ -33,7 +33,10 @@ begin;
 ${createTables.join("\n\n")}
 
 -- 2. Additive migrations for databases created by earlier OVIRA versions.
-ALTER TABLE public.media ADD COLUMN IF NOT EXISTS "url" TEXT NOT NULL DEFAULT '';
+-- The website also applies these itself on its next start (see lib/database.mjs).
+${addedColumns.map(([table, column, definition]) => toPostgres(`ALTER TABLE public.${table} ADD COLUMN IF NOT EXISTS ${column} ${definition}`) + ";").join("\n")}
+
+${lateIndexes.map(statement => toPostgres(statement) + ";").join("\n")}
 
 -- 3. Lock tables away from the public Supabase API.
 -- The website connects with DATABASE_URL (the postgres role), which is not affected by RLS.
@@ -43,7 +46,10 @@ ${tables.map(table => `alter table public.${table} enable row level security;`).
 -- 4. Starter content (blog articles, myths, homepage slides, contact details)
 ${seedStatements().map(statement => inline(statement) + ";").join("\n\n")}
 
--- 5. Public bucket for images uploaded from the admin panel (JPG, PNG, WebP up to 5 MB)
+-- 5. Leave the one-time data migration (copying appointment statuses onto enquiries) to the website:
+-- it runs on the first start after deploy when the stored schema version is older than ${schemaVersion}.
+
+-- 6. Public bucket for images uploaded from the admin panel (JPG, PNG, WebP up to 5 MB)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('ovira-media', 'ovira-media', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,

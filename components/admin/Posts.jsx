@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { dateLabel, postStatuses } from "../../lib/content.mjs";
+import { dateLabel, istInputToIso, isoToIstInput, postStatuses } from "../../lib/content.mjs";
 import ArticleText from "../ArticleText";
 import { ImageField } from "./Management";
 import { readResult } from "./request";
@@ -10,6 +10,9 @@ const blank = {
   id: "", title: "", slug: "", category: "", description: "", intro: "", sections: [],
   featuredImage: "", author: "OVIRA", status: "Draft", seoTitle: "", metaDescription: "",
 };
+// Data-entry staff save drafts or send work for review; managers and the owner publish.
+export const allowedStatuses = (canPublish, current) => canPublish ? postStatuses :
+  postStatuses.filter(status => ["Draft", "Needs Review"].includes(status) || status === current);
 const makeSlug = title => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 const parsePoints = text => {
@@ -54,8 +57,8 @@ const formatPoints = (intro, points) => [
   ...points.map(point => point.trim()).filter(Boolean).map((point, index) => `${index + 1}. ${point}`),
 ].filter(Boolean).join("\n\n");
 
-function Editor({ post, save, close }) {
-  const [draft, setDraft] = useState({ ...blank, ...post });
+function Editor({ post, save, close, canPublish }) {
+  const [draft, setDraft] = useState({ ...blank, ...post, publishAt: isoToIstInput(post.publishedAt || "") });
   const [editingSlug, setEditingSlug] = useState(Boolean(post.id));
   const [preview, setPreview] = useState(false);
   const [documentFile, setDocumentFile] = useState(null);
@@ -82,6 +85,7 @@ function Editor({ post, save, close }) {
     event.preventDefault();
     const result = await save({
       ...draft,
+      publishAt: draft.publishAt ? istInputToIso(draft.publishAt) : "",
       intro: contentMode === "points" ? formatPoints(pointIntro, points) : draft.intro,
     });
     if (result) close();
@@ -138,8 +142,8 @@ function Editor({ post, save, close }) {
     <div className="admin-editor-fields">
       <label>Category<input name="category" value={draft.category} onChange={field} required /></label>
       <label>Author<input name="author" value={draft.author} onChange={field} /></label>
-      <label>Status<select name="status" value={draft.status} onChange={field}>{postStatuses.map(status => <option key={status}>{status}</option>)}</select></label>
-      <label>Publish date<input value={draft.publishedAt ? new Date(draft.publishedAt).toLocaleDateString() : "Set when published"} readOnly /></label>
+      <label>Status<select name="status" value={draft.status} onChange={field}>{allowedStatuses(canPublish, post.status).map(status => <option key={status}>{status}</option>)}</select></label>
+      {canPublish && <label>Publish date and time (India)<input name="publishAt" type="datetime-local" value={draft.publishAt} onChange={field} /><small>Leave empty to publish now. A future time schedules the blog.</small></label>}
     </div>
     <label>Short description (optional)<textarea name="description" value={draft.description} onChange={field} rows={2} /></label>
     <div className="admin-doc-import">
@@ -197,7 +201,8 @@ function Editor({ post, save, close }) {
       <button type="button" className="admin-button quiet" disabled={draft.sections.length >= 20}
         onClick={() => setDraft(current => ({ ...current, sections: [...current.sections, ["", ""]] }))}>Add section</button>
       <button type="button" className="admin-button quiet" onClick={() => setPreview(value => !value)}>{preview ? "Hide preview" : "Preview blog"}</button>
-      <button className="admin-button primary" type="submit">{draft.status === "Published" ? "Publish blog" : "Save draft"}</button>
+      <button className="admin-button primary" type="submit">{draft.status !== "Published" ? (draft.status === "Needs Review" ? "Send for review" : "Save") :
+        draft.publishAt && istInputToIso(draft.publishAt) > new Date().toISOString() ? "Schedule blog" : "Publish blog"}</button>
     </div>
     {preview && <article className="admin-blog-preview">
       {draft.featuredImage && <img src={draft.featuredImage} alt="" />}
@@ -211,13 +216,13 @@ function Editor({ post, save, close }) {
   </form>;
 }
 
-export default function Posts({ posts, save, remove }) {
+export default function Posts({ posts, save, remove, canPublish, canDelete }) {
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const matches = posts.filter(post => (!status || post.status === status) &&
     [post.title, post.slug, post.category, post.status].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  if (editing) return <Editor key={editing.id || "new"} post={editing} save={save} close={() => setEditing(null)} />;
+  if (editing) return <Editor key={editing.id || "new"} post={editing} save={save} close={() => setEditing(null)} canPublish={canPublish} />;
   return <>
     <div className="admin-toolbar">
       <label className="admin-search">Search blogs<input type="search" value={query} placeholder="Title, slug, category, or status" onChange={event => setQuery(event.target.value)} /></label>
@@ -226,14 +231,14 @@ export default function Posts({ posts, save, remove }) {
     </div>
     <div className="admin-list">
       {matches.map(post => <div className="admin-post-row" key={post.id}>
-        <div className="admin-record-name"><strong>{post.title}</strong><small>/{post.slug} · {post.category} · {post.status}{post.publishedAt ? " · " + dateLabel(post.publishedAt) : ""}</small></div>
+        <div className="admin-record-name"><strong>{post.title}</strong><small>/{post.slug} · {post.category} · {post.status === "Published" && post.publishedAt > new Date().toISOString() ? "Scheduled" : post.status}{post.publishedAt ? " · " + dateLabel(post.publishedAt) : ""}</small></div>
         <div className="admin-post-actions">
           {post.status === "Published" && <a href={"/article/" + encodeURIComponent(post.slug)} target="_blank" rel="noreferrer">View ↗</a>}
-          <button type="button" className="admin-button quiet" onClick={() => void save({ ...post, status: post.status === "Published" ? "Draft" : "Published" })}>
-            {post.status === "Published" ? "Unpublish" : "Publish"}
-          </button>
-          <button type="button" className="admin-button quiet" onClick={() => setEditing(post)}>Edit</button>
-          <button type="button" className="admin-button danger" onClick={() => remove("blogs", post.id, "blog")}>Delete</button>
+          {canPublish && <button type="button" className="admin-button quiet" onClick={() => void save({ ...post, status: post.status === "Published" ? "Draft" : "Published" })}>
+            {post.status === "Published" ? "Unpublish" : post.status === "Needs Review" ? "Approve and publish" : "Publish"}
+          </button>}
+          {(canPublish || ["Draft", "Needs Review"].includes(post.status)) && <button type="button" className="admin-button quiet" onClick={() => setEditing(post)}>Edit</button>}
+          {canDelete && <button type="button" className="admin-button danger" onClick={() => remove("blogs", post.id, "blog")}>Delete</button>}
         </div>
       </div>)}
       {!matches.length && <p className="admin-panel">{posts.length ? "No blogs match these filters." : "Create a blog to publish it on the website."}</p>}

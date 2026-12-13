@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { appointmentStatuses, dateLabel, postStatuses } from "../../lib/content.mjs";
-import { readResult } from "./request";
+import { dateLabel } from "../../lib/content.mjs";
+import { allowedStatuses } from "./Posts";
+import { readResult, request } from "./request";
 
 const emptyMyth = { myth: "", fact: "", more: "", status: "Draft", position: 0 };
-const emptyTestimonial = { name: "", content: "", details: "", profileImage: "", rating: "", status: "Draft", position: 0 };
+const emptyTestimonial = { name: "", content: "", details: "", profileImage: "", status: "Draft", position: 0, consentBy: "", consentDate: "" };
 const emptySlide = { image: "", alt: "", caption: "", enabled: true, position: 0 };
 const toFormObject = form => Object.fromEntries(new FormData(form));
 
+// Image chooser: pick an uploaded image from the library, type a site image path, or upload a new one.
 export function ImageField({ label, value, onChange, onUploaded }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(value || "");
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [library, setLibrary] = useState(null);
 
   useEffect(() => {
     if (!file) {
@@ -44,8 +47,25 @@ export function ImageField({ label, value, onChange, onUploaded }) {
     }
   }
 
+  async function openLibrary() {
+    if (library) { setLibrary(null); return; }
+    setError("");
+    try { setLibrary(await request("media")); } catch (loadError) { setError(loadError.message); }
+  }
+
   return <div className="admin-image-field">
-    <label>{label} URL<input value={value || ""} maxLength={500} placeholder="/assets/image.webp or an uploaded image" onChange={event => { onChange(event.target.value); setFile(null); }} /></label>
+    <label>{label}<input value={value || ""} maxLength={500} placeholder="/assets/image.webp or choose from the library" onChange={event => { onChange(event.target.value); setFile(null); }} /></label>
+    <div className="admin-image-actions">
+      <button type="button" className="admin-button quiet" onClick={openLibrary}>{library ? "Close library" : "Choose from library"}</button>
+      {value && <button type="button" className="admin-button quiet" onClick={() => onChange("")}>Remove image</button>}
+    </div>
+    {library && <div className="admin-library-picker" role="listbox" aria-label="Uploaded images">
+      {library.map(item => <button type="button" role="option" aria-selected={value === "/media/" + item.id} key={item.id}
+        onClick={() => { onChange("/media/" + item.id); setLibrary(null); }}>
+        <img src={"/media/" + item.id} alt="" loading="lazy" /><span>{item.fileName}</span>
+      </button>)}
+      {!library.length && <p>No uploaded images yet. Upload one below.</p>}
+    </div>}
     <label>Or upload a JPG, PNG, or WebP (4 MB max)<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={event => { setError(""); setFile(event.target.files?.[0] || null); event.target.value = ""; }} /></label>
     {preview && <img className="admin-image-preview" src={preview} alt="Selected image preview" />}
     {file && <button className="admin-button quiet" type="button" disabled={uploading} onClick={upload}>{uploading ? "Uploading…" : "Upload selected image"}</button>}
@@ -57,67 +77,40 @@ function SearchBox({ label, query, setQuery, placeholder }) {
   return <label className="admin-search">{label}<input type="search" value={query} placeholder={placeholder} onChange={event => setQuery(event.target.value)} /></label>;
 }
 
-export function AppointmentManager({ appointments, save }) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
-  const matches = appointments.filter(item => (!status || item.status === status) &&
-    [item.name, item.phone, item.email, item.message].some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
-  return <>
-    <div className="admin-toolbar">
-      <SearchBox label="Search appointments" query={query} setQuery={setQuery} placeholder="Name, phone, or email" />
-      <label className="admin-filter">Status<select value={status} onChange={event => setStatus(event.target.value)}>
-        <option value="">All statuses</option>{appointmentStatuses.map(value => <option key={value}>{value}</option>)}
-      </select></label>
-    </div>
-    <div className="admin-list">
-      {matches.map(item => <Appointment key={item.id} item={item} save={save} />)}
-      {!matches.length && <p className="admin-panel">{appointments.length ? "No appointments match these filters." : "Appointment requests will appear here when someone uses the website form."}</p>}
-    </div>
-  </>;
+// Move up / move down buttons that save the new order straight away.
+function OrderButtons({ items, index, type, reorder }) {
+  if (!reorder) return null;
+  const move = offset => {
+    const ids = items.map(item => item.id);
+    [ids[index], ids[index + offset]] = [ids[index + offset], ids[index]];
+    void reorder(type, ids);
+  };
+  return <span className="admin-order">
+    <button type="button" className="admin-button quiet" aria-label="Move up" disabled={index === 0} onClick={() => move(-1)}>↑</button>
+    <button type="button" className="admin-button quiet" aria-label="Move down" disabled={index === items.length - 1} onClick={() => move(1)}>↓</button>
+  </span>;
 }
 
-function Appointment({ item, save }) {
-  return <details className="admin-record">
-    <summary>
-      <span className="admin-record-name"><strong>{item.name}</strong><small>{item.phone}{item.email ? " · " + item.email : ""}</small></span>
-      <span className="admin-record-date">{dateLabel(item.createdAt)}</span>
-      <span className="admin-tag" data-status={item.status}>{item.status}</span>
-    </summary>
-    <div className="admin-record-body">
-      <dl className="lead-info">
-        <div><dt>Preferred date</dt><dd>{item.preferredDate || "Not specified"}</dd></div>
-        <div><dt>Preferred time</dt><dd>{item.preferredTime || "Not specified"}</dd></div>
-        <div><dt>Message</dt><dd>{item.message || "No additional message"}</dd></div>
-        <div><dt>Submitted</dt><dd>{new Date(item.createdAt).toLocaleString()}</dd></div>
-      </dl>
-      <form className="admin-lead-form" onSubmit={event => {
-        event.preventDefault();
-        void save({ ...toFormObject(event.currentTarget), id: item.id, updatedAt: item.updatedAt });
-      }}>
-        <label>Status<select name="status" defaultValue={item.status}>{appointmentStatuses.map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>Internal notes<textarea name="notes" defaultValue={item.notes} maxLength={2000} rows={3} /></label>
-        <button className="admin-button primary" type="submit">Save appointment</button>
-      </form>
-    </div>
-  </details>;
-}
+const editable = (item, canPublish) => canPublish || ["Draft", "Needs Review"].includes(item.status);
 
-export function MythManager({ items, save, remove }) {
+export function MythManager({ items, save, remove, reorder, canPublish, canDelete }) {
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState("");
-  const matches = items.filter(item => [item.myth, item.fact, item.status].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const term = query.toLowerCase();
+  const matches = items.filter(item => [item.myth, item.fact, item.status].join(" ").toLowerCase().includes(term));
   return <>
     <div className="admin-toolbar">
       <SearchBox label="Search myths & facts" query={query} setQuery={setQuery} placeholder="Search myth or fact" />
-      <button className="admin-button primary" type="button" onClick={() => setEditing(emptyMyth)}>Add myth &amp; fact</button>
+      <button className="admin-button primary" type="button" onClick={() => setEditing({ ...emptyMyth, position: items.length })}>Add myth &amp; fact</button>
     </div>
-    {editing && <MythForm key={editing.id || "new"} item={editing} save={async values => { const result = await save(values); if (result) setEditing(null); return result; }} close={() => setEditing(null)} />}
+    {editing && <MythForm key={editing.id || "new"} item={editing} canPublish={canPublish} save={async values => { const result = await save(values); if (result) setEditing(null); return result; }} close={() => setEditing(null)} />}
     <div className="admin-list">
       {matches.map(item => <div className="admin-post-row" key={item.id}>
-        <div className="admin-record-name"><strong>{item.myth}</strong><small>{item.status} · Order {item.position}</small><p>{item.fact}</p></div>
+        <div className="admin-record-name"><strong>{item.myth}</strong><small>{item.status}</small><p>{item.fact}</p></div>
         <div className="admin-post-actions">
-          <button type="button" className="admin-button quiet" onClick={() => setEditing(item)}>Edit</button>
-          <button type="button" className="admin-button danger" onClick={() => remove("myths", item.id, "myth & fact")}>Delete</button>
+          {!term && <OrderButtons items={items} index={items.indexOf(item)} type="myths" reorder={canPublish ? reorder : null} />}
+          {editable(item, canPublish) && <button type="button" className="admin-button quiet" onClick={() => setEditing(item)}>Edit</button>}
+          {canDelete && <button type="button" className="admin-button danger" onClick={() => remove("myths", item.id, "myth & fact")}>Delete</button>}
         </div>
       </div>)}
       {!matches.length && <p className="admin-panel">{items.length ? "No entries match your search." : "Add a myth and fact to publish this section."}</p>}
@@ -125,36 +118,36 @@ export function MythManager({ items, save, remove }) {
   </>;
 }
 
-function MythForm({ item, save, close }) {
-  return <form className="admin-panel admin-editor" onSubmit={event => { event.preventDefault(); void save({ ...toFormObject(event.currentTarget), id: item.id || "", updatedAt: item.updatedAt || "" }); }}>
+function MythForm({ item, save, close, canPublish }) {
+  return <form className="admin-panel admin-editor" onSubmit={event => { event.preventDefault(); void save({ ...toFormObject(event.currentTarget), position: item.position, id: item.id || "", updatedAt: item.updatedAt || "" }); }}>
     <div className="admin-editor-top"><h2>{item.id ? "Edit myth & fact" : "Add myth & fact"}</h2><button className="admin-button quiet" type="button" onClick={close}>Close editor</button></div>
     <label>Myth<input name="myth" defaultValue={item.myth} required /></label>
     <label>Fact<textarea name="fact" defaultValue={item.fact} rows={3} required /></label>
     <label>Short explanation (optional)<textarea name="more" defaultValue={item.more} rows={4} /></label>
-    <div className="admin-editor-fields">
-      <label>Status<select name="status" defaultValue={item.status || "Draft"}>{postStatuses.map(value => <option key={value}>{value}</option>)}</select></label>
-      <label>Display order<input name="position" type="number" min="0" max="10000" defaultValue={item.position || 0} /></label>
-    </div>
+    <label>Status<select name="status" defaultValue={item.status || "Draft"}>{allowedStatuses(canPublish, item.status).map(value => <option key={value}>{value}</option>)}</select></label>
     <button className="admin-button primary" type="submit">Save entry</button>
   </form>;
 }
 
-export function TestimonialManager({ items, save, remove }) {
+export function TestimonialManager({ items, save, remove, reorder, canPublish, canDelete }) {
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState("");
-  const matches = items.filter(item => [item.name, item.content, item.details, item.status].join(" ").toLowerCase().includes(query.toLowerCase()));
+  const term = query.toLowerCase();
+  const matches = items.filter(item => [item.name, item.content, item.details, item.status].join(" ").toLowerCase().includes(term));
   return <>
     <div className="admin-toolbar">
       <SearchBox label="Search testimonials" query={query} setQuery={setQuery} placeholder="Name or testimonial" />
-      <button className="admin-button primary" type="button" onClick={() => setEditing(emptyTestimonial)}>Add testimonial</button>
+      <button className="admin-button primary" type="button" onClick={() => setEditing({ ...emptyTestimonial, position: items.length })}>Add testimonial</button>
     </div>
-    {editing && <TestimonialForm key={editing.id || "new"} item={editing} save={async values => { const result = await save(values); if (result) setEditing(null); return result; }} close={() => setEditing(null)} />}
+    <p className="admin-hint">Only publish real words from a real person who agreed in writing. Record who agreed and when.</p>
+    {editing && <TestimonialForm key={editing.id || "new"} item={editing} canPublish={canPublish} save={async values => { const result = await save(values); if (result) setEditing(null); return result; }} close={() => setEditing(null)} />}
     <div className="admin-list">
       {matches.map(item => <div className="admin-post-row" key={item.id}>
-        <div className="admin-record-name"><strong>{item.name}</strong><small>{item.status} · Order {item.position}{item.rating ? " · " + item.rating + "/5" : ""}</small><p>{item.content}</p></div>
+        <div className="admin-record-name"><strong>{item.name}</strong><small>{item.status}{item.consentDate ? " · Permission " + dateLabel(item.consentDate) : " · No permission recorded"}</small><p>{item.content}</p></div>
         <div className="admin-post-actions">
-          <button type="button" className="admin-button quiet" onClick={() => setEditing(item)}>Edit</button>
-          <button type="button" className="admin-button danger" onClick={() => remove("testimonials", item.id, "testimonial")}>Delete</button>
+          {!term && <OrderButtons items={items} index={items.indexOf(item)} type="testimonials" reorder={canPublish ? reorder : null} />}
+          {editable(item, canPublish) && <button type="button" className="admin-button quiet" onClick={() => setEditing(item)}>Edit</button>}
+          {canDelete && <button type="button" className="admin-button danger" onClick={() => remove("testimonials", item.id, "testimonial")}>Delete</button>}
         </div>
       </div>)}
       {!matches.length && <p className="admin-panel">{items.length ? "No testimonials match your search." : "No testimonials are published yet."}</p>}
@@ -162,11 +155,11 @@ export function TestimonialManager({ items, save, remove }) {
   </>;
 }
 
-function TestimonialForm({ item, save, close }) {
+function TestimonialForm({ item, save, close, canPublish }) {
   const [profileImage, setProfileImage] = useState(item.profileImage || "");
   return <form className="admin-panel admin-editor" onSubmit={event => {
     event.preventDefault();
-    void save({ ...toFormObject(event.currentTarget), profileImage, id: item.id || "", updatedAt: item.updatedAt || "" });
+    void save({ ...toFormObject(event.currentTarget), profileImage, position: item.position, id: item.id || "", updatedAt: item.updatedAt || "" });
   }}>
     <div className="admin-editor-top"><h2>{item.id ? "Edit testimonial" : "Add testimonial"}</h2><button className="admin-button quiet" type="button" onClick={close}>Close editor</button></div>
     <label>Person’s name<input name="name" defaultValue={item.name} required /></label>
@@ -174,27 +167,28 @@ function TestimonialForm({ item, save, close }) {
     <label>Role or description<input name="details" defaultValue={item.details} /></label>
     <ImageField label="Profile image" value={profileImage} onChange={setProfileImage} />
     <div className="admin-editor-fields">
-      <label>Rating (optional)<select name="rating" defaultValue={item.rating || ""}><option value="">No rating</option>{[1, 2, 3, 4, 5].map(value => <option key={value}>{value}</option>)}</select></label>
-      <label>Status<select name="status" defaultValue={item.status || "Draft"}>{postStatuses.map(value => <option key={value}>{value}</option>)}</select></label>
-      <label>Display order<input name="position" type="number" min="0" max="10000" defaultValue={item.position || 0} /></label>
+      <label>Permission given by<input name="consentBy" defaultValue={item.consentBy} maxLength={120} placeholder="Name of the person who agreed" /></label>
+      <label>Permission date<input name="consentDate" type="date" defaultValue={item.consentDate} /></label>
+      <label>Status<select name="status" defaultValue={item.status || "Draft"}>{allowedStatuses(canPublish, item.status).map(value => <option key={value}>{value}</option>)}</select></label>
     </div>
     <button className="admin-button primary" type="submit">Save testimonial</button>
   </form>;
 }
 
-export function BannerManager({ slides, save, remove, refresh }) {
+export function BannerManager({ slides, save, remove, reorder, refresh }) {
   const [editing, setEditing] = useState(null);
   return <>
     <div className="admin-toolbar">
-      <p>Manage the homepage photo carousel. Uploaded images are validated and saved on this server.</p>
-      <button className="admin-button primary" type="button" onClick={() => setEditing(emptySlide)}>Add slide</button>
+      <p>The photos that rotate at the top of the homepage. Changes go live when saved.</p>
+      <button className="admin-button primary" type="button" onClick={() => setEditing({ ...emptySlide, position: slides.length })}>Add slide</button>
     </div>
     {editing && <SlideForm key={editing.id || "new"} item={editing} save={async values => { const result = await save(values); if (result) setEditing(null); return result; }} close={() => setEditing(null)} refresh={refresh} />}
     <div className="admin-media-grid">
-      {slides.map(slide => <article className="admin-media-card" key={slide.id}>
+      {slides.map((slide, index) => <article className="admin-media-card" key={slide.id}>
         <img src={slide.image} alt={slide.alt} />
-        <div><strong>{slide.caption}</strong><small>{slide.enabled ? "Enabled" : "Disabled"} · Order {slide.position}</small></div>
+        <div><strong>{slide.caption}</strong><small>{slide.enabled ? "Shown" : "Hidden"} · Position {index + 1}</small></div>
         <div className="admin-post-actions">
+          <OrderButtons items={slides} index={index} type="banners" reorder={reorder} />
           <button className="admin-button quiet" type="button" onClick={() => setEditing(slide)}>Edit</button>
           <button className="admin-button danger" type="button" onClick={() => remove("banners", slide.id, "slide")}>Delete</button>
         </div>
@@ -208,34 +202,29 @@ function SlideForm({ item, save, close, refresh }) {
   const [image, setImage] = useState(item.image || "");
   return <form className="admin-panel admin-editor" onSubmit={event => {
     event.preventDefault();
-    void save({ ...toFormObject(event.currentTarget), image, enabled: event.currentTarget.elements.enabled.checked, id: item.id || "" });
+    void save({ ...toFormObject(event.currentTarget), image, position: item.position, enabled: event.currentTarget.elements.enabled.checked, id: item.id || "", updatedAt: item.updatedAt || "" });
   }}>
     <div className="admin-editor-top"><h2>{item.id ? "Edit slide" : "Add slide"}</h2><button className="admin-button quiet" type="button" onClick={close}>Close editor</button></div>
     <ImageField label="Slide image" value={image} onChange={setImage} onUploaded={refresh} />
     <label>Accessible image description<input name="alt" defaultValue={item.alt} required /></label>
     <label>Caption<input name="caption" defaultValue={item.caption} required /></label>
-    <div className="admin-editor-fields">
-      <label>Display order<input name="position" type="number" min="0" max="10000" defaultValue={item.position || 0} /></label>
-      <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={item.enabled ?? true} /> Show this slide</label>
-    </div>
+    <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={item.enabled ?? true} /> Show this slide</label>
     <button className="admin-button primary" type="submit">Save slide</button>
   </form>;
 }
 
-export function MediaManager({ items, remove, refresh }) {
-  const [uploadError, setUploadError] = useState("");
+export function MediaManager({ items, remove, refresh, canDelete }) {
   return <>
     <div className="admin-panel admin-media-upload">
       <h2>Upload an image</h2>
-      <p>Use JPG, PNG, or WebP images up to 4 MB. Uploads are available to Blogs, Testimonials, and Banners.</p>
-      <ImageField label="Image library" value="" onChange={() => {}} onUploaded={() => { setUploadError(""); refresh(); }} />
-      {uploadError && <p className="admin-error" role="alert">{uploadError}</p>}
+      <p>Use JPG, PNG, or WebP images up to 4 MB. Uploaded images are public, so never upload patient documents or reports.</p>
+      <ImageField label="Image" value="" onChange={() => {}} onUploaded={refresh} />
     </div>
     <div className="admin-media-grid">
       {items.map(item => <article className="admin-media-card" key={item.id}>
-        <img src={"/media/" + item.id} alt={item.fileName} />
+        <img src={"/media/" + item.id} alt={item.fileName} loading="lazy" />
         <div><strong>{item.fileName}</strong><small>{Math.ceil(item.size / 1024)} KB · {dateLabel(item.createdAt)}</small></div>
-        <button className="admin-button danger" type="button" onClick={() => remove("media", item.id, "image")}>Delete</button>
+        {canDelete && <button className="admin-button danger" type="button" onClick={() => remove("media", item.id, "image")}>Delete</button>}
       </article>)}
       {!items.length && <p className="admin-panel">No uploaded images yet.</p>}
     </div>
@@ -243,8 +232,12 @@ export function MediaManager({ items, remove, refresh }) {
 }
 
 export function ContactEditor({ contact, save }) {
-  return <form className="admin-panel admin-contact" onSubmit={event => { event.preventDefault(); void save(toFormObject(event.currentTarget)); }}>
-    <p>These details appear on the public Contact Us section and in the footer.</p>
+  return <form className="admin-panel admin-contact" onSubmit={event => {
+    event.preventDefault();
+    void save({ ...toFormObject(event.currentTarget), updatedAt: contact.updatedAt || "" });
+  }}>
+    <p>These details appear on every page. New enquiries go to this phone, WhatsApp and email, so only the owner can change them.
+      Every change is logged{" "}and, when email alerts are set up, emailed to you.</p>
     <label>Company name<input name="companyName" defaultValue={contact.companyName} required /></label>
     <label>Full address<textarea name="address" defaultValue={contact.address} rows={4} required /></label>
     <div className="admin-editor-fields">
@@ -253,11 +246,12 @@ export function ContactEditor({ contact, save }) {
       <label>Email address<input name="email" type="email" defaultValue={contact.email} maxLength={254} required /></label>
       <label>Google Maps link (optional)<input name="mapsUrl" type="url" defaultValue={contact.mapsUrl} maxLength={500} placeholder="https://maps.google.com/…" /></label>
     </div>
+    <label>Your password<input name="password" type="password" autoComplete="current-password" required /><small>Needed to confirm this change.</small></label>
     <button className="admin-button primary" type="submit">Save contact information</button>
   </form>;
 }
 
-export function SocialManager({ items, save, remove }) {
+export function SocialManager({ items, save, remove, reorder }) {
   const [editing, setEditing] = useState(null);
   return <>
     <div className="admin-toolbar">
@@ -266,21 +260,19 @@ export function SocialManager({ items, save, remove }) {
     </div>
     {editing && <form className="admin-panel admin-editor" onSubmit={event => {
       event.preventDefault();
-      void save({ ...toFormObject(event.currentTarget), enabled: event.currentTarget.elements.enabled.checked, id: editing.id || "" }).then(result => { if (result) setEditing(null); });
+      void save({ ...toFormObject(event.currentTarget), position: editing.position, enabled: event.currentTarget.elements.enabled.checked, id: editing.id || "", updatedAt: editing.updatedAt || "" }).then(result => { if (result) setEditing(null); });
     }}>
       <div className="admin-editor-top"><h2>{editing.id ? "Edit social link" : "Add social link"}</h2><button className="admin-button quiet" type="button" onClick={() => setEditing(null)}>Close editor</button></div>
       <label>Platform<input name="platform" defaultValue={editing.platform} maxLength={50} placeholder="Instagram" required /></label>
       <label>Link<input name="url" type="url" defaultValue={editing.url} maxLength={500} placeholder="https://…" /></label>
-      <div className="admin-editor-fields">
-        <label>Display order<input name="position" type="number" min="0" max="10000" defaultValue={editing.position || 0} /></label>
-        <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={editing.enabled} /> Enable this link</label>
-      </div>
+      <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={editing.enabled} /> Enable this link</label>
       <button className="admin-button primary" type="submit">Save social link</button>
     </form>}
     <div className="admin-list">
-      {items.map(item => <div className="admin-post-row" key={item.id}>
+      {items.map((item, index) => <div className="admin-post-row" key={item.id}>
         <div className="admin-record-name"><strong>{item.platform}</strong><small>{item.enabled ? "Enabled" : "Disabled"} · {item.url}</small></div>
         <div className="admin-post-actions">
+          <OrderButtons items={items} index={index} type="socials" reorder={reorder} />
           <button className="admin-button quiet" type="button" onClick={() => setEditing(item)}>Edit</button>
           <button className="admin-button danger" type="button" onClick={() => remove("socials", item.id, "social link")}>Delete</button>
         </div>
@@ -288,79 +280,4 @@ export function SocialManager({ items, save, remove }) {
       {!items.length && <p className="admin-panel">Add a social link when you are ready.</p>}
     </div>
   </>;
-}
-
-export function AdminProfile({ username }) {
-  return <section className="admin-panel admin-profile">
-    <h2>Admin profile</h2>
-    <dl><div><dt>Username</dt><dd>{username}</dd></div><div><dt>Session</dt><dd>Secure, HttpOnly cookie · expires after 8 hours</dd></div></dl>
-    <p>Password credentials are stored as a server-side scrypt hash in environment configuration. Keep them private.</p>
-  </section>;
-}
-
-export function Analytics({ data, onNavigate }) {
-  const summary = data.summary;
-  return <>
-    <div className="admin-metrics">
-      <Metric label="Total leads" value={summary.totalLeads} />
-      <Metric label="New leads" value={summary.newLeads} />
-      <Metric label="Total appointments" value={summary.totalAppointments} />
-      <Metric label="Pending follow-ups" value={summary.pendingFollowUps} />
-    </div>
-    <div className="admin-chart-grid">
-      <Chart title="Leads received · last 14 days" items={data.leadsByDay} />
-      <Chart title="Appointment requests · last 14 days" items={data.appointmentTrends} />
-      <section className="admin-panel admin-status-chart">
-        <h2>Lead status</h2>
-        {data.leadStatuses.length ? data.leadStatuses.map(item => <div className="admin-status-row" key={item.status}>
-          <span>{item.status}</span><div className="admin-status-track"><span style={{ width: (item.count / Math.max(1, summary.totalLeads) * 100) + "%" }} /></div><strong>{item.count}</strong>
-        </div>) : <p>No lead activity yet.</p>}
-      </section>
-    </div>
-    <section className="admin-panel admin-recent">
-      <div className="admin-editor-top"><h2>Recent activity</h2><span>Latest website updates and enquiries</span></div>
-      <ActivityGroup title="Latest leads" items={data.recentLeads} name={item => item.name} date={item => dateLabel(item.createdAt)} onClick={() => onNavigate("leads")} />
-      <ActivityGroup title="Appointment requests" items={data.recentAppointments} name={item => item.name} date={item => dateLabel(item.createdAt)} onClick={() => onNavigate("appointments")} />
-      <ActivityGroup title="Published blogs" items={data.recentBlogs} name={item => item.title} date={item => dateLabel(item.updatedAt)} onClick={() => onNavigate("blogs")} />
-      <ActivityGroup title="Testimonials" items={data.recentTestimonials} name={item => item.name} date={item => dateLabel(item.updatedAt)} onClick={() => onNavigate("testimonials")} />
-    </section>
-  </>;
-}
-
-function Metric({ label, value }) {
-  return <article className="admin-panel admin-metric"><span>{label}</span><strong>{value}</strong></article>;
-}
-
-function Chart({ title, items }) {
-  const days = Array.from({ length: 14 }, (_, index) => {
-    const date = new Date();
-    date.setUTCHours(0, 0, 0, 0);
-    date.setUTCDate(date.getUTCDate() - (13 - index));
-    const day = date.toISOString().slice(0, 10);
-    return { day, count: items.find(item => item.day === day)?.count || 0 };
-  });
-  const max = Math.max(1, ...days.map(item => item.count));
-  return <section className="admin-panel admin-chart">
-    <h2>{title}</h2>
-    <svg viewBox="0 0 420 150" role="img" aria-label={title}>
-      <line x1="20" x2="410" y1="126" y2="126" />
-      {days.map((item, index) => {
-        const height = item.count / max * 100;
-        return <rect key={item.day} x={24 + index * 27} y={126 - height} width="17" height={height || 2} rx="4">
-          <title>{item.day}: {item.count}</title>
-        </rect>;
-      })}
-    </svg>
-    <div className="admin-chart-labels"><span>{days[0].day.slice(5)}</span><span>{days[6].day.slice(5)}</span><span>{days[13].day.slice(5)}</span></div>
-    {!items.length && <p>No activity in this period yet.</p>}
-  </section>;
-}
-
-function ActivityGroup({ title, items, name, date, onClick }) {
-  return <div className="admin-activity-group">
-    <h3>{title}</h3>
-    {items.length ? items.map(item => <button type="button" className="admin-activity-item" key={item.id} onClick={onClick}>
-      <span>{name(item)}</span><small>{date(item)}</small>
-    </button>) : <p>No recent activity.</p>}
-  </div>;
 }

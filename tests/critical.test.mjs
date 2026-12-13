@@ -21,12 +21,17 @@ delete process.env.POSTGRES_URL;
 const auth = await import("../lib/auth.mjs");
 const http = await import("../lib/http.mjs");
 const store = await import("../lib/store.mjs");
+const leads = await import("../lib/leads.mjs");
+const users = await import("../lib/users.mjs");
+const audit = await import("../lib/audit.mjs");
+const totp = await import("../lib/totp.mjs");
+const content = await import("../lib/content.mjs");
 
 // Windows keeps the SQLite file locked until the process exits, so cleanup is best effort.
 after(() => { try { rmSync(folder, { recursive: true, force: true }); } catch {} });
 
 describe("staff sign-in", () => {
-  test("accepts the right login and rejects wrong ones", async () => {
+  test("accepts the owner login from the hosting settings and rejects wrong ones", async () => {
     assert.equal(await auth.credentialsMatch("test-admin@example.test", password), true);
     assert.equal(await auth.credentialsMatch("TEST-ADMIN@example.test ", password), true);
     assert.equal(await auth.credentialsMatch("test-admin@example.test", password + "x"), false);
@@ -34,16 +39,23 @@ describe("staff sign-in", () => {
     assert.equal(await auth.credentialsMatch("test-admin@example.test", { toString: () => password }), false);
   });
 
-  test("sessions are signed, expire and cannot be forged", () => {
-    const token = auth.createSession();
-    assert.equal(auth.validSession(token), true);
-    const [expires, version, signature] = token.split(".");
-    assert.equal(auth.validSession([Number(expires) + 9999, version, signature].join(".")), false);
-    assert.equal(auth.validSession([expires, version, "0".repeat(64)].join(".")), false);
-    assert.equal(auth.validSession(""), false);
-    assert.equal(auth.validSession(undefined), false);
-    const expired = String(Math.floor(Date.now() / 1000) - 1);
-    assert.equal(auth.validSession([expired, version, signature].join(".")), false);
+  test("sessions live in the database and end on sign-out", async () => {
+    const token = await auth.signIn({ username: "test-admin@example.test", password });
+    const user = await auth.currentUser(token);
+    assert.equal(user.role, "owner");
+    assert.equal(await auth.currentUser(token.slice(0, -1) + (token.endsWith("A") ? "B" : "A")), null);
+    assert.equal(await auth.currentUser(""), null);
+    assert.equal(await auth.currentUser(undefined), null);
+    await auth.signOut(token);
+    assert.equal(await auth.currentUser(token), null);
+  });
+
+  test("wrong passwords are refused and an account locks after repeated failures", async () => {
+    await assert.rejects(auth.signIn({ username: "nobody@example.test", password: "wrong" }), /Incorrect/);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await assert.rejects(auth.signIn({ username: "lockme", password: "wrong" }), auth.LoginError);
+    }
+    await assert.rejects(auth.signIn({ username: "lockme", password: "wrong" }), /locked/);
   });
 });
 
@@ -67,18 +79,32 @@ describe("request checks", () => {
   });
 });
 
+const owner = async () => auth.currentUser(await auth.signIn({ username: "test-admin@example.test", password }));
+async function person(role, extra = {}) {
+  const me = await owner();
+  const username = role + "-" + randomBytes(4).toString("hex");
+  const temporary = "Temporary-" + randomBytes(6).toString("hex") + "1";
+  await users.createUser(me, { username, name: role + " tester", role, password: temporary, organization: role === "partner" ? "Test Clinic" : "", ...extra });
+  return auth.currentUser(await auth.signIn({ username, password: temporary }));
+}
+
 describe("enquiry form", () => {
-  const valid = () => ({ id: randomUUID(), name: "Test Visitor", phone: "+91 90000 00000", contact: "Phone", consent: true });
+  const valid = () => ({ id: randomUUID(), name: "Test Visitor", phone: "+91 9" + String(Math.random()).slice(2, 11), contact: "Phone", consent: true });
+  const find = async (id, user) => (await leads.listLeads(user || await owner(), { q: "" })).items.find(row => row.id === id);
 
   before(() => assert.equal(store.hasAppointmentStorage(), true));
 
-  test("saves a valid enquiry once, even if sent twice", async () => {
-    const lead = valid();
+  test("saves a valid enquiry once, even if sent twice, with a reference and its source page", async () => {
+    const lead = { ...valid(), page: "/article/what-is-ivf", utmCampaign: "winter" };
     await store.newLead(lead);
     await store.newLead(lead);
-    const leads = (await store.adminLeads()).filter(row => row.id === lead.id);
-    assert.equal(leads.length, 1);
-    assert.equal(leads[0].status, "New");
+    const all = (await leads.listLeads(await owner(), { q: lead.name.toLowerCase() })).items.filter(row => row.id === lead.id);
+    assert.equal(all.length, 1);
+    assert.equal(all[0].status, "New");
+    assert.equal(all[0].appointmentStatus, "New Request");
+    assert.equal(all[0].source, "/article/what-is-ivf");
+    assert.equal(all[0].utmCampaign, "winter");
+    assert.match(all[0].referralId, /^OV-[A-Z0-9]{6}$/);
   });
 
   test("rejects bad input with a clear message", async () => {
@@ -93,15 +119,154 @@ describe("enquiry form", () => {
   test("silently drops spam-bot submissions (honeypot)", async () => {
     const lead = { ...valid(), website: "spam.example" };
     await store.newLead(lead);
-    assert.equal((await store.adminLeads()).some(row => row.id === lead.id), false);
+    assert.equal(await find(lead.id), undefined);
+  });
+
+  test("marks a repeat phone number", async () => {
+    const first = valid();
+    await store.newLead(first);
+    const second = { ...valid(), phone: first.phone };
+    await store.newLead(second);
+    assert.equal((await find(second.id)).duplicateOf, (await find(first.id)).referralId);
   });
 
   test("staff updates need the current version, so two people cannot overwrite each other", async () => {
     const lead = valid();
     await store.newLead(lead);
-    const saved = (await store.adminLeads()).find(row => row.id === lead.id);
-    await assert.rejects(store.saveLead({ id: lead.id, status: "Contacted" }), store.InputError);
-    await assert.rejects(store.saveLead({ id: lead.id, status: "Contacted", updatedAt: "2000-01-01" }), /changed/);
-    assert.equal(await store.saveLead({ id: lead.id, status: "Contacted", notes: "", updatedAt: saved.updatedAt }), true);
+    const me = await owner();
+    const saved = await find(lead.id, me);
+    await assert.rejects(leads.updateLead(me, { id: lead.id, status: "Contacted" }), store.InputError);
+    await assert.rejects(leads.updateLead(me, { id: lead.id, status: "Contacted", updatedAt: "2000-01-01" }), /changed/);
+    const updated = await leads.updateLead(me, { id: lead.id, status: "Contacted", updatedAt: saved.updatedAt });
+    assert.equal(updated.status, "Contacted");
+    assert.ok(updated.firstContactAt);
+    assert.match(updated.events[0].text, /Status: New → Contacted/);
+    await assert.rejects(leads.updateLead(me, { id: lead.id, status: "Not Interested", updatedAt: updated.updatedAt }), /reason/);
+  });
+});
+
+describe("roles keep leads from leaking", () => {
+  test("an employee sees only enquiries assigned to them and cannot export", async () => {
+    const me = await owner();
+    const employee = await person("employee");
+    assert.equal(employee.mustChangePassword, true);
+    const mine = { id: randomUUID(), name: "Assigned Person", phone: "+91 9811111111", contact: "Phone", consent: true };
+    const other = { id: randomUUID(), name: "Other Person", phone: "+91 9822222222", contact: "Phone", consent: true };
+    await store.newLead(mine);
+    await store.newLead(other);
+    const row = (await leads.listLeads(me, { q: "assigned person" })).items[0];
+    await leads.updateLead(me, { id: row.id, assignedTo: employee.id, updatedAt: row.updatedAt });
+    const visible = (await leads.listLeads(employee, {})).items.map(item => item.id);
+    assert.deepEqual(visible, [mine.id]);
+    await assert.rejects(leads.leadDetail(employee, other.id), store.ForbiddenError);
+    await assert.rejects(leads.exportLeads(employee, {}), store.ForbiddenError);
+    await assert.rejects(leads.updateLead(employee, { id: mine.id, assignedTo: "", updatedAt: (await leads.leadDetail(employee, mine.id)).updatedAt }), store.ForbiddenError);
+  });
+
+  test("data entry can add enquiries but not list them, and cannot publish", async () => {
+    const clerk = await person("data_entry");
+    const result = await leads.addLead(clerk, { name: "Walk In", phone: "+91 9833333333", source: "Walk-in", consent: true });
+    assert.match(result.referralId, /^OV-/);
+    await assert.rejects(leads.listLeads(clerk, {}), store.ForbiddenError);
+    await assert.rejects(leads.addLead(clerk, { name: "Walk In Again", phone: "9833333333", source: "Walk-in", consent: true }), /already has an enquiry/);
+    await assert.rejects(store.saveMyth(clerk, { myth: "M", fact: "F", status: "Published" }), /Draft or Needs Review/);
+    const draft = await store.saveMyth(clerk, { myth: "M", fact: "F", status: "Needs Review" });
+    assert.equal(draft.status, "Needs Review");
+    await assert.rejects(store.deleteMyth(clerk, draft.id), store.ForbiddenError);
+  });
+
+  test("only the owner exports, and only after re-entering the password can contact details change", async () => {
+    const me = await owner();
+    const manager = await person("manager");
+    await assert.rejects(leads.exportLeads(manager, {}), store.ForbiddenError);
+    await assert.rejects(store.saveContact(manager, {}), store.ForbiddenError);
+    const csv = await leads.exportLeads(me, {});
+    assert.match(csv, /Reference/);
+    const contact = await store.adminContact(me);
+    const change = { ...contact, phone: "+91 90000 11111" };
+    await assert.rejects(store.saveContact(me, { ...change, password: "wrong" }), /password/);
+    const saved = await store.saveContact(me, { ...change, password });
+    assert.equal(saved.phone, "+91 90000 11111");
+    const log = await audit.auditEntries({ action: "contact" });
+    assert.equal(log.items[0].username, "test-admin@example.test");
+    assert.ok((await audit.auditEntries({ action: "leads.export" })).total >= 1);
+  });
+
+  test("a partner sees only their referrals, and the phone only after accepting", async () => {
+    const me = await owner();
+    const partner = await person("partner");
+    const lead = { id: randomUUID(), name: "Referred Person", phone: "+91 9844444444", contact: "Phone", consent: true, message: "Call after 6" };
+    await store.newLead(lead);
+    const row = (await leads.listLeads(me, { q: "referred person" })).items[0];
+    await leads.updateLead(me, { id: row.id, partnerId: partner.id, updatedAt: row.updatedAt });
+    const [sent] = await leads.partnerLeads(partner);
+    assert.equal(sent.name, "Referred");
+    assert.equal(sent.phone, "");
+    assert.equal(sent.message, "");
+    await leads.partnerUpdate(partner, { id: lead.id, partnerStatus: "Accepted" });
+    const [accepted] = await leads.partnerLeads(partner);
+    assert.equal(accepted.phone, "+91 9844444444");
+    await assert.rejects(leads.listLeads(partner, {}), store.ForbiddenError);
+  });
+
+  test("disabling an account ends its sessions at once", async () => {
+    const me = await owner();
+    const employee = await person("employee");
+    await users.updateUser(me, { id: employee.id, active: false });
+    assert.equal(await auth.currentUser("x".repeat(43)), null);
+    const sessions = await auth.activeSessions(employee.id);
+    assert.equal(sessions.length, 0);
+  });
+
+  test("privacy deletion removes personal details", async () => {
+    const me = await owner();
+    const lead = { id: randomUUID(), name: "Forget Me", phone: "+91 9855555555", contact: "Phone", consent: true };
+    await store.newLead(lead);
+    await leads.anonymizeLead(me, { id: lead.id });
+    assert.equal((await leads.listLeads(me, { q: "forget me" })).total, 0);
+  });
+});
+
+describe("two-step login", () => {
+  test("codes from the authenticator app are checked", async () => {
+    const secret = totp.newTotpSecret();
+    const now = Date.now();
+    assert.equal(totp.verifyTotp(secret, totp.totpCode(secret, now), now), true);
+    assert.equal(totp.verifyTotp(secret, totp.totpCode(secret, now - 30000), now), true);
+    assert.equal(totp.verifyTotp(secret, totp.totpCode(secret, now - 120000), now), false);
+    assert.equal(totp.verifyTotp(secret, "12345", now), false);
+    // RFC 6238 test vector (SHA-1, 30 s): 59 s -> 94287082, last six digits.
+    assert.equal(totp.totpCode(totp.base32Encode(Buffer.from("12345678901234567890")), 59000), "287082");
+  });
+});
+
+describe("content", () => {
+  test("changing a published article's address keeps the old one redirecting", async () => {
+    const me = await owner();
+    const post = await store.savePost(me, { title: "Redirect test", category: "Test", status: "Published", intro: "Text", sections: [] });
+    const moved = await store.savePost(me, { ...post, slug: "redirect-test-new", sections: [] });
+    assert.equal(await store.articleRedirect("redirect-test"), "redirect-test-new");
+    assert.equal(moved.previousSlug, "redirect-test");
+  });
+
+  test("a testimonial needs a recorded permission before it is published", async () => {
+    const me = await owner();
+    await assert.rejects(store.saveTestimonial(me, { name: "A", content: "B", status: "Published" }), /permission/);
+    const saved = await store.saveTestimonial(me, { name: "A", content: "B", status: "Published", consentBy: "A", consentDate: "2026-12-01" });
+    assert.equal(saved.status, "Published");
+  });
+
+  test("a future publish time schedules an article", async () => {
+    const me = await owner();
+    await store.savePost(me, { title: "Future article", category: "Test", status: "Published", intro: "Text", sections: [], publishAt: new Date(Date.now() + 86400000).toISOString() });
+    assert.equal((await store.publicArticles()).some(article => article.slug === "future-article"), false);
+  });
+});
+
+describe("India time", () => {
+  test("dates near midnight fall on the India calendar day", () => {
+    assert.equal(content.istDay("2026-12-13T19:00:00.000Z"), "2026-12-14");
+    assert.equal(content.istDayStart("2026-12-14"), "2026-12-13T18:30:00.000Z");
+    assert.equal(content.istInputToIso("2026-12-14T09:30"), "2026-12-14T04:00:00.000Z");
   });
 });

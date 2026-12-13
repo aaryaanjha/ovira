@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { leadSource } from "./leadSource";
 
 export default function MythQuestionForm() {
   const [open, setOpen] = useState(false);
@@ -43,6 +44,7 @@ export default function MythQuestionForm() {
           contact: "Phone",
           message: values.question,
           consent: Boolean(values.consent),
+          ...leadSource(),
         }),
       });
       const result = await response.json().catch(() => ({}));

@@ -1,166 +1,164 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { can } from "../../lib/roles.mjs";
+import { roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
-import Leads from "./Leads";
+import Leads, { AddEnquiry } from "./Leads";
 import Posts from "./Posts";
-import {
-  AdminProfile, Analytics, AppointmentManager, BannerManager, ContactEditor, MediaManager,
-  MythManager, SocialManager, TestimonialManager,
-} from "./Management";
+import { BannerManager, ContactEditor, MediaManager, MythManager, SocialManager, TestimonialManager } from "./Management";
+import { Account, AuditLog, Loading, Overview, PartnerPortal, Reports, Settings, Users, useResource } from "./People";
 
+// Menu entries and the permission each needs. The server enforces the same rules.
 const groups = [
-  { title: "Workspace", items: [["analytics", "Dashboard"]] },
-  { title: "Content", items: [["blogs", "Blogs"], ["myths", "Myths & Facts"], ["testimonials", "Testimonials"]] },
-  { title: "Leads & appointments", items: [["leads", "Leads"], ["appointments", "Appointments"]] },
-  { title: "Website management", items: [["banners", "Banners & Media"], ["media", "Media library"], ["contact", "Contact information"], ["socials", "Social links"]] },
-  { title: "Settings", items: [["profile", "Admin profile"]] },
+  { title: "Workspace", items: [["analytics", "Dashboard", "dashboard.view", "⌂"], ["reports", "Reports", "reports.view", "▥"]] },
+  { title: "Enquiries", items: [["leads", "Enquiries", "leads", "↗"], ["add", "Add enquiry", "addOnly", "+"], ["partner", "My referrals", "partner.portal", "↗"]] },
+  { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
+    ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
+    ["media", "Media library", "content.edit", "▧"], ["socials", "Social links", "content.publish", "◎"], ["contact", "Contact information", "contact.edit", "✉"]] },
+  { title: "Administration", items: [["users", "Staff & partners", "users.manage", "◉"], ["audit", "Activity log", "audit.view", "≡"], ["settings", "Settings", "settings.manage", "⚙"]] },
+  { title: "You", items: [["account", "My account", "", "◉"]] },
 ];
-const titles = Object.fromEntries(groups.flatMap(group => group.items));
-const sheetsOnlyGroups = groups.map(group => ({
-  ...group,
-  items: group.items.filter(([key]) => ["analytics", "leads", "appointments", "profile"].includes(key)),
-})).filter(group => group.items.length);
 
-export default function Dashboard({ username, sheetsOnly = false, setup = [] }) {
-  const [tab, setTab] = useState("analytics");
-  const [loaded, setLoaded] = useState(null);
+function allowed(user, permission) {
+  if (!permission) return true;
+  if (permission === "leads") return can(user, "leads.viewAll") || can(user, "leads.viewAssigned");
+  // Data-entry staff add enquiries but cannot browse them.
+  if (permission === "addOnly") return can(user, "leads.add") && !(can(user, "leads.viewAll") || can(user, "leads.viewAssigned"));
+  return can(user, permission);
+}
+
+function ContentPage({ tab, user, onNotice, onError }) {
   const [revision, setRevision] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const visibleGroups = sheetsOnly ? sheetsOnlyGroups : groups;
-  const data = loaded?.tab === tab && loaded.revision === revision ? loaded.data : undefined;
+  const state = useResource(tab, revision);
+  const refresh = () => setRevision(value => value + 1);
+  const canPublish = can(user, "content.publish");
+  const canDelete = can(user, "content.delete");
 
-  useEffect(() => {
-    if (tab === "profile") {
-      setLoaded({ tab, revision, data: null });
-      return;
-    }
-    const controller = new AbortController();
-    request(tab, "GET", undefined, controller.signal)
-      .then(result => setLoaded({ tab, revision, data: result }))
-      .catch(loadError => { if (!controller.signal.aborted) { setError(loadError.message); setLoaded({ tab, revision, data: null }); } });
-    return () => controller.abort();
-  }, [tab, revision]);
-
-  function refresh() {
-    setError("");
-    setRevision(value => value + 1);
-  }
-
-  async function save(resource, values) {
-    setSaving(true);
-    setError("");
-    setNotice("");
+  async function save(values) {
+    onError("");
+    onNotice("");
     try {
-      const method = values.id ? "PATCH" : "POST";
-      const result = await request(resource, method, values);
-      setNotice(resource === "blogs" ? "Blog saved." : resource === "leads" ? "Lead updated." :
-        resource === "appointments" ? "Appointment updated." : "Changes saved.");
+      const result = await request(tab, values.id ? "PATCH" : "POST", values);
+      onNotice(values.status === "Needs Review" ? "Sent for review." : "Saved.");
       refresh();
       return result;
     } catch (saveError) {
-      setError(saveError.message);
+      onError(saveError.message);
       return false;
-    } finally {
-      setSaving(false);
     }
   }
-
   async function remove(resource, id, label) {
     if (!window.confirm("Delete this " + label + "? This cannot be undone.")) return false;
-    setSaving(true);
-    setError("");
-    setNotice("");
+    onError("");
     try {
       await request(resource, "DELETE", { id });
-      setNotice("Deleted.");
+      onNotice("Deleted.");
       refresh();
       return true;
     } catch (removeError) {
-      setError(removeError.message);
+      onError(removeError.message);
       return false;
-    } finally {
-      setSaving(false);
     }
   }
+  async function reorder(type, ids) {
+    onError("");
+    try { await request("reorder", "POST", { type, ids }); refresh(); }
+    catch (orderError) { onError(orderError.message); }
+  }
+
+  return <Loading state={state} label={tab}>{data => <>
+    {tab === "blogs" && <Posts posts={data} save={save} remove={remove} canPublish={canPublish} canDelete={canDelete} />}
+    {tab === "myths" && <MythManager items={data} save={save} remove={remove} reorder={reorder} canPublish={canPublish} canDelete={canDelete} />}
+    {tab === "testimonials" && <TestimonialManager items={data} save={save} remove={remove} reorder={reorder} canPublish={canPublish} canDelete={canDelete} />}
+    {tab === "banners" && <BannerManager slides={data} save={save} remove={remove} reorder={reorder} refresh={refresh} />}
+    {tab === "media" && <MediaManager items={data} remove={remove} refresh={refresh} canDelete={canDelete} />}
+    {tab === "socials" && <SocialManager items={data} save={save} remove={remove} reorder={reorder} />}
+    {tab === "contact" && <ContactEditor key={data.updatedAt} contact={data} save={async values => {
+      onError("");
+      onNotice("");
+      try { await request("contact", "PATCH", values); onNotice("Contact information saved."); refresh(); return true; }
+      catch (saveError) { onError(saveError.message); return false; }
+    }} />}
+  </>}</Loading>;
+}
+
+function OverviewPage({ onNavigate }) {
+  const state = useResource("analytics");
+  return <Loading state={state} label="dashboard">{data => <Overview data={data} onNavigate={onNavigate} />}</Loading>;
+}
+
+export default function Dashboard({ user }) {
+  const visibleGroups = groups.map(group => ({
+    ...group, items: group.items.filter(([key, , permission]) => user.mustChangePassword ? key === "account" : allowed(user, permission)),
+  })).filter(group => group.items.length);
+  const first = visibleGroups[0].items[0][0];
+  const [tab, setTab] = useState(first);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const titles = Object.fromEntries(groups.flatMap(group => group.items.map(([key, label]) => [key, label])));
+  const permissions = {
+    viewAll: can(user, "leads.viewAll"), assign: can(user, "leads.assign"), add: can(user, "leads.add"),
+    import: can(user, "leads.import"), export: can(user, "leads.export"), remove: can(user, "leads.delete"),
+  };
 
   async function logout() {
     try {
       await request("session", "DELETE");
+    } finally {
       window.location.assign("/admin");
-    } catch (logoutError) {
-      setError(logoutError.message);
     }
   }
 
+  function open(key) {
+    setTab(key);
+    setNotice("");
+    setError("");
+    setMenuOpen(false);
+  }
+
   return <div className="admin-app">
-    <aside className="admin-sidebar">
-      <a className="admin-brand" href="/admin"><img src="/assets/ovira-logo-192.webp" alt="" width="38" height="38" /> OVIRA <small>Admin</small></a>
+    <aside className={"admin-sidebar" + (menuOpen ? " open" : "")}>
+      <a className="admin-brand" href="/admin"><img src="/assets/ovira-logo-192.webp" alt="" width="38" height="38" /> OVIRA <small>{user.role === "partner" ? "Partners" : "Admin"}</small></a>
+      <button type="button" className="admin-menu-toggle" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}>{menuOpen ? "Close menu" : "Menu"}</button>
       <nav className="admin-side-nav" aria-label="Admin panel">
         {visibleGroups.map(group => <section key={group.title}>
           <h2>{group.title}</h2>
-          {group.items.map(([key, label]) => <button type="button" key={key} className={tab === key ? "active" : ""}
-            aria-current={tab === key ? "page" : undefined} onClick={() => { setTab(key); setNotice(""); setError(""); }}>
-            <span aria-hidden="true">{key === "analytics" ? "⌂" : key === "blogs" ? "▤" : key === "myths" ? "?" :
-              key === "testimonials" ? "♡" : key === "leads" ? "↗" : key === "appointments" ? "◷" :
-              key === "banners" || key === "media" ? "▧" : key === "contact" ? "✉" : key === "socials" ? "◎" : "◉"}</span>
-            {label}
+          {group.items.map(([key, label, , icon]) => <button type="button" key={key} className={tab === key ? "active" : ""}
+            aria-current={tab === key ? "page" : undefined} onClick={() => open(key)}>
+            <span aria-hidden="true">{icon}</span>{label}
           </button>)}
         </section>)}
       </nav>
       <div className="admin-sidebar-profile">
-        <span className="admin-profile-avatar" aria-hidden="true">{username.slice(0, 1).toUpperCase()}</span>
-        <span><strong>{username}</strong><small>Administrator</small></span>
+        <span className="admin-profile-avatar" aria-hidden="true">{(user.name || user.username).slice(0, 1).toUpperCase()}</span>
+        <span><strong>{user.name || user.username}</strong><small>{roleLabels[user.role]}{user.organization ? " · " + user.organization : ""}</small></span>
       </div>
       <button type="button" className="admin-sidebar-logout" onClick={logout}>Sign out</button>
-      <a className="admin-sidebar-site" href="/">View website ↗</a>
+      {user.role !== "partner" && <a className="admin-sidebar-site" href="/">View website ↗</a>}
     </aside>
 
     <main className="admin-main">
       <header className="admin-page-header">
-        <div><p className="admin-kicker">OVIRA · ADMIN</p><h1>{titles[tab]}</h1></div>
-        <button type="button" className="admin-button quiet" disabled={saving || tab === "profile"} onClick={refresh}>Refresh</button>
+        <div><p className="admin-kicker">OVIRA · {roleLabels[user.role].toUpperCase()}</p><h1>{titles[tab]}</h1></div>
       </header>
-      {tab === "analytics" && <SetupCheck items={setup} />}
-      {sheetsOnly && <p className="admin-notice" role="status">Appointment and lead records are stored in the connected Google Sheet. Website content management requires a database.</p>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">{notice}</p>}
-      {tab !== "profile" && data === undefined && <div className="admin-panel" role="status">Loading {titles[tab].toLowerCase()}…</div>}
-      {tab !== "profile" && data === null && !error && <p className="admin-panel">No data is available. Refresh to try again.</p>}
-      <fieldset className="admin-workspace" disabled={saving}>
-        {tab === "analytics" && data && <Analytics data={data} onNavigate={setTab} />}
-        {tab === "leads" && data && <Leads leads={data} save={values => save("leads", values)} />}
-        {tab === "appointments" && data && <AppointmentManager appointments={data} save={values => save("appointments", values)} />}
-        {tab === "blogs" && data && <Posts posts={data} save={values => save("blogs", values)} remove={remove} />}
-        {tab === "myths" && data && <MythManager items={data} save={values => save("myths", values)} remove={remove} />}
-        {tab === "testimonials" && data && <TestimonialManager items={data} save={values => save("testimonials", values)} remove={remove} />}
-        {tab === "banners" && data && <BannerManager slides={data} save={values => save("banners", values)} remove={remove} refresh={refresh} />}
-        {tab === "media" && data && <MediaManager items={data} remove={remove} refresh={refresh} />}
-        {tab === "contact" && data && <ContactEditor contact={data} save={values => save("contact", values)} />}
-        {tab === "socials" && data && <SocialManager items={data} save={values => save("socials", values)} remove={remove} />}
-        {tab === "profile" && <AdminProfile username={username} />}
-      </fieldset>
-      <footer className="admin-main-footer"><span>OVIRA Admin</span><span>{sheetsOnly ? "Appointment and lead changes are saved to Google Sheets." : "Changes publish to the website when saved."}</span></footer>
+      <div className="admin-workspace" key={tab}>
+        {tab === "analytics" && <OverviewPage onNavigate={open} />}
+        {tab === "reports" && <Reports />}
+        {tab === "leads" && <Leads permissions={permissions} />}
+        {tab === "add" && <AddEnquiry />}
+        {tab === "partner" && <PartnerPortal />}
+        {["blogs", "myths", "testimonials", "banners", "media", "socials", "contact"].includes(tab) &&
+          <ContentPage tab={tab} user={user} onNotice={setNotice} onError={setError} />}
+        {tab === "users" && <Users me={user} />}
+        {tab === "audit" && <AuditLog />}
+        {tab === "settings" && <Settings />}
+        {tab === "account" && <Account user={user} />}
+      </div>
+      <footer className="admin-main-footer"><span>OVIRA Admin</span><span>Every view, change and export is recorded in the activity log.</span></footer>
     </main>
   </div>;
-}
-
-function SetupCheck({ items }) {
-  if (!items.length) return null;
-  const problems = items.filter(item => !item.ok);
-  return <section className={"admin-setup " + (problems.length ? "has-problems" : "all-good")} aria-labelledby="setup-title">
-    <h2 id="setup-title">{problems.length ? "Setup needs attention" : "Setup check: everything is connected"}</h2>
-    <ul>
-      {items.map(item => <li key={item.key} className={item.ok ? "ok" : "problem"}>
-        <span aria-hidden="true">{item.ok ? "✓" : "✕"}</span>
-        <div>
-          <strong>{item.label}: {item.title}</strong>
-          {item.detail && <small>{item.detail}</small>}
-          {item.fix && <p>{item.fix}</p>}
-        </div>
-      </li>)}
-    </ul>
-  </section>;
 }
