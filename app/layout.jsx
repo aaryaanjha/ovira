@@ -4,6 +4,7 @@ import "./handcrafted.css";
 import { Figtree, Fraunces } from "next/font/google";
 import { siteUrl } from "../lib/seo.mjs";
 import { siteKeywords } from "../lib/seo-content.mjs";
+import { Analytics } from "@vercel/analytics/next";
 
 // Fraunces gives headings a warm serif (only the optical-size axis is loaded, to keep the font small); Figtree keeps body copy warm and
 // easy to read. Only upright styles are loaded: the site uses no italic or script text.
@@ -60,5 +61,5 @@ export const metadata = {
 export const viewport = { themeColor: "#2C3E42" };
 
 export default function RootLayout({ children }) {
-  return <html lang="en-IN"><body className={`${fraunces.variable} ${figtree.variable} site-fonts`}>{children}</body></html>;
+  return <html lang="en-IN"><body className={`${fraunces.variable} ${figtree.variable} site-fonts`}>{children}<Analytics /></body></html>;
 }
