@@ -61,6 +61,10 @@ export default {
       { source: "/admin/:path*", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/admin", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/api/:path*", headers: [noindex] },
+      // The admin app's service worker must be re-checked on every visit so fixes reach installed apps.
+      { source: "/admin-sw.js", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },
+      { source: "/admin.webmanifest", headers: [noindex] },
+      { source: "/admin-app/:path*", headers: [noindex] },
     ];
   },
 };

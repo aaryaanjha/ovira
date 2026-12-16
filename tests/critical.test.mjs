@@ -227,6 +227,50 @@ describe("roles keep leads from leaking", () => {
   });
 });
 
+describe("Today screen per profile", () => {
+  test("an employee's to-do list holds only their own leads, and quick actions log the contact", async () => {
+    const me = await owner();
+    const employee = await person("employee");
+    const mine = { id: randomUUID(), name: "Today Mine", phone: "+91 9833333333", contact: "Phone", consent: true };
+    const other = { id: randomUUID(), name: "Today Other", phone: "+91 9844444444", contact: "Phone", consent: true };
+    await store.newLead(mine);
+    await store.newLead(other);
+    const row = (await leads.listLeads(me, { q: "today mine" })).items[0];
+    await leads.updateLead(me, { id: row.id, assignedTo: employee.id, updatedAt: row.updatedAt });
+    const day = await leads.today(employee);
+    assert.deepEqual(day.tasks.map(task => task.id), [mine.id]);
+    assert.equal(day.team, undefined);
+    assert.equal(day.content, undefined);
+    await assert.rejects(leads.quickAction(employee, { id: other.id, action: "called" }), store.ForbiddenError);
+    const called = await leads.quickAction(employee, { id: mine.id, action: "called" });
+    assert.equal(called.status, "Contacted");
+    const later = await leads.quickAction(employee, { id: mine.id, action: "tomorrow" });
+    assert.ok(later.followUpAt > new Date().toISOString());
+    assert.equal((await leads.today(employee)).tasks.length, 0);
+    assert.equal((await leads.today(employee)).doneToday, 1);
+  });
+
+  test("owners see team workload; data entry and partners get counts only, never lead details", async () => {
+    const me = await owner();
+    const ownerDay = await leads.today(me);
+    assert.ok(Array.isArray(ownerDay.team));
+    assert.ok(ownerDay.unassigned.open >= 0);
+    const typist = await person("data_entry");
+    await leads.addLead(typist, { name: "Walk In", phone: "+91 9855555555", contact: "Phone", source: manualSourceForTest(), consent: true, allowDuplicate: true });
+    const typistDay = await leads.today(typist);
+    assert.equal(typistDay.tasks, undefined);
+    assert.equal(typistDay.team, undefined);
+    assert.equal(typistDay.addedToday, 1);
+    assert.ok(Array.isArray(typistDay.content));
+    const partner = await person("partner");
+    const partnerDay = await leads.today(partner);
+    assert.deepEqual(Object.keys(partnerDay).filter(key => ["tasks", "team", "content"].includes(key)), []);
+    assert.deepEqual(partnerDay.referrals, {});
+  });
+});
+
+const manualSourceForTest = () => content.manualSources[0];
+
 describe("two-step login", () => {
   test("codes from the authenticator app are checked", async () => {
     const secret = totp.newTotpSecret();

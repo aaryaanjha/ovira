@@ -187,11 +187,12 @@ function LeadDetail({ id, permissions, options, onChanged }) {
   </div>;
 }
 
-export default function Leads({ permissions }) {
-  const [filters, setFilters] = useState({ q: "", status: "", appointmentStatus: "", from: "", to: "", assigned: "", partner: "", followUp: "", duplicates: "", sort: "newest", page: 0 });
+export default function Leads({ permissions, focus }) {
+  // `focus` opens one enquiry straight away (from the Today screen): { q: reference, id }.
+  const [filters, setFilters] = useState({ q: focus?.q || "", status: "", appointmentStatus: "", from: "", to: "", assigned: "", partner: "", followUp: "", duplicates: "", sort: "newest", page: 0 });
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState("");
+  const [open, setOpen] = useState(focus?.id || "");
   const [panel, setPanel] = useState("");
   const [options, setOptions] = useState(null);
   const [revision, setRevision] = useState(0);

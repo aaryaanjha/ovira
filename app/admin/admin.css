@@ -1575,3 +1575,96 @@ button.admin-metric:disabled {
   grid-template-columns: repeat(auto-fill,minmax(200px,1fr));
   gap: 12px 20px;
 }
+
+/* Today: each profile's home screen */
+.today-hello {
+  margin: 0 0 18px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.today-hello small {
+  display: block;
+  color: #66555a;
+  font-size: 14px;
+  font-weight: 400;
+}
+.today-section {
+  margin-top: 22px;
+}
+.today-section > h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.today-task {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.today-task[data-reason="Overdue follow-up"] {
+  border-left: 4px solid #c95b48;
+}
+.today-task[data-reason="Follow-up today"] {
+  border-left: 4px solid #c5a059;
+}
+.today-task-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.today-task-meta {
+  margin: 0;
+  color: #66555a;
+  font-size: 14px;
+}
+.today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.today-actions .admin-button {
+  min-height: 44px;
+}
+.today-section td.overdue {
+  color: #b2412f;
+  font-weight: 700;
+}
+.admin-install {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #c5a059;
+  color: #2c3e42;
+  font: 700 14px/1.4 var(--sans,Arial,sans-serif);
+  cursor: pointer;
+}
+.admin-install:hover {
+  background: #d4b273;
+}
+.admin-install-hint {
+  margin: 0;
+  color: #d8e3e5;
+  font-size: 13px;
+  text-align: center;
+}
+@media(max-width:760px) {
+  .admin-sidebar:not(.open) .admin-install,
+  .admin-sidebar:not(.open) .admin-install-hint {
+    display: none;
+  }
+  .today-task-head {
+    flex-direction: column;
+  }
+  .today-actions .admin-button {
+    flex: 1 1 calc(50% - 8px);
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media(display-mode: standalone) {
+  .admin-sidebar-site {
+    display: none;
+  }
+}
