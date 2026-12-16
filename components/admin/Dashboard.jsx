@@ -7,11 +7,13 @@ import { request } from "./request";
 import Leads, { AddEnquiry } from "./Leads";
 import Posts from "./Posts";
 import { BannerManager, ContactEditor, MediaManager, MythManager, SocialManager, TestimonialManager } from "./Management";
+import Today from "./Today";
+import InstallApp from "./InstallApp";
 import { Account, AuditLog, Loading, Overview, PartnerPortal, Reports, Settings, Users, useResource } from "./People";
 
 // Menu entries and the permission each needs. The server enforces the same rules.
 const groups = [
-  { title: "Workspace", items: [["analytics", "Dashboard", "dashboard.view", "⌂"], ["reports", "Reports", "reports.view", "▥"]] },
+  { title: "Workspace", items: [["today", "Today", "", "☀"], ["analytics", "Dashboard", "dashboard.view", "⌂"], ["reports", "Reports", "reports.view", "▥"]] },
   { title: "Enquiries", items: [["leads", "Enquiries", "leads", "↗"], ["add", "Add enquiry", "addOnly", "+"], ["partner", "My referrals", "partner.portal", "↗"]] },
   { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
     ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
@@ -97,6 +99,7 @@ export default function Dashboard({ user }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [focus, setFocus] = useState(null);
   const titles = Object.fromEntries(groups.flatMap(group => group.items.map(([key, label]) => [key, label])));
   const permissions = {
     viewAll: can(user, "leads.viewAll"), assign: can(user, "leads.assign"), add: can(user, "leads.add"),
@@ -112,6 +115,7 @@ export default function Dashboard({ user }) {
   }
 
   function open(key) {
+    setFocus(null);
     setTab(key);
     setNotice("");
     setError("");
@@ -135,6 +139,7 @@ export default function Dashboard({ user }) {
         <span className="admin-profile-avatar" aria-hidden="true">{(user.name || user.username).slice(0, 1).toUpperCase()}</span>
         <span><strong>{user.name || user.username}</strong><small>{roleLabels[user.role]}{user.organization ? " · " + user.organization : ""}</small></span>
       </div>
+      <InstallApp />
       <button type="button" className="admin-sidebar-logout" onClick={logout}>Sign out</button>
       {user.role !== "partner" && <a className="admin-sidebar-site" href="/">View website ↗</a>}
     </aside>
@@ -146,9 +151,10 @@ export default function Dashboard({ user }) {
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-notice" role="status">{notice}</p>}
       <div className="admin-workspace" key={tab}>
+        {tab === "today" && <Today user={user} onNavigate={open} onOpenLead={lead => { open("leads"); setFocus(lead); }} />}
         {tab === "analytics" && <OverviewPage onNavigate={open} />}
         {tab === "reports" && <Reports />}
-        {tab === "leads" && <Leads permissions={permissions} />}
+        {tab === "leads" && <Leads key={focus?.id || "all"} permissions={permissions} focus={focus} />}
         {tab === "add" && <AddEnquiry />}
         {tab === "partner" && <PartnerPortal />}
         {["blogs", "myths", "testimonials", "banners", "media", "socials", "contact"].includes(tab) &&

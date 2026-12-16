@@ -4,7 +4,14 @@ import Dashboard from "../../components/admin/Dashboard";
 import StaffLogin from "../../components/admin/StaffLogin";
 import "./admin.css";
 
-export const metadata = { title: "Staff dashboard", robots: { index: false, follow: false } };
+export const metadata = {
+  title: "Staff dashboard",
+  robots: { index: false, follow: false },
+  // Lets staff install the admin panel as an app (see public/admin.webmanifest and public/admin-sw.js).
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "OVIRA Admin", statusBarStyle: "default" },
+  icons: { apple: "/admin-app/icon-192.png" },
+};
 export const dynamic = "force-dynamic";
 
 export default async function Admin() {
