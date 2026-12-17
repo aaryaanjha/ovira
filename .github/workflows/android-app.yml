@@ -1,0 +1,68 @@
+# Builds the OVIRA Admin Android app (an APK that opens the admin panel full screen) and saves it
+# to public/downloads/ so staff can download it from https://www.ovirascience.com/admin/app.
+# Runs when the Android project changes, or by hand from the Actions tab.
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["twa/**", ".github/workflows/android-app.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the signing key is saved
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::Add the ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets, then run this workflow again."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - if: steps.key.outputs.ready == 'true'
+        uses: android-actions/setup-android@v3
+      - if: steps.key.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
+      - name: Build signed APK
+        if: steps.key.outputs.ready == 'true'
+        working-directory: twa
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ovira-admin.jks"
+          export KEYSTORE_PATH="$RUNNER_TEMP/ovira-admin.jks"
+          gradle --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/ovira-admin.jks"
+      - name: Publish to the website
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          mkdir -p public/downloads
+          cp twa/app/build/outputs/apk/release/app-release.apk public/downloads/ovira-admin.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/downloads/ovira-admin.apk
+          git commit -m "Android app: build ${{ github.run_number }}" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -4,3 +4,7 @@ node_modules/
 .next/
 .data/
 *.log
+twa/.gradle/
+twa/build/
+twa/app/build/
+*.jks

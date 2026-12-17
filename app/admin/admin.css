@@ -1673,3 +1673,50 @@ button.admin-metric:disabled {
   opacity: .55;
   cursor: not-allowed;
 }
+.admin-history h2 small {
+  display: block;
+  color: #66555a;
+  font: 400 14px/1.4 var(--sans,Arial,sans-serif);
+}
+.history-stats {
+  grid-template-columns: repeat(auto-fill,minmax(150px,1fr));
+  margin: 14px 0 20px;
+}
+.history-stats .admin-metric strong {
+  font-size: 28px;
+}
+.admin-app-download {
+  max-width: 560px;
+}
+.admin-app-download > img {
+  display: block;
+  margin: 0 auto 8px;
+}
+.admin-app-download h1 {
+  text-align: center;
+}
+.admin-app-download section {
+  margin: 22px 0;
+  padding-top: 18px;
+  border-top: 1px solid #eadfd8;
+}
+.admin-app-download h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.admin-app-download ol {
+  margin: 12px 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.admin-app-download .admin-button {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.admin-app-download .admin-install-hint {
+  color: #2c3e42;
+}
+.admin-history {
+  padding: clamp(18px,3vw,28px);
+}

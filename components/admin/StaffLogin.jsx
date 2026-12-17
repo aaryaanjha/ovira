@@ -43,6 +43,7 @@ export default function StaffLogin({ configured, problems = [] }) {
       </div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       <p className="admin-hint">Accounts are created by the owner. Ask them if you need access.</p>
+      <p className="admin-hint"><a href="/admin/app">Get the OVIRA Admin app for your phone or computer</a></p>
       <a className="admin-back" href="/">← Back to the website</a>
     </div>
   </main>;
