@@ -65,6 +65,8 @@ export default {
       { source: "/admin-sw.js", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },
       { source: "/admin.webmanifest", headers: [noindex] },
       { source: "/admin-app/:path*", headers: [noindex] },
+      { source: "/downloads/:path*", headers: [noindex, { key: "Content-Type", value: "application/vnd.android.package-archive" }] },
+      { source: "/.well-known/assetlinks.json", headers: [{ key: "Content-Type", value: "application/json" }] },
     ];
   },
 };

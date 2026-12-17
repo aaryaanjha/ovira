@@ -149,7 +149,9 @@ describe("roles keep leads from leaking", () => {
   test("an employee sees only enquiries assigned to them and cannot export", async () => {
     const me = await owner();
     const employee = await person("employee");
-    assert.equal(employee.mustChangePassword, true);
+    // Only the owner sets passwords: new staff can work straight away but cannot change their own.
+    assert.equal(employee.mustChangePassword, false);
+    await assert.rejects(users.changeOwnPassword(employee, { current: "x", password: "Another-password-123" }), store.ForbiddenError);
     const mine = { id: randomUUID(), name: "Assigned Person", phone: "+91 9811111111", contact: "Phone", consent: true };
     const other = { id: randomUUID(), name: "Other Person", phone: "+91 9822222222", contact: "Phone", consent: true };
     await store.newLead(mine);
@@ -270,6 +272,23 @@ describe("Today screen per profile", () => {
 });
 
 const manualSourceForTest = () => content.manualSources[0];
+
+describe("work history", () => {
+  test("only the owner can open a person's work history, which lists their actions", async () => {
+    const me = await owner();
+    const employee = await person("employee");
+    const lead = { id: randomUUID(), name: "History Lead", phone: "+91 9866666666", contact: "Phone", consent: true };
+    await store.newLead(lead);
+    const row = (await leads.listLeads(me, { q: "history lead" })).items[0];
+    await leads.updateLead(me, { id: row.id, assignedTo: employee.id, updatedAt: row.updatedAt });
+    await leads.quickAction(employee, { id: lead.id, action: "called" });
+    const history = await users.workHistory(me, { id: employee.id });
+    assert.equal(history.person.id, employee.id);
+    assert.equal(history.last30.calls, 1);
+    assert.ok(history.items.some(item => item.action === "login"));
+    await assert.rejects(users.workHistory(employee, { id: employee.id }), store.ForbiddenError);
+  });
+});
 
 describe("two-step login", () => {
   test("codes from the authenticator app are checked", async () => {

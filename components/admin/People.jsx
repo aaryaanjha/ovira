@@ -129,6 +129,7 @@ export function Users({ me }) {
   const [notice, setNotice] = useState("");
   const [creating, setCreating] = useState(false);
   const [role, setRole] = useState("employee");
+  const [historyFor, setHistoryFor] = useState("");
 
   async function call(method, values, message) {
     setError("");
@@ -152,15 +153,16 @@ export function Users({ me }) {
     } catch (callError) { setError(callError.message); }
   }
 
+  if (historyFor) return <WorkHistory key={historyFor} id={historyFor} onClose={() => setHistoryFor("")} />;
   return <>
     <div className="admin-toolbar">
-      <p>Only you can create accounts. Give each person their own login; never share yours. Partners see only the enquiries you refer to them.</p>
+      <p>Only you can create accounts. Give each person their own login; never share yours. Only you set and change passwords. Partners see only the enquiries you refer to them.</p>
       <button className="admin-button primary" type="button" onClick={() => setCreating(value => !value)}>{creating ? "Close" : "Add a person"}</button>
     </div>
     {creating && <form className="admin-panel admin-editor" onSubmit={async event => {
       event.preventDefault();
       const form = event.currentTarget;
-      if (await call("POST", Object.fromEntries(new FormData(form)), "Account created. Share the temporary password privately; they must change it when they first sign in.")) {
+      if (await call("POST", Object.fromEntries(new FormData(form)), "Account created. Share the password with them privately. Only you can change it later.")) {
         form.reset();
         setCreating(false);
       }
@@ -173,7 +175,7 @@ export function Users({ me }) {
           {["manager", "employee", "data_entry", "partner"].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
         <p className="admin-hint wide"><strong>{roleLabels[role]} can use:</strong> {roleAccess[role]}</p>
         {role === "partner" && <label>Clinic or organisation<input name="organization" required maxLength={120} /></label>}
-        <label>Temporary password<input name="password" type="text" required minLength={10} autoComplete="new-password" /><small>At least 10 characters with letters and numbers.</small></label>
+        <label>Password<input name="password" type="text" required minLength={10} autoComplete="new-password" /><small>At least 10 characters with letters and numbers.</small></label>
       </div>
       <button className="admin-button primary" type="submit">Create account</button>
     </form>}
@@ -188,8 +190,10 @@ export function Users({ me }) {
           <span className="admin-tag" data-status={person.active ? "Active" : "Disabled"}>{person.active ? "Active" : "Disabled"}</span>
         </summary>
         <div className="admin-record-body">
-          {person.envManaged ? <p>This is the owner account. Its password lives in Vercel (ADMIN_PASSWORD_HASH) and cannot be changed or disabled here.</p> : <>
-            <p>{person.openLeads} open enquiries · two-step login {person.totpEnabled ? "on" : "off"}{person.mustChangePassword ? " · must change password" : ""}</p>
+          {person.envManaged ? <><p>This is the owner account. Its password lives in Vercel (ADMIN_PASSWORD_HASH) and cannot be changed or disabled here.</p>
+            <button type="button" className="admin-button quiet" onClick={() => setHistoryFor(person.id)}>Open work history</button></> : <>
+            <p>{person.openLeads} open enquiries · two-step login {person.totpEnabled ? "on" : "off"}</p>
+            <button type="button" className="admin-button primary" onClick={() => setHistoryFor(person.id)}>Open work history</button>
             <form className="admin-editor-fields" onSubmit={event => {
               event.preventDefault();
               void call("PATCH", { ...Object.fromEntries(new FormData(event.currentTarget)), id: person.id }, "Saved.");
@@ -208,10 +212,10 @@ export function Users({ me }) {
             <form className="admin-note-form" onSubmit={event => {
               event.preventDefault();
               const form = event.currentTarget;
-              void call("POST", { action: "reset-password", id: person.id, password: new FormData(form).get("password") }, "Password reset. They are signed out and must choose a new one.").then(ok => ok && form.reset());
+              void call("POST", { action: "reset-password", id: person.id, password: new FormData(form).get("password") }, "Password changed. They are signed out and must use the new password.").then(ok => ok && form.reset());
             }}>
-              <label className="grow">New temporary password<input name="password" type="text" required minLength={10} autoComplete="new-password" /></label>
-              <button type="submit" className="admin-button quiet">Reset password</button>
+              <label className="grow">New password<input name="password" type="text" required minLength={10} autoComplete="new-password" /></label>
+              <button type="submit" className="admin-button quiet">Set password</button>
             </form>
             {person.openLeads > 0 && person.role !== "partner" && <form className="admin-note-form" onSubmit={event => {
               event.preventDefault();
@@ -239,8 +243,45 @@ const actionLabels = {
   "lead.delete": "Deleted personal details", "leads.retention": "Cleared old enquiries", "leads.reassign": "Moved enquiries",
   "contact.update": "Changed public contact details", "user.create": "Created account", "user.update": "Changed account",
   "user.password_reset": "Reset a password", denied: "Was refused (no permission)", "partner.list": "Partner viewed referrals",
-  "partner.update": "Partner updated referral", "settings.update": "Changed settings",
+  "partner.update": "Partner updated referral", "settings.update": "Changed settings", "user.history": "Opened a work history",
+  "leads.today": "Opened Today list", "account.password": "Changed own password", "blog.create": "Created blog", "blog.update": "Edited blog",
+  "myth.create": "Created myth", "myth.update": "Edited myth", "testimonial.create": "Created testimonial", "testimonial.update": "Edited testimonial",
+  "banner.create": "Created banner", "banner.update": "Edited banner", "social.create": "Added social link", "social.update": "Edited social link",
 };
+
+// The owner's view of one person's work: 30-day totals and every action they took.
+export function WorkHistory({ id, onClose }) {
+  const [page, setPage] = useState(0);
+  const state = useResource("work-history?" + new URLSearchParams({ id, page: String(page) }).toString());
+  return <section className="admin-panel admin-history" aria-label="Work history">
+    <Loading state={state} label="work history">{data => {
+      const t = data.last30;
+      const stats = data.person.role === "partner"
+        ? [["Referrals received", t.referrals], ["Accepted", t.accepted], ["Updates sent", t.partnerUpdates], ["Sign-ins", t.signIns]]
+        : [["Calls logged", t.calls], ["WhatsApp messages", t.whatsapp], ["Emails", t.emails], ["Notes", t.notes], ["Enquiry changes", t.changes],
+          ["Open enquiries now", t.assignedOpen], ["Appointments booked", t.converted], ["Content edits", t.content], ["Sign-ins", t.signIns]];
+      return <>
+        <div className="admin-editor-top">
+          <h2>Work history: {data.person.name || data.person.username} <small>{roleLabels[data.person.role]}{data.person.organization ? " · " + data.person.organization : ""}</small></h2>
+          <button type="button" className="admin-button quiet" onClick={onClose}>Close</button>
+        </div>
+        <p className="admin-hint">Last 30 days{data.person.lastLoginAt ? " · last sign-in " + dateTimeLabel(data.person.lastLoginAt) : " · never signed in"}</p>
+        <div className="admin-metrics history-stats">{stats.map(([label, value]) => <div className="admin-panel admin-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+        <div className="admin-table-wrap"><table>
+          <thead><tr><th scope="col">When (India time)</th><th scope="col">What</th><th scope="col">Item</th><th scope="col">Details</th></tr></thead>
+          <tbody>{data.items.map(item => <tr key={item.id}><td>{dateTimeLabel(item.at)}</td><td>{actionLabels[item.action] || item.action}</td>
+            <td>{item.target}</td><td className="detail">{item.action === "login" ? "" : item.detail}</td></tr>)}</tbody>
+        </table></div>
+        {!data.items.length && <p>No activity yet.</p>}
+        <div className="admin-pagination">
+          <button type="button" className="admin-button quiet" disabled={page === 0} onClick={() => setPage(page - 1)}>Newer</button>
+          <span>{data.total} entries</span>
+          <button type="button" className="admin-button quiet" disabled={(page + 1) * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>Older</button>
+        </div>
+      </>;
+    }}</Loading>
+  </section>;
+}
 
 export function AuditLog() {
   const [filters, setFilters] = useState({ page: 0, user: "", action: "" });
@@ -342,32 +383,14 @@ export function Account({ user }) {
     }
   }
   return <>
-    {user.mustChangePassword && <p className="admin-error" role="alert">Choose a new password below to unlock your {roleLabels[user.role]} menu. Your account was set up with a temporary password, so the other pages stay locked until you change it.</p>}
     <section className="admin-panel admin-editor">
       <h2>Your details</h2>
       <dl className="lead-info"><div><dt>Username</dt><dd>{user.username}</dd></div><div><dt>Role</dt><dd>{roleLabels[user.role]}</dd></div>
         {user.organization && <div><dt>Organisation</dt><dd>{user.organization}</dd></div>}</dl>
     </section>
     {user.envManaged ? <section className="admin-panel"><h2>Password</h2><p>The owner password is set in Vercel as ADMIN_PASSWORD_HASH. Create a new hash with <code>npm run admin:password</code>, update it in Vercel and redeploy.</p></section>
-      : <form className="admin-panel admin-editor" onSubmit={async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const values = Object.fromEntries(new FormData(form));
-        if (values.password !== values.confirm) { setError("The two new passwords do not match."); return; }
-        if (await act({ action: "password", current: values.current, password: values.password }, "Password changed. Other devices were signed out.")) {
-          if (user.mustChangePassword) window.location.reload();
-          form.reset();
-        }
-      }}>
-        <h2>Change password</h2>
-        <div className="admin-editor-fields">
-          <label>Current password<input name="current" type="password" autoComplete="current-password" required /></label>
-          <label>New password<input name="password" type="password" autoComplete="new-password" minLength={10} required /></label>
-          <label>New password again<input name="confirm" type="password" autoComplete="new-password" minLength={10} required /></label>
-        </div>
-        <button className="admin-button primary" type="submit">Change password</button>
-      </form>}
-    {!user.mustChangePassword && <section className="admin-panel admin-editor">
+      : <section className="admin-panel"><h2>Password</h2><p>Your password is set by the owner. If you forget it or need a new one, ask the owner.</p></section>}
+    {<section className="admin-panel admin-editor">
       <h2>Two-step login</h2>
       {user.totpEnabled ? <form className="admin-note-form" onSubmit={async event => {
         event.preventDefault();
