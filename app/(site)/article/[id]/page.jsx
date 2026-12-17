@@ -86,7 +86,7 @@ export default async function Article({ params }) {
           image: [{ "@type": "ImageObject", url: siteUrl(article.featuredImage || "/assets/ovira-share.jpg"), width: 1600, height: 900, caption: article.imageAlt || article.title }],
           about: article.primaryKeyword ? { "@type": "Thing", name: article.primaryKeyword } : undefined,
           citation: article.references.filter(ref => ref.url).map(ref => ({ "@type": "CreativeWork", name: ref.label, url: ref.url })),
-          author: { "@type": "Organization", "@id": organizationId, name: "OVIRA Science editorial team", url: siteUrl("/about") },
+          author: { "@type": "Organization", "@id": organizationId, name: "OVIRA", url: siteUrl("/about") },
         } : {}),
       },
       ...(article.library ? [{

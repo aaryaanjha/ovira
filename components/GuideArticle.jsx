@@ -61,7 +61,6 @@ export default function GuideArticle({ article, related, guides, published, cont
       </nav>
       <div className="article-meta" style={{ marginTop: 25 }}>{article.category}<span />Updated <time dateTime={article.updatedAt}>{dateLabel(article.updatedAt)}</time><span />{minutes} min read</div>
       <h1>{article.title}</h1>
-      <p className="gd-byline">By the {article.author || "OVIRA Science editorial team"} · Written from the guidance of the organisations listed under Sources</p>
 
       <section className="gd-answer" aria-labelledby="quick-answer">
         <h2 id="quick-answer">Quick answer</h2>

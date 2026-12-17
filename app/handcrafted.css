@@ -2166,13 +2166,6 @@ body.site-fonts {
   scroll-margin-top: 96px;
 }
 
-.site-fonts .gd-byline {
-  margin: -6px 0 26px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
 .site-fonts .gd-answer {
   margin: 0 0 22px;
   padding: 22px 24px;
