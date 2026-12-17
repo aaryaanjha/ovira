@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArticleCard } from "./PublicContent";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 12;
 
 export default function Journal({ articles }) {
   const [category, setCategory] = useState("");
@@ -13,7 +13,7 @@ export default function Journal({ articles }) {
   const categories = [...new Set(articles.map(article => article.category))];
   const matches = articles.map((article, index) => ({ article, index })).filter(({ article }) =>
     (!category || article.category === category) &&
-    [article.title, article.description, article.category].join(" ").toLowerCase().includes(query.trim().toLowerCase())
+    [article.title, article.description, article.category, ...(article.keywords || [])].join(" ").toLowerCase().includes(query.trim().toLowerCase())
   );
   const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const current = Math.min(page, pages);

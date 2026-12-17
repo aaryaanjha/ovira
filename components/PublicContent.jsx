@@ -4,6 +4,8 @@ import ResilientImage from "./ResilientImage";
 import { mythGuideSlug, relatedAnchor } from "../lib/seo-content.mjs";
 
 const labels = {
+  "Fertility tests": "Tests explained", "Female fertility": "Her health", "Male fertility": "His health",
+  "IVF treatment": "IVF, step by step", "Pregnancy after IVF": "After transfer",
   "Getting started": "A first step", "Fertility basics": "Fertility, simply",
   "Treatment options": "Care explained", "Myths & facts": "Myth & fact", Wellbeing: "A note to self",
 };
@@ -14,7 +16,7 @@ export function ArticleCard({ article, index }) {
   return <article className="article-card">
     <a href={"/article/" + encodeURIComponent(article.slug || article.id)} aria-label={"Read " + article.title}>
       <div className={"article-visual tone-" + (index % 3 + 1) + (hasFeaturedImage ? " has-featured-image" : "")}>
-        {hasFeaturedImage ? <ResilientImage src={article.featuredImage} alt={article.title + " — OVIRA fertility guidance"} loading="lazy" /> : <>
+        {hasFeaturedImage ? <ResilientImage src={article.cardImage || article.featuredImage} alt={article.imageAlt || article.title + " — OVIRA fertility guidance"} loading="lazy" width={article.cardImage ? 800 : undefined} height={article.cardImage ? 450 : undefined} /> : <>
           <span className="visual-label">{visualLabel(article.category)}</span>
           <span className="visual-number">{String(index + 1).padStart(2, "0")}</span>
           <span className="visual-shape" />
@@ -88,8 +90,9 @@ export function MythList({ items, articles = [] }) {
 
 // Keyword-led links to the core guides, used on the home and blog pages to spread internal links
 // beyond the newest articles. Only published guides are listed.
-const popularGuideSlugs = ["what-is-ivf", "ivf-treatment-process", "ivf-vs-iui", "pcos-and-infertility",
-  "understanding-ovulation", "fertility-first-steps", "fertility-and-partners", "supporting-wellbeing"];
+const popularGuideSlugs = ["what-is-ivf", "ivf-treatment-process", "ivf-cost-in-india", "ivf-vs-iui",
+  "fertility-tests-for-couples", "low-amh-meaning-fertility", "pcos-and-infertility", "ivf-success-rates-factors",
+  "male-infertility-causes-diagnosis-treatment", "embryo-transfer-process"];
 export function PopularGuides({ articles, heading = "Popular fertility guides" }) {
   const bySlug = new Map(articles.map(article => [article.slug || article.id, article]));
   const guides = popularGuideSlugs.map(slug => bySlug.get(slug)).filter(Boolean);

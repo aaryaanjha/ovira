@@ -29,7 +29,9 @@ export default async function sitemap() {
       url: siteUrl("/article/" + encodeURIComponent(article.slug || article.id)),
       lastModified: article.updatedAt || article.publishedAt || undefined,
       changeFrequency: "monthly",
-      priority: 0.7,
+      priority: article.library ? 0.8 : 0.7,
+      // Image sitemap entry, so the guide's featured image can appear in image search.
+      ...(article.featuredImage ? { images: [siteUrl(article.featuredImage)] } : {}),
     })),
   ];
 }

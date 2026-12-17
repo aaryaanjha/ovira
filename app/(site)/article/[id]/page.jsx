@@ -2,7 +2,8 @@ import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import JsonLd from "../../../../components/JsonLd";
 import { ArticleView } from "../../../../components/PublicContent";
-import { articleRedirect, publicArticles } from "../../../../lib/store.mjs";
+import GuideArticle, { guideWords } from "../../../../components/GuideArticle";
+import { articleRedirect, publicArticles, publicContact } from "../../../../lib/store.mjs";
 import { articleSummary } from "../../../../lib/content.mjs";
 import { fullTitle, pageMetadata, shortDescription, siteUrl } from "../../../../lib/seo.mjs";
 
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }) {
   const description = shortDescription(article.metaDescription || articleSummary(article));
   const url = "/article/" + encodeURIComponent(slug);
   const image = article.featuredImage || "/assets/ovira-share.jpg";
+  const imageMeta = article.library ? { width: 1600, height: 900 } : {};
   return {
     ...pageMetadata({
       title: article.seoTitle || article.title,
@@ -40,7 +42,7 @@ export async function generateMetadata({ params }) {
       modifiedTime: article.updatedAt || article.publishedAt || undefined,
       authors: [article.author || "OVIRA"],
       tags: [article.category, ...article.keywords.slice(0, 4)],
-      images: [{ url: image, alt: article.title }],
+      images: [{ url: image, alt: article.imageAlt || article.title, ...imageMeta }],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -79,10 +81,40 @@ export default async function Article({ params }) {
         inLanguage: "en-IN",
         articleSection: article.category || undefined,
         keywords: article.keywords.join(", "),
-        wordCount: [article.intro, ...article.sections.flat()].join(" ").trim().split(/\s+/).length,
+        wordCount: article.library ? guideWords(article) : [article.intro, ...article.sections.flat()].join(" ").trim().split(/\s+/).length,
+        ...(article.library ? {
+          image: [{ "@type": "ImageObject", url: siteUrl(article.featuredImage || "/assets/ovira-share.jpg"), width: 1600, height: 900, caption: article.imageAlt || article.title }],
+          about: article.primaryKeyword ? { "@type": "Thing", name: article.primaryKeyword } : undefined,
+          citation: article.references.filter(ref => ref.url).map(ref => ({ "@type": "CreativeWork", name: ref.label, url: ref.url })),
+          author: { "@type": "Organization", "@id": organizationId, name: "OVIRA Science editorial team", url: siteUrl("/about") },
+        } : {}),
       },
+      ...(article.library ? [{
+        // Health information page: what it is about, who it is for and when it was last updated.
+        "@type": "MedicalWebPage",
+        "@id": url,
+        url,
+        name: article.seoTitle || article.title,
+        description: shortDescription(article.metaDescription || articleSummary(article)),
+        inLanguage: "en-IN",
+        isPartOf: { "@id": siteUrl("/#website") },
+        primaryImageOfPage: { "@type": "ImageObject", url: siteUrl(article.featuredImage || "/assets/ovira-share.jpg"), width: 1600, height: 900 },
+        lastReviewed: article.updatedAt.slice(0, 10),
+        audience: { "@type": "PeopleAudience", audienceType: "Patients and couples trying to conceive" },
+        // Answer engines and voice assistants read the direct answer first.
+        speakable: { "@type": "SpeakableSpecification", cssSelector: [".gd-answer", "h1"] },
+        breadcrumb: { "@id": url + "#breadcrumb" },
+      }] : []),
+      ...(article.library && article.faqs.length ? [{
+        "@type": "FAQPage",
+        "@id": url + "#faq",
+        mainEntity: article.faqs.map(item => ({
+          "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      }] : []),
       {
         "@type": "BreadcrumbList",
+        "@id": url + "#breadcrumb",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: siteUrl("/") },
           { "@type": "ListItem", position: 2, name: "Fertility Articles", item: siteUrl("/ivf-blog") },
@@ -98,5 +130,12 @@ export default async function Article({ params }) {
     .filter(item => item.id !== article.id)
     .sort((a, b) => Number(b.category === article.category) - Number(a.category === article.category))
     .slice(0, 3);
+  if (article.library) {
+    const contact = await publicContact();
+    const published = new Set(bySlug.keys());
+    const ranked = [...guides, ...related.filter(item => !guides.includes(item))];
+    return <><JsonLd data={articleSchema} />
+      <GuideArticle article={article} related={ranked.slice(0, 3)} guides={guides} published={published} contact={contact} /></>;
+  }
   return <><JsonLd data={articleSchema} /><ArticleView article={article} related={related} guides={guides} index={index} /></>;
 }

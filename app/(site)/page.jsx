@@ -42,12 +42,12 @@ export default async function Home() {
     .filter(item => item.href);
   // Latest three guides for the blog section, with a reading time worked out the same way as the article page.
   const blogItems = articles.slice(0, 3).map(article => {
-    const words = [article.intro, ...(article.sections || []).flat()].join(" ").trim().split(/\s+/).length;
+    const words = [article.quickAnswer, article.intro, ...(article.sections || []).flat(), ...(article.faqs || []).flatMap(item => [item.q, item.a])].join(" ").trim().split(/\s+/).length;
     return {
       href: "/article/" + encodeURIComponent(article.slug || article.id),
       title: article.title,
       category: article.category,
-      image: article.featuredImage || "",
+      image: article.cardImage || article.featuredImage || "",
       minutes: Math.max(1, Math.ceil(words / 225)),
       summary: articleSummary(article, 140),
     };
