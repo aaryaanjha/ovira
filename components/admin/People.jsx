@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dateLabel, dateTimeLabel, istDay, partnerStatuses } from "../../lib/content.mjs";
-import { roleLabels } from "../../lib/roles.mjs";
+import { roleAccess, roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
 
 // Loads one admin API resource and reloads it when `revision` changes.
@@ -171,6 +171,7 @@ export function Users({ me }) {
         <label>Username<input name="username" required maxLength={64} autoComplete="off" placeholder="e.g. priya or priya@clinic.com" /></label>
         <label>Role<select name="role" value={role} onChange={event => setRole(event.target.value)}>
           {["manager", "employee", "data_entry", "partner"].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
+        <p className="admin-hint wide"><strong>{roleLabels[role]} can use:</strong> {roleAccess[role]}</p>
         {role === "partner" && <label>Clinic or organisation<input name="organization" required maxLength={120} /></label>}
         <label>Temporary password<input name="password" type="text" required minLength={10} autoComplete="new-password" /><small>At least 10 characters with letters and numbers.</small></label>
       </div>
@@ -341,7 +342,7 @@ export function Account({ user }) {
     }
   }
   return <>
-    {user.mustChangePassword && <p className="admin-error" role="alert">Choose a new password to continue. Your account was set up with a temporary one.</p>}
+    {user.mustChangePassword && <p className="admin-error" role="alert">Choose a new password below to unlock your {roleLabels[user.role]} menu. Your account was set up with a temporary password, so the other pages stay locked until you change it.</p>}
     <section className="admin-panel admin-editor">
       <h2>Your details</h2>
       <dl className="lead-info"><div><dt>Username</dt><dd>{user.username}</dd></div><div><dt>Role</dt><dd>{roleLabels[user.role]}</dd></div>

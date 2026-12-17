@@ -1668,3 +1668,8 @@ button.admin-metric:disabled {
     display: none;
   }
 }
+.admin-side-nav button.locked,
+.admin-side-nav button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
