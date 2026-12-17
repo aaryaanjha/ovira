@@ -91,10 +91,14 @@ function OverviewPage({ onNavigate }) {
 }
 
 export default function Dashboard({ user }) {
+  // Until a temporary password is replaced, the role's menu is shown locked so people can see
+  // what they will get; only "My account" opens. The server refuses everything else too.
+  const locked = Boolean(user.mustChangePassword);
   const visibleGroups = groups.map(group => ({
-    ...group, items: group.items.filter(([key, , permission]) => user.mustChangePassword ? key === "account" : allowed(user, permission)),
+    ...group, items: group.items.filter(([key, , permission]) => allowed(user, permission)),
   })).filter(group => group.items.length);
-  const first = visibleGroups[0].items[0][0];
+  const isLocked = key => locked && key !== "account";
+  const first = locked ? "account" : visibleGroups[0].items[0][0];
   const [tab, setTab] = useState(first);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -129,9 +133,10 @@ export default function Dashboard({ user }) {
       <nav className="admin-side-nav" aria-label="Admin panel">
         {visibleGroups.map(group => <section key={group.title}>
           <h2>{group.title}</h2>
-          {group.items.map(([key, label, , icon]) => <button type="button" key={key} className={tab === key ? "active" : ""}
-            aria-current={tab === key ? "page" : undefined} onClick={() => open(key)}>
-            <span aria-hidden="true">{icon}</span>{label}
+          {group.items.map(([key, label, , icon]) => <button type="button" key={key} className={(tab === key ? "active" : "") + (isLocked(key) ? " locked" : "")}
+            aria-current={tab === key ? "page" : undefined} disabled={isLocked(key)}
+            title={isLocked(key) ? "Opens after you set a new password" : undefined} onClick={() => open(key)}>
+            <span aria-hidden="true">{isLocked(key) ? "🔒" : icon}</span>{label}
           </button>)}
         </section>)}
       </nav>
