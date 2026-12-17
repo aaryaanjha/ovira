@@ -15,14 +15,88 @@
 ## Core guides
 
 - [What is IVF?](https://www.ovirascience.com/article/what-is-ivf): What in vitro fertilisation is, why it may be recommended and what affects outcomes.
-- [IVF treatment process](https://www.ovirascience.com/article/ivf-treatment-process): The stages of IVF, from assessment to the pregnancy test.
-- [IVF vs IUI](https://www.ovirascience.com/article/ivf-vs-iui): How the two treatments differ and why the choice depends on diagnosis.
-- [PCOS and infertility](https://www.ovirascience.com/article/pcos-and-infertility): How PCOS affects ovulation and the options clinicians discuss.
 - [Does IVF always mean twins?](https://www.ovirascience.com/article/ivf-and-twins): Embryo transfer choices and multiple pregnancy.
 - [Male and female infertility](https://www.ovirascience.com/article/fertility-and-partners): Why fertility evaluation often includes both partners.
 - [Understanding ovulation](https://www.ovirascience.com/article/understanding-ovulation): The menstrual cycle, signs of ovulation and timing.
 - [First fertility consultation](https://www.ovirascience.com/article/fertility-first-steps): What a first visit may include and how to prepare.
 - [Emotional wellbeing while trying to conceive](https://www.ovirascience.com/article/supporting-wellbeing): Caring for yourself and finding support.
+
+## Fertility tests
+
+- [Fertility Tests for Couples Before IVF: A Complete Guide for Men and Women](https://www.ovirascience.com/article/fertility-tests-for-couples): Learn which female and male fertility tests doctors may recommend before IVF, what AMH and semen analysis assess, and what to discuss at a fertility consultation.
+- [Low AMH: What Does It Mean for Fertility and Pregnancy?](https://www.ovirascience.com/article/low-amh-meaning-fertility): Understand what a low AMH result may mean, how AMH relates to ovarian reserve, what it cannot predict and which questions to ask a fertility specialist.
+- [AMH Test: What It Measures and What It Cannot Tell You](https://www.ovirascience.com/article/amh-test-for-fertility): Learn why doctors order an AMH test, how it relates to ovarian reserve, whether timing matters and what the result cannot tell you about pregnancy.
+- [Semen Analysis: How to Understand the Test and Results](https://www.ovirascience.com/article/semen-analysis-test-results): Learn what a semen analysis measures, how to prepare, what sperm count and motility mean, and why results should be interpreted by a fertility specialist.
+- [Ovarian Reserve Testing: AMH and Antral Follicle Count Explained](https://www.ovirascience.com/article/ovarian-reserve-testing-amh-antral-follicle-count): Understand ovarian reserve, AMH blood tests and antral follicle count, including what results can indicate and what they cannot predict.
+- [Sperm DNA Fragmentation: What the Test Means and When It May Be Considered](https://www.ovirascience.com/article/sperm-dna-fragmentation-test-meaning): Understand sperm DNA fragmentation, how testing differs from semen analysis, when it may be considered and what the results can and cannot show.
+- [Fertility Tests for Women: A Guide to Common Investigations](https://www.ovirascience.com/article/fertility-tests-for-women): Explore common fertility tests for women, including hormone blood tests, ultrasound, tubal assessment and ovulation evaluation, with questions to ask your doctor.
+
+## Female fertility
+
+- [Irregular Periods and Ovulation: When Should You Seek Help?](https://www.ovirascience.com/article/irregular-periods-and-ovulation): Learn how irregular periods may relate to ovulation, possible causes such as PCOS and thyroid conditions, and when to discuss fertility evaluation with a doctor.
+- [PCOS and Pregnancy: Fertility Evaluation and Treatment Options](https://www.ovirascience.com/article/pcos-and-infertility): Can you get pregnant with PCOS? Learn how PCOS may affect ovulation, what fertility evaluation can include and which treatment options a doctor may discuss.
+- [Can You Get Pregnant with PCOS Without IVF? Understanding Your Options](https://www.ovirascience.com/article/get-pregnant-with-pcos-without-ivf): Can you get pregnant with PCOS without IVF? Learn how ovulation, fertility evaluation and personalised treatment options may support pregnancy planning.
+- [Female Infertility: Common Causes, Tests and Treatment Options](https://www.ovirascience.com/article/female-infertility-causes-tests-treatment): Explore common causes of female infertility, how fertility is evaluated and which treatment options may be discussed with a specialist.
+- [Unexplained Infertility: What It Means and What Happens Next?](https://www.ovirascience.com/article/unexplained-infertility): Learn what unexplained infertility means, which evaluations are usually considered and how couples may discuss next steps with a fertility specialist.
+- [Endometriosis and Fertility: Symptoms, Diagnosis and Pregnancy Options](https://www.ovirascience.com/article/endometriosis-and-fertility): Learn how endometriosis may affect fertility, which symptoms and tests matter, and what treatment and pregnancy options to discuss with a specialist.
+- [Blocked Fallopian Tubes: Causes, Tests and Treatment](https://www.ovirascience.com/article/blocked-fallopian-tubes-causes-tests-treatment): Understand how blocked fallopian tubes can affect conception, how tubal tests work, and when surgery or IVF may be discussed.
+- [Egg Quality and Fertility: What It Means and What Tests Can Tell You](https://www.ovirascience.com/article/egg-quality-and-fertility): Learn what egg quality means, how age relates to fertility, what ovarian reserve tests can and cannot show, and what to ask a fertility specialist.
+- [Recurrent Pregnancy Loss: Causes, Evaluation and Support](https://www.ovirascience.com/article/recurrent-pregnancy-loss-causes-tests-support): Learn how recurrent pregnancy loss is defined, possible causes, what evaluation may involve and how to find compassionate medical and emotional support.
+
+## Male fertility
+
+- [Low Sperm Count: Causes, Evaluation and Treatment Options](https://www.ovirascience.com/article/low-sperm-count-causes-treatment): Understand low sperm count, possible causes, semen analysis, further evaluation and treatment options couples may discuss with a male fertility specialist.
+- [Male Infertility: Causes, Diagnosis and Available Treatment Options](https://www.ovirascience.com/article/male-infertility-causes-diagnosis-treatment): Learn about male infertility, common causes, semen analysis, further investigations and treatment options that may be discussed with a specialist.
+- [Lifestyle and Male Fertility: Habits That May Affect Sperm Health](https://www.ovirascience.com/article/lifestyle-and-male-fertility-sperm-health): Learn how smoking, alcohol, heat, medicines, weight and general health may influence sperm, and which lifestyle changes are worth discussing.
+
+## Fertility basics
+
+- [What Is Ovulation Tracking and How Does It Work?](https://www.ovirascience.com/article/what-is-ovulation-tracking): Learn how ovulation tracking works, including cycle calendars, cervical mucus and ovulation predictor kits, plus when tracking may not be reliable.
+- [What Is the Fertile Window? Signs, Timing and Common Myths](https://www.ovirascience.com/article/fertile-window-signs-timing): Understand the fertile window, how ovulation timing works, common signs of fertility and why cycle apps cannot guarantee the exact best day to conceive.
+- [Fertility Diet: Foods, Nutrition and What the Evidence Really Says](https://www.ovirascience.com/article/fertility-diet-foods-and-nutrition): Explore how balanced nutrition supports general and reproductive health, which eating patterns have evidence, and why no food guarantees pregnancy.
+
+## IVF treatment
+
+- [IVF Treatment Process Step by Step: What Happens at Each Stage?](https://www.ovirascience.com/article/ivf-treatment-process): Understand the IVF treatment process, from first consultation and ovarian stimulation to egg retrieval, fertilisation, embryo transfer and pregnancy testing.
+- [IVF Success Rates: Which Factors Can Influence Your Chances?](https://www.ovirascience.com/article/ivf-success-rates-factors): Learn which factors influence IVF outcomes, including age, diagnosis, embryo development and treatment history, and why personal estimates matter.
+- [Embryo Transfer in IVF: Procedure, Preparation and What to Expect](https://www.ovirascience.com/article/embryo-transfer-process): Learn what happens during embryo transfer, how to prepare, what to expect afterwards and when to take a pregnancy test after IVF.
+- [Embryo Grading in IVF: What Grade, Quality and Development Mean](https://www.ovirascience.com/article/embryo-grading-in-ivf-explained): Learn how IVF embryos are graded, what blastocyst grades describe, and why embryo appearance cannot guarantee implantation or a live birth.
+- [Frozen Embryo Transfer (FET): Preparation, Procedure and What to Expect](https://www.ovirascience.com/article/frozen-embryo-transfer-fet-process): Understand frozen embryo transfer, how the uterine lining is prepared, what happens on transfer day and what to expect afterwards.
+- [IVF Injections: Types, Timing, Side Effects and Practical Tips](https://www.ovirascience.com/article/ivf-injections-types-timing-side-effects): Understand the injections used during IVF, why timing matters, common side effects and practical ways to follow your clinic's medication plan.
+- [Egg Retrieval in IVF: Procedure, Preparation, Recovery and Risks](https://www.ovirascience.com/article/egg-retrieval-ivf-procedure-recovery): Learn how egg retrieval is performed during IVF, how to prepare, what recovery may feel like and which symptoms need medical attention.
+- [Ovarian Hyperstimulation Syndrome (OHSS): Symptoms, Risk and Prevention](https://www.ovirascience.com/article/ovarian-hyperstimulation-syndrome-ohss): Learn what OHSS is, why it can happen during IVF, early warning signs, risk factors and how fertility teams reduce and manage the risk.
+- [IVF Medication Guide: What Common Fertility Medicines Do](https://www.ovirascience.com/article/ivf-medication-guide-common-fertility-medicines): A patient-friendly guide to common IVF medicines, their roles, possible side effects and why medication schedules are individualised.
+- [IVF After 35: Fertility, Success Factors and Treatment Planning](https://www.ovirascience.com/article/ivf-after-35-fertility-treatment-planning): Learn how age can influence fertility and IVF outcomes after 35, which tests may be useful and how to plan an individual consultation.
+- [ICSI Treatment: How It Works, Who May Need It and What to Ask](https://www.ovirascience.com/article/icsi-treatment-process-who-needs-it): Learn how intracytoplasmic sperm injection works, when it may be recommended, how it differs from conventional IVF and what its limits are.
+- [Blastocyst Transfer vs Day 3 Embryo Transfer: Differences and Decisions](https://www.ovirascience.com/article/blastocyst-vs-day-3-embryo-transfer): Understand day 3 and blastocyst embryo transfer, how embryo development is assessed and why the best timing depends on individual circumstances.
+- [Single Embryo Transfer: Benefits, Risks and Why One May Be Recommended](https://www.ovirascience.com/article/single-embryo-transfer-benefits-risks): Learn what single embryo transfer means, why clinics may recommend it, how it can reduce multiple-pregnancy risks and what to ask your specialist.
+
+## Treatment options
+
+- [IUI vs IVF: What Is the Difference and Which May Be Suitable?](https://www.ovirascience.com/article/ivf-vs-iui): Compare IUI and IVF, including how each treatment works, when doctors may consider them, key differences and questions to ask a fertility specialist.
+- [Fertility Preservation: Egg Freezing, Sperm Freezing and Who May Consider It](https://www.ovirascience.com/article/fertility-preservation-egg-sperm-freezing): Understand fertility preservation, including egg and sperm freezing, reasons people consider it, key steps, limitations and questions to ask.
+- [IVF with Donor Eggs: Process, Eligibility, Considerations and Questions](https://www.ovirascience.com/article/ivf-with-donor-eggs-process-considerations): Understand how donor-egg IVF works, why it may be considered, what the treatment involves and which medical, legal and emotional issues to discuss.
+- [IVF with Donor Sperm: Treatment Process, Screening and Decisions](https://www.ovirascience.com/article/ivf-with-donor-sperm-process-screening): Learn how donor-sperm IVF works, what screening and consent may involve, and which medical, legal and emotional questions to ask before treatment.
+- [Fertility Preservation Before Cancer Treatment: Options and Timing](https://www.ovirascience.com/article/fertility-preservation-before-cancer-treatment): Learn how cancer treatment may affect fertility, which preservation options may be available and why early discussion with an oncofertility team matters.
+- [IVF for Unexplained Infertility: Tests, Treatment Choices and Expectations](https://www.ovirascience.com/article/ivf-for-unexplained-infertility): Learn what unexplained infertility means, which tests are usually considered and when IVF or other fertility treatments may be discussed.
+- [IUI Treatment: Procedure, Timing, Success Factors and What to Expect](https://www.ovirascience.com/article/iui-treatment-procedure-timing-success): Understand intrauterine insemination, how the procedure is timed, who may be considered and what to expect before and after treatment.
+
+## Pregnancy after IVF
+
+- [The Two-Week Wait After IVF: What to Expect and How to Cope](https://www.ovirascience.com/article/two-week-wait-after-ivf): Understand the two-week wait after IVF, why symptoms are unreliable, when to take a pregnancy test and ways to manage the waiting period.
+- [What Happens After a Failed IVF Cycle? Results, Review and Next Steps](https://www.ovirascience.com/article/failed-ivf-cycle-reasons-next-steps): Understand what a failed IVF cycle can mean, which factors may be reviewed and how to discuss evidence-based next steps with your fertility specialist.
+- [IVF Pregnancy Test: When to Test, Beta hCG and Understanding Results](https://www.ovirascience.com/article/ivf-pregnancy-test-beta-hcg): Learn when to take a pregnancy test after IVF, what beta hCG measures, why repeat blood tests may be needed and how to understand results.
+- [Pregnancy After IVF: Early Symptoms, Scans and Follow-up Care](https://www.ovirascience.com/article/pregnancy-after-ivf-symptoms-scans-care): Understand early pregnancy after IVF, common symptoms, the first ultrasound, follow-up appointments and warning signs that need medical attention.
+- [IVF and Miscarriage: Risk Factors, Warning Signs and Support](https://www.ovirascience.com/article/ivf-and-miscarriage-risk-signs-support): Learn about miscarriage after IVF, factors that may affect risk, symptoms that need assessment, medical follow-up and emotional support options.
+
+## Getting started
+
+- [IVF Cost in India: What Factors Affect the Total Treatment Cost?](https://www.ovirascience.com/article/ivf-cost-in-india): Understand the factors that affect IVF cost in India, including tests, medicines, procedures, laboratory services and questions to ask clinics.
+- [Choosing an IVF Clinic in India: Questions About Quality, Safety and Transparency](https://www.ovirascience.com/article/how-to-choose-ivf-clinic-india): Compare IVF clinics in India using practical questions about registration, specialist expertise, laboratory standards, costs, consent, safety and patient communication.
+
+## Wellbeing
+
+- [Fertility Counselling: Emotional Support During Testing and IVF](https://www.ovirascience.com/article/fertility-counselling-emotional-support-ivf): Explore how fertility counselling can support people through infertility testing, IVF decisions, treatment stress, loss and donor-conception questions.
 
 ## Quick answers
 
@@ -30,6 +104,16 @@
 - IVF: eggs are collected and fertilised with sperm in a laboratory, and a suitable embryo may be transferred to the uterus. It cannot guarantee pregnancy.
 - IVF vs IUI: in IUI, prepared sperm is placed in the uterus and fertilisation happens in the body; in IVF, fertilisation happens in a laboratory.
 - PCOS: it can make ovulation irregular, but many people with PCOS conceive, with or without treatment.
+- Fertility Tests for Couples Before IVF: A Complete Guide for Men and Women: Before IVF, couples are usually assessed together. For women, a clinician may check ovulation, ovarian reserve (AMH and antral follicle count), the uterus and, when relevant, the fallopian tubes. For men, a semen analysis is the usual first test. The exact tests depend on age, history and previous results, not a fixed package.
+- Low AMH: What Does It Mean for Fertility and Pregnancy?: A low AMH result usually suggests a lower ovarian reserve, meaning fewer eggs may be collected if IVF stimulation is used. It does not measure egg quality and does not mean pregnancy is impossible. Its meaning depends on age, ultrasound findings, cycle history and the reason the test was done.
+- What Is the Fertile Window? Signs, Timing and Common Myths: The fertile window is roughly the six days ending on the day of ovulation: the five days before ovulation plus ovulation day. Sperm can survive for several days in the reproductive tract, while an egg survives for about a day, so intercourse in the days just before ovulation gives the best chance of conception.
+- IVF Treatment Process Step by Step: What Happens at Each Stage?: IVF usually follows six stages: fertility assessment, ovarian stimulation with daily hormone injections for about 8–14 days, a trigger injection, egg retrieval, fertilisation and embryo culture in the laboratory, and embryo transfer, followed by a pregnancy blood test about two weeks later. Embryos may also be frozen for later transfer.
+- IVF Success Rates: Which Factors Can Influence Your Chances?: IVF success depends most on the age of the person providing the eggs, along with ovarian reserve, the cause of infertility, embryo quality, uterine factors, sperm factors and the clinic's laboratory. When comparing success rates, check whether they report pregnancy or live birth, per cycle started or per transfer, and for which age group.
+- IUI vs IVF: What Is the Difference and Which May Be Suitable?: In IUI, prepared sperm is placed in the uterus around ovulation and fertilisation happens inside the body. In IVF, eggs are collected and fertilised in a laboratory, then an embryo is transferred. IUI is simpler and less costly but needs at least one open fallopian tube and adequate sperm; IVF is used for blocked tubes, severe male factor, older age or after unsuccessful IUI.
+- IVF Cost in India: What Factors Affect the Total Treatment Cost?: IVF cost in India varies widely because it depends on tests, the medicine dose and type, monitoring, egg retrieval, laboratory work such as ICSI, embryo freezing and storage, and frozen embryo transfers. A package price may exclude some of these. Ask every clinic for a written, itemised estimate so you compare the same services.
+- Male Infertility: Causes, Diagnosis and Available Treatment Options: Male infertility contributes to around half of couples' fertility problems, alone or with female factors. Causes include low sperm count or motility, varicocele, hormonal problems, blockages, genetic conditions, infections and lifestyle factors. Diagnosis starts with semen analysis and a medical history and examination, and treatment can include medicine, surgery, IUI, IVF or ICSI.
+- IVF Pregnancy Test: When to Test, Beta hCG and Understanding Results: Most clinics schedule a blood pregnancy test (beta hCG) about 9–14 days after embryo transfer, depending on embryo stage and protocol. Testing earlier at home can mislead, because hCG may not yet be detectable or a trigger injection may still be in the system. A repeat beta hCG 48 hours later helps check that levels are rising.
+- Choosing an IVF Clinic in India: Questions About Quality, Safety and Transparency: When choosing an IVF clinic in India, check ART Act registration, the qualifications of doctors and embryologists, laboratory standards, how success rates are reported, itemised costs, informed consent and privacy practices, emergency arrangements and how the team communicates. A good clinic explains options honestly and never guarantees success.
 
 ## Contact
 
