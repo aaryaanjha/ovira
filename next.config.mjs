@@ -15,9 +15,8 @@ const redirects = [
   { source: "/article/myth-multiple-pregnancy", destination: "/article/ivf-and-twins", permanent: true },
   // Merged into the step-by-step guide to stop three IVF articles competing for the same searches.
   { source: "/article/ivf-explained", destination: "/article/ivf-treatment-process", permanent: true },
-  // The Google Ads "IVF in Greater Noida West" ad points here; send it to the contact page
-  // (which covers Greater Noida West) instead of a 404.
-  { source: "/ivf/greater-noida", destination: "/contact", permanent: false },
+  // The Google Ads "IVF in Greater Noida West" ad points here; send it to the local landing page.
+  { source: "/ivf/greater-noida", destination: "/ivf-greater-noida-west", permanent: false },
 ];
 
 const production = process.env.NODE_ENV === "production";
