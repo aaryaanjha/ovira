@@ -14,7 +14,7 @@ const visualLabel = category => labels[category] || category;
 export function ArticleCard({ article, index }) {
   const hasFeaturedImage = Boolean(article.featuredImage);
   return <article className="article-card">
-    <a href={"/article/" + encodeURIComponent(article.slug || article.id)} aria-label={"Read " + article.title}>
+    <a href={"/article/" + encodeURIComponent(article.slug || article.id)}>
       <div className={"article-visual tone-" + (index % 3 + 1) + (hasFeaturedImage ? " has-featured-image" : "")}>
         {hasFeaturedImage ? <ResilientImage src={article.cardImage || article.featuredImage} alt={article.imageAlt || article.title + " — OVIRA fertility guidance"} loading="lazy" width={article.cardImage ? 800 : undefined} height={article.cardImage ? 450 : undefined} /> : <>
           <span className="visual-label">{visualLabel(article.category)}</span>
