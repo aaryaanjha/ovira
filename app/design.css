@@ -10,7 +10,7 @@
   --teal: #4A707A;
   --teal-dark: #385B63;
   --rose-dark: #A84939;
-  --rose: #C95B48;
+  --rose: #B9513F; /* 4.9:1 with white text (was #C95B48, 4.1:1) */
   --gold: #C5A059;
   --marigold: #D99B26;
   --olive: #8A8D56;

@@ -8,7 +8,7 @@ export default function BlogGrid({ items, total }) {
   return <ul className="bg-grid" aria-label="Latest fertility and IVF articles">
     {items.map((item, index) => <li key={item.href} className={"bg-card" + (item.image ? "" : " bg-card-plain")}>
       <a href={item.href}>
-        {item.image && <span className="bg-photo"><ResilientImage src={item.image} alt="" /></span>}
+        {item.image && <span className="bg-photo"><ResilientImage src={item.image} alt="" width={800} height={450} /></span>}
         <span className="bg-chip">{item.category}</span>
         <span className="bg-bottom">
           <span className="bg-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>

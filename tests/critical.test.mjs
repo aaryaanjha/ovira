@@ -113,6 +113,10 @@ describe("enquiry form", () => {
     await assert.rejects(store.newLead({ ...valid(), contact: "Email" }), /email/);
     await assert.rejects(store.newLead({ ...valid(), id: "not-a-uuid" }), /request ID/);
     await assert.rejects(store.newLead({ ...valid(), preferredDate: "2026-02-31" }), /date/);
+    await assert.rejects(store.newLead({ ...valid(), preferredDate: "2020-01-01" }), /from today/);
+    const nextYear = new Date(Date.now() + 400 * 86400000).toISOString().slice(0, 10);
+    await assert.rejects(store.newLead({ ...valid(), preferredDate: nextYear }), /within the next year/);
+    await assert.rejects(store.newLead({ ...valid(), contact: undefined }), /how we should contact you/);
     await assert.rejects(store.newLead({ ...valid(), name: "x".repeat(500) }), store.InputError);
   });
 
