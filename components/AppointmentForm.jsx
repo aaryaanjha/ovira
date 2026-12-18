@@ -101,7 +101,7 @@ export default function AppointmentForm({ title = "Request a call back", intro =
         </label>
         </div>
       </details>
-      <div className="form-trap" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+      <div className="form-trap" aria-hidden="true"><label>Leave this empty<input name="hp_nickname" tabIndex={-1} autoComplete="new-password" /></label></div>
       <label className="consent"><input type="checkbox" name="consent" required aria-invalid={Boolean(errors.consent)} aria-describedby="consent-error" />
         <span>I agree to the <a href="/terms">Terms &amp; Conditions</a> and <a href="/privacy">Privacy Policy</a>.</span>
       </label>
