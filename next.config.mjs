@@ -18,6 +18,20 @@ const redirects = [
   // The Google Ads "IVF in Greater Noida West" ad points here; send it to the contact page
   // (which covers Greater Noida West) instead of a 404.
   { source: "/ivf/greater-noida", destination: "/contact", permanent: false },
+  // Any other /ivf address (ad URL variants, typed guesses) lands on the contact page, not a 404.
+  { source: "/ivf/:path*", destination: "/contact", permanent: false },
+  // Google Ads display paths (ovirascience.com/Fertility/Guidance, /IVF/Contact) were also used as
+  // final URLs and 404'd. Match any case.
+  { source: "/fertility", destination: "/contact", permanent: false },
+  { source: "/fertility/:path*", destination: "/contact", permanent: false },
+  { source: "/ivf", destination: "/contact", permanent: false },
+  // Addresses people and old links commonly guess.
+  { source: "/home", destination: "/", permanent: true },
+  { source: "/about.html", destination: "/about", permanent: true },
+  { source: "/contact.html", destination: "/contact", permanent: true },
+  { source: "/blog.html", destination: "/ivf-blog", permanent: true },
+  { source: "/blog", destination: "/ivf-blog", permanent: true },
+  { source: "/blog/:slug", destination: "/article/:slug", permanent: true },
 ];
 
 const production = process.env.NODE_ENV === "production";
