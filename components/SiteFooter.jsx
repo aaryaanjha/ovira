@@ -8,8 +8,8 @@ export default function SiteFooter({ contact, socials = [] }) {
       <div className="wrap">
         <div className="footer-grid">
           <div className="footer-brand">
-            <a className="brand" href="/" aria-label="OVIRA home">
-              <span className="brand-mark"><Image unoptimized src="/assets/ovira-logo-192.webp" alt="OVIRA fertility care emblem" width={40} height={40} sizes="40px" /></span>
+            <a className="brand" href="/">
+              <span className="brand-mark"><Image unoptimized src="/assets/ovira-logo-192.webp" alt="" width={40} height={40} sizes="40px" /></span>
               <span className="brand-word">OVIRA<small>Life Begins Here</small></span>
             </a>
             <p>Fertility information, thoughtful science, and support for every journey.</p>
