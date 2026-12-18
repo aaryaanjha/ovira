@@ -19,7 +19,7 @@ export default async function NotFound() {
         {links && <a className="button button-outline" href={links.phone}>Call {contact.phone}</a>}
         {links && <a className="button button-outline" href={links.whatsapp} target="_blank" rel="nofollow noopener noreferrer">WhatsApp us</a>}
       </div>
-      <p style={{ marginTop: "28px" }}>
+      <p style={{ margin: "28px 0 96px" }}>
         <a className="text-link" href="/">Home</a> · <a className="text-link" href="/ivf-blog">IVF guides</a> · <a className="text-link" href="/myths">Myths &amp; facts</a>
       </p>
     </main>
