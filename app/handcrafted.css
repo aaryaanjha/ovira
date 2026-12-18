@@ -2177,6 +2177,32 @@ body.site-fonts {
   border-radius: 10px;
 }
 
+/* iPhone Safari zooms into any form field whose text is under 16px, and the page stays zoomed after
+   sending. Phones get 16px fields. iOS also centres the text in date and time fields and lets
+   empty ones shrink, so keep them left-aligned and full height there. */
+@media (max-width: 760px) {
+  .site-fonts .field input,
+  .site-fonts .field textarea,
+  .site-fonts .field select,
+  .site-fonts .search-field input {
+    font-size: 16px;
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .site-fonts .field input[type="date"],
+  .site-fonts .field input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 46px;
+    text-align: left;
+  }
+
+  .site-fonts .field input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 .site-fonts .article-reading {
   border-radius: 18px 18px 0 0;
 }
