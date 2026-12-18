@@ -11,7 +11,7 @@ import JsonLd from "../../components/JsonLd";
 import { contactFaq, homeFaqs } from "../../lib/faq.mjs";
 
 export const metadata = pageMetadata({
-  title: "IVF & Fertility Guidance in India and Delhi NCR",
+  title: "OVIRA Science | IVF & Fertility Care in Greater Noida West",
   description: "Plain-language IVF and fertility guidance from OVIRA: IVF vs IUI, PCOS, ovulation and myths. Talk to our care team in Greater Noida West, Delhi NCR.",
   path: "/",
   keywords: ["fertility care India", "IVF guidance", "fertility consultation Greater Noida West", "IVF Delhi NCR", "IVF treatment", "fertility treatment", "IVF vs IUI", "PCOS and fertility", "IVF myths and facts", "fertility specialist"],
