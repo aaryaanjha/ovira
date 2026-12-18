@@ -104,6 +104,63 @@ body.site-fonts {
   pointer-events: none;
 }
 
+/* ---------- Page width and side leaves (app/(site)/layout.jsx) ---------- */
+
+/* Content grows with the screen instead of stopping at 1160px, so large monitors do not show
+   wide empty margins. Phones and laptops keep the old width (the 64px side gap still wins). */
+:root {
+  --wrap: clamp(1160px, 75vw, 1520px);
+}
+
+.leaf-stage {
+  position: relative;
+}
+
+/* Botanical sprigs drawn down the left and right side space. Shown only when there is real
+   room beside the content. Sits above the light section bands but below the dark hero and the
+   closing call to action, which are lifted over it. */
+.side-leaves {
+  display: none;
+}
+
+@media (min-width: 1400px) {
+  .side-leaves {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .side-leaves::before,
+  .side-leaves::after {
+    position: absolute;
+    top: 96px;
+    bottom: 96px;
+    width: min(260px, calc((100% - var(--wrap)) / 2 - 36px));
+    background: url("/assets/side-leaves.svg") center top / 100% auto repeat-y;
+    content: "";
+    opacity: .85;
+  }
+
+  .side-leaves::before {
+    left: 14px;
+  }
+
+  /* Mirrored and offset half a tile so the two sides do not look stamped. */
+  .side-leaves::after {
+    right: 14px;
+    background-position: center 620px;
+    transform: scaleX(-1);
+  }
+
+  .hx,
+  .site-fonts .closing-cta {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 /* ---------- Header ---------- */
 
 .site-fonts .site-header {

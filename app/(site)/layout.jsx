@@ -50,5 +50,7 @@ export default async function SiteLayout({ children }) {
       },
     ],
   };
-  return <><SiteHeader /><JsonLd data={schema} />{children}<SiteFooter contact={contact} socials={socials} /><MobileContactBar contact={contact} /></>;
+  // The leaf column is decoration for the side space on wide screens (see "Page width and side
+  // leaves" in handcrafted.css). It is hidden from assistive tech and never takes clicks.
+  return <><SiteHeader /><JsonLd data={schema} /><div className="leaf-stage">{children}<div className="side-leaves" aria-hidden="true" /></div><SiteFooter contact={contact} socials={socials} /><MobileContactBar contact={contact} /></>;
 }
