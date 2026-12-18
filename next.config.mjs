@@ -17,6 +17,20 @@ const redirects = [
   { source: "/article/ivf-explained", destination: "/article/ivf-treatment-process", permanent: true },
   // The Google Ads "IVF in Greater Noida West" ad points here; send it to the local landing page.
   { source: "/ivf/greater-noida", destination: "/ivf-greater-noida-west", permanent: false },
+  // Any other /ivf or /fertility address (ad URL variants, typed guesses) lands on the same page.
+  { source: "/ivf/:path*", destination: "/ivf-greater-noida-west", permanent: false },
+  // Google Ads display paths (ovirascience.com/Fertility/Guidance, /IVF/Contact) were also used as
+  // final URLs and 404'd. Match any case.
+  { source: "/fertility", destination: "/ivf-greater-noida-west", permanent: false },
+  { source: "/fertility/:path*", destination: "/ivf-greater-noida-west", permanent: false },
+  { source: "/ivf", destination: "/ivf-greater-noida-west", permanent: false },
+  // Addresses people and old links commonly guess.
+  { source: "/home", destination: "/", permanent: true },
+  { source: "/about.html", destination: "/about", permanent: true },
+  { source: "/contact.html", destination: "/contact", permanent: true },
+  { source: "/blog.html", destination: "/ivf-blog", permanent: true },
+  { source: "/blog", destination: "/ivf-blog", permanent: true },
+  { source: "/blog/:slug", destination: "/article/:slug", permanent: true },
 ];
 
 const production = process.env.NODE_ENV === "production";
