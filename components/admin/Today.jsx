@@ -122,8 +122,6 @@ export default function Today({ user, onNavigate, onOpenLead }) {
               <td className={data.unassigned.overdue ? "overdue" : ""}>{data.unassigned.overdue}</td></tr>
           </tbody>
         </table></div>
-        {Object.keys(data.partnerReferrals || {}).length > 0 && <p className="admin-hint">Partner referrals: {Object.entries(data.partnerReferrals)
-          .map(([status, count]) => count + " " + status.toLowerCase()).join(" · ")}</p>}
       </section>}
 
       {data.content && data.content.length > 0 && <section className="admin-panel today-section">

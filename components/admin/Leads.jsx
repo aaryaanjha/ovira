@@ -134,7 +134,6 @@ function LeadDetail({ id, permissions, options, onChanged }) {
       <div><dt>Preferred date and time</dt><dd>{lead.preferredDate || "Not specified"}{lead.preferredTime ? " · " + lead.preferredTime : ""}</dd></div>
       <div><dt>Received</dt><dd>{dateTimeLabel(lead.createdAt)}</dd></div>
       {lead.duplicateOf && <div><dt>Same number as</dt><dd>{lead.duplicateOf}</dd></div>}
-      {lead.partnerId && <div><dt>Partner update</dt><dd>{lead.partnerStatus}</dd></div>}
       {lead.message && <div className="wide"><dt>Their message</dt><dd>{lead.message}</dd></div>}
     </dl>
     <form className="admin-lead-form" onSubmit={event => {
@@ -152,8 +151,6 @@ function LeadDetail({ id, permissions, options, onChanged }) {
         <label>Next follow-up (India time)<input name="followUpAt" type="datetime-local" defaultValue={isoToIstInput(lead.followUpAt)} /></label>
         {permissions.assign && options && <label>Assigned to<select name="assignedTo" defaultValue={lead.assignedTo}>
           <option value="">Nobody</option>{options.staff.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}</select></label>}
-        {permissions.assign && options && <label>Refer to partner<select name="partnerId" defaultValue={lead.partnerId}>
-          <option value="">No partner</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.label}</option>)}</select></label>}
       </div>
       <button className="admin-button primary" type="submit" disabled={saving}>Save changes</button>
     </form>
@@ -224,8 +221,6 @@ export default function Leads({ permissions, focus }) {
       {permissions.viewAll && <label className="admin-filter">Assigned<select value={filters.assigned} onChange={event => set("assigned", event.target.value)}>
         <option value="">Anyone</option><option value="me">Me</option><option value="none">Nobody</option>
         {options?.staff.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}</select></label>}
-      {permissions.viewAll && options?.partners.length > 0 && <label className="admin-filter">Partner<select value={filters.partner} onChange={event => set("partner", event.target.value)}>
-        <option value="">Any</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.label}</option>)}</select></label>}
       <label className="admin-filter">Sort<select value={filters.sort} onChange={event => set("sort", event.target.value)}>
         <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="followup">Next follow-up</option></select></label>
       <label className="admin-checkbox"><input type="checkbox" checked={filters.followUp === "due"} onChange={event => set("followUp", event.target.checked ? "due" : "")} /> Follow-ups due</label>

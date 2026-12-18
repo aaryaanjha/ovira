@@ -19,7 +19,7 @@ const groups = [
   { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
     ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
     ["media", "Media library", "content.edit", "▧"], ["socials", "Social links", "content.publish", "◎"], ["contact", "Contact information", "contact.edit", "✉"]] },
-  { title: "Administration", items: [["users", "Staff & partners", "users.manage", "◉"], ["roles", "Roles & permissions", "ownerOnly", "⚿"],
+  { title: "Administration", items: [["users", "Staff", "users.manage", "◉"], ["roles", "Roles & permissions", "ownerOnly", "⚿"],
     ["calling", "Calling & WhatsApp", "settings.manage", "☎"], ["audit", "Activity log", "audit.view", "≡"], ["settings", "Settings", "settings.manage", "⚙"]] },
   { title: "You", items: [["account", "My account", "", "◉"]] },
 ];

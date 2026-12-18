@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dateLabel, dateTimeLabel, istDay, partnerStatuses } from "../../lib/content.mjs";
-import { roleAccess, roleLabels } from "../../lib/roles.mjs";
+import { assignableRoles, roleAccess, roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
 import { ContactPanel } from "./Contact";
 import { PersonPermissions } from "./Access";
@@ -118,7 +118,6 @@ export function Reports() {
       <ReportTable title="By staff member" rows={data.byStaff} columns={funnel} />
       <ReportTable title="By page or source" rows={data.bySource} columns={funnel} />
       <ReportTable title="By campaign" rows={data.byCampaign} columns={funnel} />
-      <ReportTable title="By partner" rows={data.byPartner} columns={[["Partner", "name"], ["Sent", "sent"], ["Accepted", "accepted"], ["Declined", "declined"], ["Consulted", "consulted"], ["Treatment started", "started"]]} />
       <ReportTable title="Why enquiries were closed" rows={data.lostReasons} columns={[["Reason", "name"], ["Enquiries", "count"]]} />
     </>}</Loading>
   </>;
@@ -175,7 +174,7 @@ export function Users({ me }) {
         <label>Full name<input name="name" required maxLength={100} /></label>
         <label>Username<input name="username" required maxLength={64} autoComplete="off" placeholder="e.g. priya or priya@clinic.com" /></label>
         <label>Role<select name="role" value={role} onChange={event => setRole(event.target.value)}>
-          {["manager", "employee", "data_entry", "partner"].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
+          {assignableRoles.map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
         <p className="admin-hint wide"><strong>{roleLabels[role]} can use:</strong> {roleAccess[role]}</p>
         {role === "partner" && <label>Clinic or organisation<input name="organization" required maxLength={120} /></label>}
         {role !== "data_entry" && <label>Work phone (optional)<input name="workPhone" type="tel" maxLength={40} placeholder="+91 98765 43210" />
@@ -211,8 +210,8 @@ export function Users({ me }) {
               void call("PATCH", { ...Object.fromEntries(new FormData(event.currentTarget)), id: person.id }, "Saved.");
             }}>
               <label>Full name<input name="name" defaultValue={person.name} required maxLength={100} /></label>
-              <label>Role<select name="role" defaultValue={person.role}>{["manager", "employee", "data_entry", "partner"].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
-              <label>Clinic or organisation<input name="organization" defaultValue={person.organization} maxLength={120} /></label>
+              <label>Role<select name="role" defaultValue={person.role}>{[...assignableRoles, ...(assignableRoles.includes(person.role) ? [] : [person.role])].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
+              <label>Organisation (optional)<input name="organization" defaultValue={person.organization} maxLength={120} /></label>
               <label>Work phone<input name="workPhone" type="tel" defaultValue={person.workPhone} maxLength={40} placeholder="+91 98765 43210" /></label>
               <button className="admin-button primary" type="submit">Save</button>
             </form>
@@ -310,7 +309,7 @@ export function AuditLog() {
         <option value="">Everything</option><option value="login">Sign-ins</option><option value="leads.export">Exports</option>
         <option value="lead">Enquiry views and changes</option><option value="contact">Contact detail changes</option>
         <option value="user">Account changes</option><option value="permissions">Permission changes</option>
-        <option value="lead.reveal_phone">Phone number reveals</option><option value="call">Calls</option><option value="whatsapp">WhatsApp</option><option value="denied">Refused actions</option><option value="partner">Partner activity</option>
+        <option value="lead.reveal_phone">Phone number reveals</option><option value="call">Calls</option><option value="whatsapp">WhatsApp</option><option value="denied">Refused actions</option>
       </select></label>
     </div>
     <Loading state={state} label="activity">{data => <>

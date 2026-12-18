@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { maskPhone, permissionGroups, permissionLabels, roleLabels } from "../../lib/roles.mjs";
+import { assignableRoles, maskPhone, permissionGroups, permissionLabels, roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
 import { Loading, useResource } from "./People";
 
-const editableRoles = ["manager", "employee", "data_entry", "partner"];
+const editableRoles = assignableRoles;
 
 function Switch({ checked, onChange, label, disabled }) {
   return <label className="admin-switch">
@@ -24,8 +24,7 @@ export function accessPreview(role, keys) {
   if (has("leads.viewAll")) parts.push("all enquiries");
   else if (has("leads.viewAssigned")) parts.push("only their own enquiries");
   else if (has("leads.add")) parts.push("Add enquiry (cannot see the list)");
-  if (has("partner.portal")) parts.push("their referrals");
-  if (has("leads.viewAll") || has("leads.viewAssigned") || has("partner.portal")) {
+  if (has("leads.viewAll") || has("leads.viewAssigned")) {
     parts.push(has("leads.seePhone") ? "full phone numbers (each reveal logged)" : "numbers hidden as " + maskPhone("+919812345321"));
     if (has("calls.make")) parts.push("masked Call");
     if (has("whatsapp.send")) parts.push("WhatsApp from the Ovira number");
@@ -69,7 +68,7 @@ function RoleMatrix({ data, onSaved }) {
   return <>
     <div className="admin-toolbar">
       <p>Each switch turns one page or action on or off for everyone with that role. The owner always has everything.
-        To make an exception for one person, open them in <strong>Staff & partners</strong> and use <strong>Permissions</strong>.
+        To make an exception for one person, open them in <strong>Staff</strong> and use <strong>Permissions</strong>.
         The server checks these on every request, so a hidden button is never the only protection.</p>
     </div>
     <div className="admin-panel admin-roles">
@@ -191,7 +190,7 @@ export function CallingSettings() {
       </form>
       {data.staff.some(person => !person.hasWorkPhone) && <p className="admin-hint">
         Without a work phone the call cannot ring them: {data.staff.filter(person => !person.hasWorkPhone).map(person => person.label).join(", ")}.
-        Add it in Staff & partners.</p>}
+        Add it in Staff.</p>}
     </section>
 
     <form className="admin-panel admin-editor" onSubmit={event => {
