@@ -9,6 +9,7 @@ import Posts from "./Posts";
 import { BannerManager, ContactEditor, MediaManager, MythManager, SocialManager, TestimonialManager } from "./Management";
 import Today from "./Today";
 import InstallApp from "./InstallApp";
+import { CallingSettings, RolesPage } from "./Access";
 import { Account, AuditLog, Loading, Overview, PartnerPortal, Reports, Settings, Users, useResource } from "./People";
 
 // Menu entries and the permission each needs. The server enforces the same rules.
@@ -18,12 +19,14 @@ const groups = [
   { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
     ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
     ["media", "Media library", "content.edit", "▧"], ["socials", "Social links", "content.publish", "◎"], ["contact", "Contact information", "contact.edit", "✉"]] },
-  { title: "Administration", items: [["users", "Staff & partners", "users.manage", "◉"], ["audit", "Activity log", "audit.view", "≡"], ["settings", "Settings", "settings.manage", "⚙"]] },
+  { title: "Administration", items: [["users", "Staff & partners", "users.manage", "◉"], ["roles", "Roles & permissions", "ownerOnly", "⚿"],
+    ["calling", "Calling & WhatsApp", "settings.manage", "☎"], ["audit", "Activity log", "audit.view", "≡"], ["settings", "Settings", "settings.manage", "⚙"]] },
   { title: "You", items: [["account", "My account", "", "◉"]] },
 ];
 
 function allowed(user, permission) {
   if (!permission) return true;
+  if (permission === "ownerOnly") return user.role === "owner";
   if (permission === "leads") return can(user, "leads.viewAll") || can(user, "leads.viewAssigned");
   // Data-entry staff add enquiries but cannot browse them.
   if (permission === "addOnly") return can(user, "leads.add") && !(can(user, "leads.viewAll") || can(user, "leads.viewAssigned"));
@@ -162,11 +165,13 @@ export default function Dashboard({ user }) {
         {["blogs", "myths", "testimonials", "banners", "media", "socials", "contact"].includes(tab) &&
           <ContentPage tab={tab} user={user} onNotice={setNotice} onError={setError} />}
         {tab === "users" && <Users me={user} />}
+        {tab === "roles" && <RolesPage />}
+        {tab === "calling" && <CallingSettings />}
         {tab === "audit" && <AuditLog />}
         {tab === "settings" && <Settings />}
         {tab === "account" && <Account user={user} />}
       </div>
-      <footer className="admin-main-footer"><span>OVIRA Admin</span><span>Every view, change and export is recorded in the activity log.</span></footer>
+      <footer className="admin-main-footer"><span>OVIRA Admin</span><span>Every view, number reveal, call, change and export is recorded in the activity log.</span></footer>
     </main>
   </div>;
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { dateLabel, dateTimeLabel } from "../../lib/content.mjs";
-import { roleLabels } from "../../lib/roles.mjs";
+import { can, roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
 import { Loading, useResource } from "./People";
 
@@ -13,36 +13,31 @@ function greeting() {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-// WhatsApp needs the number with its country code; Indian numbers are often saved without one.
-function whatsappLink(phone) {
-  let digits = String(phone || "").replace(/\D/g, "");
-  if (digits.length === 10) digits = "91" + digits;
-  if (digits.length === 11 && digits.startsWith("0")) digits = "91" + digits.slice(1);
-  return "https://wa.me/" + digits;
-}
-
 function Stat({ label, value, onClick }) {
   return <button type="button" className="admin-panel admin-metric" onClick={onClick} disabled={!onClick}><span>{label}</span><strong>{value}</strong></button>;
 }
 
-function TaskCard({ task, canTake, onAction, onOpen }) {
+function TaskCard({ task, canTake, canCall, canWhatsApp, onAction, onCall, onOpen }) {
   const [busy, setBusy] = useState(false);
   async function act(action) {
     setBusy(true);
     try { await onAction(task.id, action); } finally { setBusy(false); }
   }
-  const phone = String(task.phone || "").replace(/[^+\d]/g, "");
+  async function call() {
+    setBusy(true);
+    try { await onCall(task.id); } finally { setBusy(false); }
+  }
   return <article className="admin-panel today-task" data-reason={task.reason}>
     <div className="today-task-head">
       <div className="admin-record-name"><strong>{task.name}</strong>
         <small>{task.referralId} · prefers {task.contact || "a call"}{task.preferredDate ? " · wants " + task.preferredDate + (task.preferredTime ? " " + task.preferredTime : "") : ""}</small></div>
       <span className="admin-tag today-reason">{task.reason}</span>
     </div>
-    <p className="today-task-meta">{task.followUpAt ? "Follow up " + dateTimeLabel(task.followUpAt) : "Came in " + dateLabel(task.createdAt)}
+    <p className="today-task-meta">{task.phone && <span className="contact-number"><strong>{task.phone}</strong> · </span>}{task.followUpAt ? "Follow up " + dateTimeLabel(task.followUpAt) : "Came in " + dateLabel(task.createdAt)}
       {!task.assignedTo && " · not assigned yet"}</p>
     <div className="today-actions">
-      {phone && <a className="admin-button primary" href={"tel:" + phone}>Call</a>}
-      {phone && <a className="admin-button quiet" href={whatsappLink(phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+      {canCall && <button type="button" className="admin-button primary" disabled={busy} onClick={() => void call()}>Call</button>}
+      {canWhatsApp && <button type="button" className="admin-button quiet" onClick={() => onOpen(task)}>WhatsApp</button>}
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("called")}>I called</button>
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("whatsapp")}>I messaged</button>
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("tomorrow")}>Tomorrow</button>
@@ -69,6 +64,16 @@ export default function Today({ user, onNavigate, onOpenLead }) {
       setRevision(value => value + 1);
     } catch (actionError) { setError(actionError.message); }
   }
+  // Masked call: the provider rings this person's work phone, then the patient.
+  async function call(id) {
+    setError("");
+    setNotice("");
+    try {
+      const result = await request("calls", "POST", { leadId: id });
+      setNotice(result.message + " Open the enquiry afterwards to save how it went.");
+      setRevision(value => value + 1);
+    } catch (callError) { setError(callError.message); }
+  }
 
   return <>
     <p className="today-hello">{greeting()}, {user.name || user.username}. <small>{roleLabels[user.role]} · {dateLabel(new Date().toISOString())}</small></p>
@@ -91,8 +96,19 @@ export default function Today({ user, onNavigate, onOpenLead }) {
       {data.tasks && <section className="today-section">
         <h2>{user.role === "employee" ? "Your calls for today" : "Needs someone today"}</h2>
         {data.tasks.length ? data.tasks.map(task => <TaskCard key={task.id} task={task} canTake={Boolean(data.team)}
+          canCall={can(user, "calls.make")} canWhatsApp={can(user, "whatsapp.send")} onCall={call}
           onAction={action} onOpen={item => onOpenLead({ q: item.referralId, id: item.id })} />)
           : <p className="admin-panel">You're all caught up. New enquiries and due follow-ups will show up here.</p>}
+      </section>}
+
+      {data.whatsappUnread?.length > 0 && <section className="admin-panel today-section">
+        <h2>WhatsApp replies waiting</h2>
+        <div className="admin-activity-group">
+          {data.whatsappUnread.map(item => <button type="button" className="admin-activity-item" key={item.id}
+            onClick={() => onOpenLead({ q: item.referralId, id: item.id })}>
+            <span>{item.name} · {item.referralId}</span><small>{dateTimeLabel(item.at)}</small>
+          </button>)}
+        </div>
       </section>}
 
       {data.team && <section className="admin-panel admin-report today-section">

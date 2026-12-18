@@ -129,3 +129,4 @@ export function GET(request, context) { return handle(request, context); }
 export function POST(request, context) { return handle(request, context); }
 export function PATCH(request, context) { return handle(request, context); }
 export function DELETE(request, context) { return handle(request, context); }
+export function PUT(request, context) { return handle(request, context); }

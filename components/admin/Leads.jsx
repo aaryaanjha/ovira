@@ -6,13 +6,7 @@ import {
   manualSources,
 } from "../../lib/content.mjs";
 import { request } from "./request";
-
-const whatsappLink = (phone, name) => {
-  let digits = String(phone).replace(/\D/g, "");
-  if (digits.length === 10) digits = "91" + digits;
-  const text = "Hello " + String(name).split(/\s+/)[0] + ", this is the OVIRA care team replying to your enquiry. Is now a good time to talk?";
-  return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
-};
+import { ContactPanel } from "./Contact";
 
 const query = values => new URLSearchParams(Object.entries(values).filter(([, value]) => value !== "" && value !== undefined)).toString();
 
@@ -126,11 +120,11 @@ function LeadDetail({ id, permissions, options, onChanged }) {
   }
 
   return <div className="admin-record-body">
-    <div className="admin-contact-actions">
-      <a className="admin-button quiet" href={"tel:" + lead.phone.replace(/[^+\d]/g, "")}>Call {lead.phone}</a>
-      <a className="admin-button quiet" href={whatsappLink(lead.phone, lead.name)} target="_blank" rel="noreferrer">WhatsApp</a>
-      {lead.email && <a className="admin-button quiet" href={"mailto:" + lead.email}>Email</a>}
-    </div>
+    <ContactPanel leadId={lead.id} phone={lead.phone} canReveal={lead.canRevealPhone} onChanged={() => {
+      request("leads?id=" + encodeURIComponent(lead.id)).then(data => { setLead(data); setStatus(data.status); }).catch(() => {});
+      onChanged();
+    }} />
+    {lead.email && <div className="admin-contact-actions"><a className="admin-button quiet" href={"mailto:" + lead.email}>Email</a></div>}
     <dl className="lead-info">
       <div><dt>Reference</dt><dd>{lead.referralId}</dd></div>
       {lead.email && <div><dt>Email</dt><dd>{lead.email}</dd></div>}

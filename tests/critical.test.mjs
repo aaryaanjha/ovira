@@ -26,6 +26,8 @@ const users = await import("../lib/users.mjs");
 const audit = await import("../lib/audit.mjs");
 const totp = await import("../lib/totp.mjs");
 const content = await import("../lib/content.mjs");
+const roles = await import("../lib/roles.mjs");
+const telephony = await import("../lib/telephony.mjs");
 
 // Windows keeps the SQLite file locked until the process exits, so cleanup is best effort.
 after(() => { try { rmSync(folder, { recursive: true, force: true }); } catch {} });
@@ -211,7 +213,9 @@ describe("roles keep leads from leaking", () => {
     assert.equal(sent.message, "");
     await leads.partnerUpdate(partner, { id: lead.id, partnerStatus: "Accepted" });
     const [accepted] = await leads.partnerLeads(partner);
-    assert.equal(accepted.phone, "+91 9844444444");
+    // After accepting they can contact the person, but only through the masked number.
+    assert.equal(accepted.phone, "+91 98XXX XX444");
+    assert.equal(accepted.canCall, true);
     await assert.rejects(leads.listLeads(partner, {}), store.ForbiddenError);
   });
 
@@ -304,6 +308,73 @@ describe("two-step login", () => {
     assert.equal(totp.verifyTotp(secret, "12345", now), false);
     // RFC 6238 test vector (SHA-1, 30 s): 59 s -> 94287082, last six digits.
     assert.equal(totp.totpCode(totp.base32Encode(Buffer.from("12345678901234567890")), 59000), "287082");
+  });
+});
+
+describe("roles, permissions and hidden numbers", () => {
+
+  test("phone numbers are masked", () => {
+    assert.equal(roles.maskPhone("+91 98123 45321"), "+91 98XXX XX321");
+    assert.equal(roles.maskPhone("9812345321"), "+91 98XXX XX321");
+    assert.equal(telephony.toE164("098123 45321"), "+919812345321");
+  });
+
+  test("an employee never receives a real number unless allowed, and every reveal is logged", async () => {
+    const me = await owner();
+    const employee = await person("employee");
+    const lead = { id: randomUUID(), name: "Masked Person", phone: "+91 9877766543", contact: "Phone", consent: true };
+    await store.newLead(lead);
+    const row = (await leads.listLeads(me, { q: "masked person" })).items[0];
+    assert.equal(row.phone, "+91 98XXX XX543");
+    await leads.updateLead(me, { id: row.id, assignedTo: employee.id, updatedAt: row.updatedAt });
+    const detail = await leads.leadDetail(employee, lead.id);
+    assert.equal(detail.phone, "+91 98XXX XX543");
+    assert.equal(JSON.stringify(detail).includes("9877766543"), false);
+    await assert.rejects(leads.revealPhone(employee, { id: lead.id }), store.ForbiddenError);
+    assert.equal((await leads.revealPhone(me, { id: lead.id })).phone, "+91 9877766543");
+    assert.ok((await audit.auditEntries({ action: "lead.reveal_phone" })).total >= 1);
+  });
+
+  test("the owner's switches and per-person overrides decide access", async () => {
+    const me = await owner();
+    const employee = await person("employee");
+    assert.equal(employee.permissions.includes("leads.seePhone"), false);
+    const { matrix } = await users.rolePermissions(me);
+    await users.saveRolePermissions(me, { matrix: { ...matrix, employee: [...matrix.employee, "leads.seePhone"] } });
+    const again = await person("employee");
+    assert.equal(again.permissions.includes("leads.seePhone"), true);
+    await users.saveUserOverrides(me, { id: again.id, overrides: { "leads.seePhone": "deny", "reports.view": "allow" } });
+    const listed = (await users.listUsers(me)).find(item => item.id === again.id);
+    assert.equal(listed.permissions.includes("leads.seePhone"), false);
+    assert.equal(listed.permissions.includes("reports.view"), true);
+    await assert.rejects(users.saveRolePermissions(again, { matrix }), store.ForbiddenError);
+    await assert.rejects(users.rolePermissions(await person("manager")), store.ForbiddenError);
+    await users.saveRolePermissions(me, { matrix });
+    assert.ok((await audit.auditEntries({ action: "permissions" })).total >= 2);
+  });
+
+  test("the owner types in virtual numbers; calling stays off until a provider is saved", async () => {
+    const me = await owner();
+    const employee = await person("employee", { workPhone: "+91 9000000001" });
+    const saved = await telephony.saveVirtualNumber(me, { number: "+91 80 4567 8900", label: "Main" });
+    assert.equal(saved.numbers.at(-1).number, "+918045678900");
+    await assert.rejects(telephony.saveVirtualNumber(me, { number: "08045678900" }), /already/);
+    await assert.rejects(telephony.saveVirtualNumber(employee, { number: "+91 80 1111 2222" }), store.ForbiddenError);
+    const lead = { id: randomUUID(), name: "Call Person", phone: "+91 9811122233", contact: "Phone", consent: true };
+    await store.newLead(lead);
+    const row = (await leads.listLeads(me, { q: "call person" })).items[0];
+    await leads.updateLead(me, { id: row.id, assignedTo: employee.id, updatedAt: row.updatedAt });
+    const options = await telephony.contactOptions(employee, lead.id);
+    assert.equal(options.call.allowed, true);
+    assert.equal(options.call.ready, false);
+    assert.equal(options.call.virtualNumber, "+918045678900");
+    await assert.rejects(telephony.startCall(employee, { leadId: lead.id }), /not set up/);
+    const settings = await telephony.telephonySettings(me);
+    assert.equal(JSON.stringify(settings).includes("apiToken\":\"secret"), false);
+    // A patient calling back is routed to the employee assigned to their enquiry.
+    const secret = new URL(settings.webhooks.incoming).searchParams.get("token");
+    assert.equal(await telephony.incomingCallRoute("wrong", { CallFrom: "09811122233" }), null);
+    assert.equal(await telephony.incomingCallRoute(secret, { CallFrom: "09811122233" }), "+919000000001");
   });
 });
 
