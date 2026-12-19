@@ -121,7 +121,7 @@ describe("enquiry form", () => {
   });
 
   test("silently drops spam-bot submissions (honeypot)", async () => {
-    const lead = { ...valid(), website: "spam.example" };
+    const lead = { ...valid(), hp_nickname: "spam.example" };
     await store.newLead(lead);
     assert.equal(await find(lead.id), undefined);
   });

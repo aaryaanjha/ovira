@@ -2637,3 +2637,142 @@ body.site-fonts {
 @media print {
   .cookie-banner { display: none; }
 }
+
+/* ---------- Lead capture: short form, local landing page, desktop WhatsApp ---------- */
+
+.form-more {
+  margin-top: 16px;
+  border-top: 1px solid var(--card-line, #e4e3d9);
+  padding-top: 12px;
+}
+
+.form-more summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--teal-dark, #2c3e42);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.form-more[open] summary {
+  margin-bottom: 12px;
+}
+
+.form-more summary:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.site-fonts .appointment-form .form-heading p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.local-hero {
+  padding-top: 40px;
+}
+
+.local-hero-copy h1,
+.local-hero-copy h2 {
+  margin: 6px 0 14px;
+}
+
+.local-lead {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #3f5154;
+}
+
+.local-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0 18px;
+}
+
+.local-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.local-areas li {
+  padding: 8px 14px;
+  border: 1px solid var(--card-line, #e4e3d9);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 15px;
+}
+
+.local-address {
+  font-style: normal;
+  color: #4b5b5e;
+}
+
+.local-reasons article .text-link {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.desktop-whatsapp {
+  position: fixed;
+  z-index: 40;
+  right: 22px;
+  bottom: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #1f7a4d;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 12px 28px -14px rgba(20, 40, 30, .7);
+}
+
+.desktop-whatsapp:hover {
+  background: #186540;
+}
+
+.desktop-whatsapp:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .desktop-whatsapp {
+    display: none;
+  }
+
+  .local-hero {
+    padding-top: 20px;
+  }
+}
+
+@media print {
+  .desktop-whatsapp {
+    display: none;
+  }
+}
+
+.home-callback {
+  scroll-margin-top: 90px;
+}
+
+.site-fonts .home-callback .local-hero-copy h2 {
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.1;
+}
+
+.local-points a {
+  color: var(--teal-dark, #2c3e42);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
