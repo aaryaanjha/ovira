@@ -52,6 +52,8 @@ export default function AppointmentForm({ title = "Request a call back", intro =
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || "We could not send your request. Please try again or call us directly.");
       setStatus("success");
+      // Counted by our own analytics as an enquiry (no form contents are included).
+      window.dispatchEvent(new CustomEvent("ovira:lead", { detail: { form: "appointment" } }));
       form.reset();
       setMethod("Phone");
     } catch (error) {

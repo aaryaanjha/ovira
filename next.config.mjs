@@ -43,26 +43,36 @@ export default {
   async headers() {
     // Everything the site loads is first-party except admin-uploaded images, which redirect to
     // Supabase Storage. Next.js still needs inline scripts and styles, so those stay allowed.
-    const contentSecurityPolicy = [
+    const policy = allowFrames => [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'" + (production ? "" : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       "connect-src 'self'",
-      "frame-src 'none'",
+      "frame-src " + (allowFrames ? "'self'" : "'none'"),
       "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",
       ...(production ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
+    const contentSecurityPolicy = policy(false);
     const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
     return [
       {
+        // The analytics pages show the site's own pages in a frame for the click heatmap, so they get
+        // their own policy below; everything else keeps frame-src 'none'.
+        source: "/((?!analytics$|admin$|admin/).*)",
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }],
+      },
+      {
+        source: "/(analytics|admin|admin/.*)",
+        headers: [{ key: "Content-Security-Policy", value: policy(true) }],
+      },
+      {
         source: "/(.*)",
         headers: [
-          { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -76,6 +86,7 @@ export default {
       },
       { source: "/admin/:path*", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/admin", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
+      { source: "/analytics", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/api/:path*", headers: [noindex] },
       // The admin app's service worker must be re-checked on every visit so fixes reach installed apps.
       { source: "/admin-sw.js", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },

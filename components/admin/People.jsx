@@ -175,6 +175,7 @@ export function Users({ me }) {
           {["manager", "employee", "data_entry", "partner"].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
         <p className="admin-hint wide"><strong>{roleLabels[role]} can use:</strong> {roleAccess[role]}</p>
         {role === "partner" && <label>Clinic or organisation<input name="organization" required maxLength={120} /></label>}
+        {role !== "partner" && <label className="admin-checkbox wide"><input type="checkbox" name="analyticsAccess" /> Can open website analytics (visitors, sources, clicks) at /analytics</label>}
         <label>Password<input name="password" type="text" required minLength={10} autoComplete="new-password" /><small>At least 10 characters with letters and numbers.</small></label>
       </div>
       <button className="admin-button primary" type="submit">Create account</button>
@@ -182,11 +183,11 @@ export function Users({ me }) {
     {error && <p className="admin-error" role="alert">{error}</p>}
     {notice && <p className="admin-notice" role="status">{notice}</p>}
     <Loading state={state} label="accounts">{users => <div className="admin-list">
-      {users.map(person => <details className="admin-record" key={person.id + person.active + person.role}>
+      {users.map(person => <details className="admin-record" key={person.id + person.active + person.role + person.analyticsAccess}>
         <summary>
           <span className="admin-record-name"><strong>{person.name || person.username}</strong><small>{person.username}{person.organization ? " · " + person.organization : ""}</small></span>
           <span className="admin-record-date">{person.lastLoginAt ? "Last sign-in " + dateTimeLabel(person.lastLoginAt) : "Never signed in"}</span>
-          <span className="admin-tag">{roleLabels[person.role]}</span>
+          <span className="admin-tag">{roleLabels[person.role]}{person.analyticsAccess ? " + analytics" : ""}</span>
           <span className="admin-tag" data-status={person.active ? "Active" : "Disabled"}>{person.active ? "Active" : "Disabled"}</span>
         </summary>
         <div className="admin-record-body">
@@ -208,6 +209,10 @@ export function Users({ me }) {
                 void call("PATCH", { id: person.id, active: !person.active }, person.active ? "Disabled and signed out everywhere." : "Enabled.")}>
                 {person.active ? "Disable and sign out" : "Enable"}</button>
               {person.totpEnabled && <button type="button" className="admin-button quiet" onClick={() => void call("PATCH", { id: person.id, resetTotp: true }, "Two-step login reset.")}>Reset two-step login</button>}
+              {person.role !== "partner" && <button type="button" className="admin-button quiet" aria-pressed={person.analyticsAccess}
+                onClick={() => void call("PATCH", { id: person.id, analyticsAccess: !person.analyticsAccess },
+                  person.analyticsAccess ? "Website analytics access removed." : "They can now open website analytics at /analytics with their own login.")}>
+                {person.analyticsAccess ? "Remove website analytics access" : "Give website analytics access"}</button>}
             </div>
             <form className="admin-note-form" onSubmit={event => {
               event.preventDefault();

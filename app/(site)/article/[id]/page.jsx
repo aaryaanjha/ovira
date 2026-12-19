@@ -6,6 +6,7 @@ import GuideArticle, { guideWords } from "../../../../components/GuideArticle";
 import { articleRedirect, publicArticles, publicContact } from "../../../../lib/store.mjs";
 import { articleSummary } from "../../../../lib/content.mjs";
 import { fullTitle, pageMetadata, shortDescription, siteUrl } from "../../../../lib/seo.mjs";
+import { tidyPath } from "../../../../lib/paths.mjs";
 
 const loadArticles = cache(publicArticles);
 
@@ -56,6 +57,10 @@ export default async function Article({ params }) {
     // An article whose address was changed in the admin panel keeps its old links working.
     const moved = await articleRedirect(id);
     if (moved) permanentRedirect("/article/" + encodeURIComponent(moved));
+    // "/article/IVF-Cost-In-India" or a link pasted with a full stop after it.
+    let tidy = id;
+    try { tidy = tidyPath(decodeURIComponent(id)); } catch { tidy = tidyPath(id); }
+    if (tidy !== id && articles.some(item => item.id === tidy || item.slug === tidy)) permanentRedirect("/article/" + encodeURIComponent(tidy));
     notFound();
   }
   const article = articles[index];

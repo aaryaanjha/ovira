@@ -2177,6 +2177,32 @@ body.site-fonts {
   border-radius: 10px;
 }
 
+/* iPhone Safari zooms into any form field whose text is under 16px, and the page stays zoomed after
+   sending. Phones get 16px fields. iOS also centres the text in date and time fields and lets
+   empty ones shrink, so keep them left-aligned and full height there. */
+@media (max-width: 760px) {
+  .site-fonts .field input,
+  .site-fonts .field textarea,
+  .site-fonts .field select,
+  .site-fonts .search-field input {
+    font-size: 16px;
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .site-fonts .field input[type="date"],
+  .site-fonts .field input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 46px;
+    text-align: left;
+  }
+
+  .site-fonts .field input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 .site-fonts .article-reading {
   border-radius: 18px 18px 0 0;
 }
@@ -2511,6 +2537,105 @@ body.site-fonts {
   .site-fonts .article-visual.has-featured-image > img {
     transition: none;
   }
+}
+
+/* ---------- Cookie choice banner and footer link (components/Tracker.jsx) ---------- */
+
+.footer-cookie-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #C7D0D2;
+  font: inherit;
+  cursor: pointer;
+}
+
+.footer-cookie-link:hover,
+.footer-cookie-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cookie-banner {
+  position: fixed;
+  z-index: 60;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  max-width: 560px;
+  padding: 16px 18px;
+  border: 1px solid rgba(44, 62, 66, .14);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 50px -20px rgba(44, 62, 66, .45);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cookie-banner p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.cookie-banner a {
+  color: var(--teal-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cookie-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cookie-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--teal-dark);
+  border-radius: 999px;
+  background: var(--teal-dark);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cookie-button.quiet {
+  background: #fff;
+  color: var(--teal-dark);
+}
+
+.cookie-button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  /* Sits above the mobile call / WhatsApp bar. */
+  .cookie-banner {
+    right: 10px;
+    left: 10px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    padding: 14px;
+    font-size: 13.5px;
+  }
+
+  .cookie-banner-actions {
+    flex: 1 1 100%;
+  }
+
+  .cookie-button {
+    flex: 1;
+  }
+}
+
+@media print {
+  .cookie-banner { display: none; }
 }
 
 /* ---------- Lead capture: short form, local landing page, desktop WhatsApp ---------- */

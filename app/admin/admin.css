@@ -860,6 +860,14 @@
   font: 500 14px var(--sans,Arial,sans-serif);
 }
 
+/* iPhone Safari zooms into fields under 16px; keep the enquiry filters at 16px on phones. */
+@media (max-width: 760px) {
+  .admin-filter select,
+  .admin-filter input {
+    font-size: 16px;
+  }
+}
+
 .admin-post-row {
   grid-template-columns: minmax(0,1fr) auto;
 }
