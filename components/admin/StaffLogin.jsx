@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function StaffLogin({ configured, problems = [] }) {
+export default function StaffLogin({ configured, problems = [], title = "Staff sign-in", hint = "" }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
@@ -30,7 +30,8 @@ export default function StaffLogin({ configured, problems = [] }) {
   return <main className="admin-login">
     <div className="admin-login-card">
       <a className="admin-brand" href="/"><img src="/assets/ovira-logo-192.webp" alt="" width="42" height="42" /> OVIRA</a>
-      <h1>Staff sign-in</h1>
+      <h1>{title}</h1>
+      {hint && <p className="admin-hint">{hint}</p>}
       {configured ? <form method="post" action="/api/admin/session" onSubmit={submit}>
         <label>Username<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={250} required /></label>

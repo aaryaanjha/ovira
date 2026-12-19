@@ -8,13 +8,14 @@ import Leads, { AddEnquiry } from "./Leads";
 import Posts from "./Posts";
 import { BannerManager, ContactEditor, MediaManager, MythManager, SocialManager, TestimonialManager } from "./Management";
 import Today from "./Today";
+import AnalyticsDashboard from "../analytics/AnalyticsDashboard";
 import InstallApp from "./InstallApp";
 import { CallingSettings, RolesPage } from "./Access";
 import { Account, AuditLog, Loading, Overview, PartnerPortal, Reports, Settings, Users, useResource } from "./People";
 
 // Menu entries and the permission each needs. The server enforces the same rules.
 const groups = [
-  { title: "Workspace", items: [["today", "Today", "", "☀"], ["analytics", "Dashboard", "dashboard.view", "⌂"], ["reports", "Reports", "reports.view", "▥"]] },
+  { title: "Workspace", items: [["today", "Today", "", "☀"], ["analytics", "Dashboard", "dashboard.view", "⌂"], ["reports", "Reports", "reports.view", "▥"], ["visitors", "Website analytics", "webanalytics.view", "◔"]] },
   { title: "Enquiries", items: [["leads", "Enquiries", "leads", "↗"], ["add", "Add enquiry", "addOnly", "+"], ["partner", "My referrals", "partner.portal", "↗"]] },
   { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
     ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
@@ -159,6 +160,7 @@ export default function Dashboard({ user }) {
         {tab === "today" && <Today user={user} onNavigate={open} onOpenLead={lead => { open("leads"); setFocus(lead); }} />}
         {tab === "analytics" && <OverviewPage onNavigate={open} />}
         {tab === "reports" && <Reports />}
+        {tab === "visitors" && <><p className="admin-hint">Also opens full-screen at <a href="/analytics">/analytics</a> with the same login.</p><AnalyticsDashboard /></>}
         {tab === "leads" && <Leads key={focus?.id || "all"} permissions={permissions} focus={focus} />}
         {tab === "add" && <AddEnquiry />}
         {tab === "partner" && <PartnerPortal />}

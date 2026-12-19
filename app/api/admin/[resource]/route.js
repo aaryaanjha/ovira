@@ -111,7 +111,7 @@ async function handle(request, context) {
     if (handler.download) {
       return new Response(result, { headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="ovira-leads-' + new Date().toISOString().slice(0, 10) + '.csv"',
+        "Content-Disposition": 'attachment; filename="' + (handler.filename ? handler.filename() : "ovira-leads-" + new Date().toISOString().slice(0, 10) + ".csv") + '"',
         "Cache-Control": "no-store",
       } });
     }

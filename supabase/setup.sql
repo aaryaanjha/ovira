@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS users (
     "passwordHash" TEXT NOT NULL DEFAULT '', "totpSecret" TEXT NOT NULL DEFAULT '', "totpEnabled" INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1, "mustChangePassword" INTEGER NOT NULL DEFAULT 0,
     organization TEXT NOT NULL DEFAULT '', "createdAt" TEXT NOT NULL, "updatedAt" TEXT NOT NULL,
-    "lastLoginAt" TEXT NOT NULL DEFAULT ''
+    "lastLoginAt" TEXT NOT NULL DEFAULT '', "analyticsAccess" INTEGER NOT NULL DEFAULT 0
   );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -120,6 +120,66 @@ CREATE TABLE IF NOT EXISTS whatsapp_messages (
     "waMessageId" TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '', at TEXT NOT NULL
   );
 
+CREATE TABLE IF NOT EXISTS web_visitors (
+    id TEXT PRIMARY KEY, "firstSeen" TEXT NOT NULL, "lastSeen" TEXT NOT NULL, sessions INTEGER NOT NULL DEFAULT 0,
+    pageviews INTEGER NOT NULL DEFAULT 0, device TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '', "ipMasked" TEXT NOT NULL DEFAULT '', "ipHash" TEXT NOT NULL DEFAULT '',
+    "firstSource" TEXT NOT NULL DEFAULT '', "firstChannel" TEXT NOT NULL DEFAULT '', "firstCampaign" TEXT NOT NULL DEFAULT '',
+    "firstLanding" TEXT NOT NULL DEFAULT '', leads INTEGER NOT NULL DEFAULT 0, contacts INTEGER NOT NULL DEFAULT 0
+  );
+
+CREATE TABLE IF NOT EXISTS web_sessions (
+    id TEXT PRIMARY KEY, "visitorId" TEXT NOT NULL DEFAULT '', consent INTEGER NOT NULL DEFAULT 0,
+    "startedAt" TEXT NOT NULL, "lastAt" TEXT NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL DEFAULT 0,
+    weekday INTEGER NOT NULL DEFAULT 0, landing TEXT NOT NULL DEFAULT '', "exitPage" TEXT NOT NULL DEFAULT '',
+    pageviews INTEGER NOT NULL DEFAULT 0, "engagedMs" INTEGER NOT NULL DEFAULT 0, "maxScroll" INTEGER NOT NULL DEFAULT 0,
+    channel TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', referrer TEXT NOT NULL DEFAULT '',
+    "referrerHost" TEXT NOT NULL DEFAULT '', "utmSource" TEXT NOT NULL DEFAULT '', "utmMedium" TEXT NOT NULL DEFAULT '',
+    "utmCampaign" TEXT NOT NULL DEFAULT '', "utmTerm" TEXT NOT NULL DEFAULT '', "utmContent" TEXT NOT NULL DEFAULT '',
+    "adClick" TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '', screen TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '',
+    timezone TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '', "ipMasked" TEXT NOT NULL DEFAULT '', "ipHash" TEXT NOT NULL DEFAULT '',
+    "isNew" INTEGER NOT NULL DEFAULT 0, leads INTEGER NOT NULL DEFAULT 0, contacts INTEGER NOT NULL DEFAULT 0,
+    "formStarts" INTEGER NOT NULL DEFAULT 0, clicks INTEGER NOT NULL DEFAULT 0
+  );
+
+CREATE TABLE IF NOT EXISTS web_pageviews (
+    id TEXT PRIMARY KEY, "sessionId" TEXT NOT NULL, "visitorId" TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, day TEXT NOT NULL,
+    path TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL DEFAULT '', "engagedMs" INTEGER NOT NULL DEFAULT 0,
+    scroll INTEGER NOT NULL DEFAULT 0, "isEntry" INTEGER NOT NULL DEFAULT 0, "isExit" INTEGER NOT NULL DEFAULT 0,
+    device TEXT NOT NULL DEFAULT ''
+  );
+
+CREATE TABLE IF NOT EXISTS web_events (
+    id TEXT PRIMARY KEY, "sessionId" TEXT NOT NULL, "visitorId" TEXT NOT NULL DEFAULT '', "pageviewId" TEXT NOT NULL DEFAULT '',
+    at TEXT NOT NULL, day TEXT NOT NULL, type TEXT NOT NULL, path TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '',
+    target TEXT NOT NULL DEFAULT '', x INTEGER NOT NULL DEFAULT 0, y INTEGER NOT NULL DEFAULT 0,
+    "pageHeight" INTEGER NOT NULL DEFAULT 0, viewport INTEGER NOT NULL DEFAULT 0, value INTEGER NOT NULL DEFAULT 0,
+    device TEXT NOT NULL DEFAULT ''
+  );
+
+CREATE INDEX IF NOT EXISTS web_sessions_day_idx ON web_sessions (day);
+
+CREATE INDEX IF NOT EXISTS web_sessions_visitor_idx ON web_sessions ("visitorId");
+
+CREATE INDEX IF NOT EXISTS web_sessions_last_idx ON web_sessions ("lastAt");
+
+CREATE INDEX IF NOT EXISTS web_pageviews_day_idx ON web_pageviews (day, path);
+
+CREATE INDEX IF NOT EXISTS web_pageviews_session_idx ON web_pageviews ("sessionId");
+
+CREATE INDEX IF NOT EXISTS web_pageviews_visitor_idx ON web_pageviews ("visitorId");
+
+CREATE INDEX IF NOT EXISTS web_events_day_idx ON web_events (day, type);
+
+CREATE INDEX IF NOT EXISTS web_events_session_idx ON web_events ("sessionId");
+
+CREATE INDEX IF NOT EXISTS web_events_visitor_idx ON web_events ("visitorId");
+
+CREATE INDEX IF NOT EXISTS web_visitors_last_idx ON web_visitors ("lastSeen");
+
 CREATE INDEX IF NOT EXISTS leads_created_idx ON leads ("createdAt");
 
 CREATE INDEX IF NOT EXISTS appointments_created_idx ON appointments ("createdAt");
@@ -151,6 +211,7 @@ ALTER TABLE public.testimonials ADD COLUMN IF NOT EXISTS "consentDate" TEXT NOT 
 ALTER TABLE public.contact ADD COLUMN IF NOT EXISTS "updatedAt" TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "workPhone" TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "permissionOverrides" TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "analyticsAccess" INTEGER NOT NULL DEFAULT 0;
 
 CREATE INDEX IF NOT EXISTS leads_assigned_idx ON leads ("assignedTo");
 CREATE INDEX IF NOT EXISTS leads_partner_idx ON leads ("partnerId");
@@ -181,6 +242,10 @@ alter table public.audit_log enable row level security;
 alter table public.lead_events enable row level security;
 alter table public.slug_redirects enable row level security;
 alter table public.settings enable row level security;
+alter table public.web_visitors enable row level security;
+alter table public.web_sessions enable row level security;
+alter table public.web_pageviews enable row level security;
+alter table public.web_events enable row level security;
 alter table public.virtual_numbers enable row level security;
 alter table public.calls enable row level security;
 alter table public.whatsapp_messages enable row level security;
@@ -227,37 +292,37 @@ INSERT INTO posts
       VALUES ('pcos-and-infertility', 'pcos-and-infertility', 'Published', 'PCOS and Infertility: Can You Get Pregnant with PCOS?', 'Fertility basics', 'Understand how PCOS can affect ovulation and what fertility options a clinician may discuss.', 'Polycystic Ovary Syndrome (PCOS) is a common hormonal condition during the reproductive years. A diagnosis can raise questions about fertility, but PCOS does not mean pregnancy is impossible. Many people with PCOS can achieve pregnancy with appropriate evaluation and care.', '[["What is PCOS?","PCOS is a hormonal and metabolic condition that can affect ovarian function, menstrual cycles, and ovulation. Symptoms may include irregular or missed periods, difficulty with ovulation, acne, excess facial or body hair, weight-related difficulties, and hormonal changes. Not everyone experiences the same symptoms."],["How can PCOS affect fertility?","PCOS can disrupt regular ovulation. Hormonal changes may affect egg development and release, which can make it harder to predict the fertile window and conceive. Other fertility factors may also contribute, so a complete assessment is important."],["Can people with PCOS get pregnant naturally?","Yes. Many people with PCOS conceive naturally. Irregular ovulation can make conception more challenging for some, and an early evaluation can help identify suitable next steps."],["Lifestyle management","Healthy eating, regular physical activity, and appropriate weight management can support metabolic health and may help restore regular ovulation for some people. Lifestyle support can be beneficial even when weight loss is not needed."],["Ovulation induction","A clinician may prescribe medication to stimulate ovulation. Letrozole is commonly recommended as a first-line option for ovulation induction in PCOS-related anovulatory infertility when there are no other infertility factors. Other medicines may be considered depending on individual circumstances."],["IUI and IVF","IUI may be considered in selected cases when ovulation has been achieved and other fertility factors make it appropriate. IVF may be recommended if other treatments have not worked or additional fertility factors are present. People with PCOS undergoing IVF may need careful monitoring because of an increased risk of ovarian hyperstimulation syndrome (OHSS)."],["Does PCOS mean you cannot become a parent?","No. PCOS can affect fertility, but it does not automatically mean infertility or prevent pregnancy. Many people with PCOS conceive with or without fertility treatment. Proper evaluation and individualised medical care can help guide decisions."],["Finding the right support","A PCOS diagnosis does not define your chances of becoming a parent. A qualified clinician can help you understand your health, fertility goals, and treatment options."]]', '/assets/ivf-consultation.webp', 'OVIRA', '2026-11-15T00:00:00.000Z', '2026-11-15T00:00:00.000Z', 'PCOS and Infertility: Can You Get Pregnant with PCOS?', 'Understand how PCOS can affect ovulation and what fertility options a clinician may discuss.') ON CONFLICT DO NOTHING;
 
 INSERT INTO myths
-      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-1', '“Babies born through IVF are unnatural.”', 'IVF is a medical way to help fertilisation happen outside the body. After embryo transfer, pregnancy develops through the same process of growth in the uterus.', 'IVF changes how an egg and sperm meet; it does not make a baby less natural or less special. Once an embryo implants and pregnancy develops, the baby grows in the uterus. Your clinician can explain any care or monitoring recommended for your pregnancy.', 'Published', 0, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-1', '“Babies born through IVF are unnatural.”', 'IVF is a medical way to help fertilisation happen outside the body. After embryo transfer, pregnancy develops through the same process of growth in the uterus.', 'IVF changes how an egg and sperm meet; it does not make a baby less natural or less special. Once an embryo implants and pregnancy develops, the baby grows in the uterus. Your clinician can explain any care or monitoring recommended for your pregnancy.', 'Published', 0, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO myths
-      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-2', '“Infertility is always a woman’s problem.”', 'Fertility challenges can involve male factors, female factors, both partners, or remain unexplained.', 'Infertility is not just a woman’s issue. Male factors contribute in many couples, and female, combined, or unexplained factors may also be involved. Evaluation of both partners, when applicable, can help identify possible causes and guide next steps.', 'Published', 1, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-2', '“Infertility is always a woman’s problem.”', 'Fertility challenges can involve male factors, female factors, both partners, or remain unexplained.', 'Infertility is not just a woman’s issue. Male factors contribute in many couples, and female, combined, or unexplained factors may also be involved. Evaluation of both partners, when applicable, can help identify possible causes and guide next steps.', 'Published', 1, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO myths
-      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-3', '“IVF is always successful.”', 'IVF can help many people, but it cannot guarantee pregnancy or childbirth.', 'Outcomes vary with factors such as age, egg and sperm quality, embryo development, and individual health conditions. A fertility specialist can discuss how your circumstances may affect the chances of success and what treatment plan may be appropriate.', 'Published', 2, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-3', '“IVF is always successful.”', 'IVF can help many people, but it cannot guarantee pregnancy or childbirth.', 'Outcomes vary with factors such as age, egg and sperm quality, embryo development, and individual health conditions. A fertility specialist can discuss how your circumstances may affect the chances of success and what treatment plan may be appropriate.', 'Published', 2, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO myths
-      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-4', '“IVF is a very painful procedure.”', 'Many people find IVF manageable, though experiences and discomfort vary from person to person.', 'Hormone injections can cause brief discomfort, bloating, or temporary side effects. Egg retrieval is usually done with sedation or anaesthesia. Your care team can explain what to expect, help manage discomfort, and advise you about symptoms during treatment.', 'Published', 3, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-4', '“IVF is a very painful procedure.”', 'Many people find IVF manageable, though experiences and discomfort vary from person to person.', 'Hormone injections can cause brief discomfort, bloating, or temporary side effects. Egg retrieval is usually done with sedation or anaesthesia. Your care team can explain what to expect, help manage discomfort, and advise you about symptoms during treatment.', 'Published', 3, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO myths
-      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-5', '“IVF is the last option for having a baby.”', 'IVF is one of several fertility treatments, and it is not necessarily the last step.', 'Depending on the cause and duration of infertility, age, and medical history, a clinician may recommend medication or other options, or suggest IVF earlier. A fertility assessment helps determine which approaches are suitable for your circumstances.', 'Published', 4, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-5', '“IVF is the last option for having a baby.”', 'IVF is one of several fertility treatments, and it is not necessarily the last step.', 'Depending on the cause and duration of infertility, age, and medical history, a clinician may recommend medication or other options, or suggest IVF earlier. A fertility assessment helps determine which approaches are suitable for your circumstances.', 'Published', 4, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO myths
-      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-6', '“IVF always results in twins or multiple pregnancies.”', 'IVF does not always result in twins; the number of embryos transferred is an important factor in multiple pregnancy.', 'Transferring one embryo can significantly reduce the chance of twins while still offering a chance of pregnancy, although identical twins can rarely occur. Your fertility specialist can recommend an embryo transfer approach based on your individual circumstances and discuss its benefits and risks.', 'Published', 5, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-6', '“IVF always results in twins or multiple pregnancies.”', 'IVF does not always result in twins; the number of embryos transferred is an important factor in multiple pregnancy.', 'Transferring one embryo can significantly reduce the chance of twins while still offering a chance of pregnancy, although identical twins can rarely occur. Your fertility specialist can recommend an embryo transfer approach based on your individual circumstances and discuss its benefits and risks.', 'Published', 5, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO slides (id, image, alt, caption, enabled, position, "createdAt", "updatedAt")
-      VALUES ('consultation', '/assets/ivf-consultation.webp', 'Fertility specialist listening to a couple during a consultation', 'Care that begins by listening', 1, 0, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      VALUES ('consultation', '/assets/ivf-consultation.webp', 'Fertility specialist listening to a couple during a consultation', 'Care that begins by listening', 1, 0, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO slides (id, image, alt, caption, enabled, position, "createdAt", "updatedAt")
-      VALUES ('laboratory', '/assets/ivf-lab.webp', 'Embryologist working carefully in a modern IVF laboratory', 'Science guided by care', 1, 1, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      VALUES ('laboratory', '/assets/ivf-lab.webp', 'Embryologist working carefully in a modern IVF laboratory', 'Science guided by care', 1, 1, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO slides (id, image, alt, caption, enabled, position, "createdAt", "updatedAt")
-      VALUES ('guidance', '/assets/ivf-guidance.webp', 'Fertility specialist reviewing personalized care options with a patient', 'Your journey, your next step', 1, 2, '2026-12-18T14:42:19.148Z', '2026-12-18T14:42:19.148Z') ON CONFLICT DO NOTHING;
+      VALUES ('guidance', '/assets/ivf-guidance.webp', 'Fertility specialist reviewing personalized care options with a patient', 'Your journey, your next step', 1, 2, '2026-12-19T10:16:19.764Z', '2026-12-19T10:16:19.764Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO contact (id, "companyName", address, phone, whatsapp, email, "mapsUrl")
     VALUES (1, 'Shree Shyam Srijan Services Private Limited', 'Plot No. 11, Office No. 319, Third Floor, Tower-3, Golden-i, Tech Zone-4, Greater Noida West, Gautam Buddha Nagar, Uttar Pradesh – 201318', '+91 97180 02755', '919718002755', 'info@ovirascience.com', '') ON CONFLICT DO NOTHING;
 
 -- 5. Leave the one-time data migration (copying appointment statuses onto enquiries) to the website:
--- it runs on the first start after deploy when the stored schema version is older than 3.
+-- it runs on the first start after deploy when the stored schema version is older than 4.
 
 -- 6. Public bucket for images uploaded from the admin panel (JPG, PNG, WebP up to 5 MB)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

@@ -1,5 +1,6 @@
 import { contactLinks } from "../lib/content.mjs";
 import Image from "next/image";
+import { CookieSettingsLink } from "./Tracker";
 
 export default function SiteFooter({ contact, socials = [] }) {
   const links = contactLinks(contact);
@@ -38,7 +39,7 @@ export default function SiteFooter({ contact, socials = [] }) {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} OVIRA. All rights reserved.</span>
-          <span className="footer-legal"><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a></span>
+          <span className="footer-legal"><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a><CookieSettingsLink /></span>
         </div>
       </div>
     </footer>
