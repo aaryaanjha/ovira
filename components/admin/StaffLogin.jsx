@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function StaffLogin({ configured, problems = [], title = "Staff and partner sign-in", hint = "" }) {
+export default function StaffLogin({ configured, problems = [], title = "Staff sign-in", hint = "" }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);

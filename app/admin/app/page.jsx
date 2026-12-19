@@ -20,7 +20,7 @@ export default function AdminApp() {
     <div className="admin-login-card admin-app-download">
       <img src="/admin-app/icon-192.png" alt="" width="72" height="72" />
       <h1>OVIRA Admin app</h1>
-      <p>For OVIRA staff and partner clinics. Sign in with the username and password the owner gave you.</p>
+      <p>For the OVIRA team. Sign in with the username and password the owner gave you.</p>
 
       <section>
         <h2>Android phone or tablet</h2>

@@ -6,13 +6,7 @@ import {
   manualSources,
 } from "../../lib/content.mjs";
 import { request } from "./request";
-
-const whatsappLink = (phone, name) => {
-  let digits = String(phone).replace(/\D/g, "");
-  if (digits.length === 10) digits = "91" + digits;
-  const text = "Hello " + String(name).split(/\s+/)[0] + ", this is the OVIRA care team replying to your enquiry. Is now a good time to talk?";
-  return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
-};
+import { ContactPanel } from "./Contact";
 
 const query = values => new URLSearchParams(Object.entries(values).filter(([, value]) => value !== "" && value !== undefined)).toString();
 
@@ -126,11 +120,11 @@ function LeadDetail({ id, permissions, options, onChanged }) {
   }
 
   return <div className="admin-record-body">
-    <div className="admin-contact-actions">
-      <a className="admin-button quiet" href={"tel:" + lead.phone.replace(/[^+\d]/g, "")}>Call {lead.phone}</a>
-      <a className="admin-button quiet" href={whatsappLink(lead.phone, lead.name)} target="_blank" rel="noreferrer">WhatsApp</a>
-      {lead.email && <a className="admin-button quiet" href={"mailto:" + lead.email}>Email</a>}
-    </div>
+    <ContactPanel leadId={lead.id} phone={lead.phone} canReveal={lead.canRevealPhone} onChanged={() => {
+      request("leads?id=" + encodeURIComponent(lead.id)).then(data => { setLead(data); setStatus(data.status); }).catch(() => {});
+      onChanged();
+    }} />
+    {lead.email && <div className="admin-contact-actions"><a className="admin-button quiet" href={"mailto:" + lead.email}>Email</a></div>}
     <dl className="lead-info">
       <div><dt>Reference</dt><dd>{lead.referralId}</dd></div>
       {lead.email && <div><dt>Email</dt><dd>{lead.email}</dd></div>}
@@ -140,7 +134,6 @@ function LeadDetail({ id, permissions, options, onChanged }) {
       <div><dt>Preferred date and time</dt><dd>{lead.preferredDate || "Not specified"}{lead.preferredTime ? " · " + lead.preferredTime : ""}</dd></div>
       <div><dt>Received</dt><dd>{dateTimeLabel(lead.createdAt)}</dd></div>
       {lead.duplicateOf && <div><dt>Same number as</dt><dd>{lead.duplicateOf}</dd></div>}
-      {lead.partnerId && <div><dt>Partner update</dt><dd>{lead.partnerStatus}</dd></div>}
       {lead.message && <div className="wide"><dt>Their message</dt><dd>{lead.message}</dd></div>}
     </dl>
     <form className="admin-lead-form" onSubmit={event => {
@@ -158,8 +151,6 @@ function LeadDetail({ id, permissions, options, onChanged }) {
         <label>Next follow-up (India time)<input name="followUpAt" type="datetime-local" defaultValue={isoToIstInput(lead.followUpAt)} /></label>
         {permissions.assign && options && <label>Assigned to<select name="assignedTo" defaultValue={lead.assignedTo}>
           <option value="">Nobody</option>{options.staff.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}</select></label>}
-        {permissions.assign && options && <label>Refer to partner<select name="partnerId" defaultValue={lead.partnerId}>
-          <option value="">No partner</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.label}</option>)}</select></label>}
       </div>
       <button className="admin-button primary" type="submit" disabled={saving}>Save changes</button>
     </form>
@@ -230,8 +221,6 @@ export default function Leads({ permissions, focus }) {
       {permissions.viewAll && <label className="admin-filter">Assigned<select value={filters.assigned} onChange={event => set("assigned", event.target.value)}>
         <option value="">Anyone</option><option value="me">Me</option><option value="none">Nobody</option>
         {options?.staff.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}</select></label>}
-      {permissions.viewAll && options?.partners.length > 0 && <label className="admin-filter">Partner<select value={filters.partner} onChange={event => set("partner", event.target.value)}>
-        <option value="">Any</option>{options.partners.map(partner => <option key={partner.id} value={partner.id}>{partner.label}</option>)}</select></label>}
       <label className="admin-filter">Sort<select value={filters.sort} onChange={event => set("sort", event.target.value)}>
         <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="followup">Next follow-up</option></select></label>
       <label className="admin-checkbox"><input type="checkbox" checked={filters.followUp === "due"} onChange={event => set("followUp", event.target.checked ? "due" : "")} /> Follow-ups due</label>
