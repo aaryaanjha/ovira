@@ -2,6 +2,7 @@ import SiteHeader from "../../components/SiteHeader";
 import SiteFooter from "../../components/SiteFooter";
 import JsonLd from "../../components/JsonLd";
 import MobileContactBar from "../../components/MobileContactBar";
+import Tracker from "../../components/Tracker";
 import { publicContact, publicSocials } from "../../lib/store.mjs";
 import { postalAddress, siteUrl } from "../../lib/seo.mjs";
 
@@ -52,5 +53,5 @@ export default async function SiteLayout({ children }) {
   };
   // The leaf column is decoration for the side space on wide screens (see "Page width and side
   // leaves" in handcrafted.css). It is hidden from assistive tech and never takes clicks.
-  return <><SiteHeader /><JsonLd data={schema} /><div className="leaf-stage">{children}<div className="side-leaves" aria-hidden="true" /></div><SiteFooter contact={contact} socials={socials} /><MobileContactBar contact={contact} /></>;
+  return <><SiteHeader /><JsonLd data={schema} /><div className="leaf-stage">{children}<div className="side-leaves" aria-hidden="true" /></div><SiteFooter contact={contact} socials={socials} /><MobileContactBar contact={contact} /><Tracker /></>;
 }
