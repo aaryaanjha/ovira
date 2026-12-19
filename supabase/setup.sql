@@ -131,6 +131,7 @@ ALTER TABLE public.leads ADD COLUMN IF NOT EXISTS anonymized INTEGER NOT NULL DE
 ALTER TABLE public.testimonials ADD COLUMN IF NOT EXISTS "consentBy" TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.testimonials ADD COLUMN IF NOT EXISTS "consentDate" TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.contact ADD COLUMN IF NOT EXISTS "updatedAt" TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS "analyticsAccess" INTEGER NOT NULL DEFAULT 0;
 
 CREATE INDEX IF NOT EXISTS leads_assigned_idx ON leads ("assignedTo");
 CREATE INDEX IF NOT EXISTS leads_partner_idx ON leads ("partnerId");
@@ -138,6 +139,54 @@ CREATE INDEX IF NOT EXISTS leads_phone_idx ON leads ("phoneKey");
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions ("userId");
 CREATE INDEX IF NOT EXISTS audit_at_idx ON audit_log (at);
 CREATE INDEX IF NOT EXISTS lead_events_lead_idx ON lead_events ("leadId", at);
+
+-- First-party website analytics (lib/analytics.mjs). Only readable through the admin login.
+CREATE TABLE IF NOT EXISTS web_visitors (
+    id TEXT PRIMARY KEY, "firstSeen" TEXT NOT NULL, "lastSeen" TEXT NOT NULL, sessions INTEGER NOT NULL DEFAULT 0,
+    pageviews INTEGER NOT NULL DEFAULT 0, device TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '', "ipMasked" TEXT NOT NULL DEFAULT '', "ipHash" TEXT NOT NULL DEFAULT '',
+    "firstSource" TEXT NOT NULL DEFAULT '', "firstChannel" TEXT NOT NULL DEFAULT '', "firstCampaign" TEXT NOT NULL DEFAULT '',
+    "firstLanding" TEXT NOT NULL DEFAULT '', leads INTEGER NOT NULL DEFAULT 0, contacts INTEGER NOT NULL DEFAULT 0
+  );
+CREATE TABLE IF NOT EXISTS web_sessions (
+    id TEXT PRIMARY KEY, "visitorId" TEXT NOT NULL DEFAULT '', consent INTEGER NOT NULL DEFAULT 0,
+    "startedAt" TEXT NOT NULL, "lastAt" TEXT NOT NULL, day TEXT NOT NULL, hour INTEGER NOT NULL DEFAULT 0,
+    weekday INTEGER NOT NULL DEFAULT 0, landing TEXT NOT NULL DEFAULT '', "exitPage" TEXT NOT NULL DEFAULT '',
+    pageviews INTEGER NOT NULL DEFAULT 0, "engagedMs" INTEGER NOT NULL DEFAULT 0, "maxScroll" INTEGER NOT NULL DEFAULT 0,
+    channel TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', referrer TEXT NOT NULL DEFAULT '',
+    "referrerHost" TEXT NOT NULL DEFAULT '', "utmSource" TEXT NOT NULL DEFAULT '', "utmMedium" TEXT NOT NULL DEFAULT '',
+    "utmCampaign" TEXT NOT NULL DEFAULT '', "utmTerm" TEXT NOT NULL DEFAULT '', "utmContent" TEXT NOT NULL DEFAULT '',
+    "adClick" TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '', screen TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '',
+    timezone TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '', "ipMasked" TEXT NOT NULL DEFAULT '', "ipHash" TEXT NOT NULL DEFAULT '',
+    "isNew" INTEGER NOT NULL DEFAULT 0, leads INTEGER NOT NULL DEFAULT 0, contacts INTEGER NOT NULL DEFAULT 0,
+    "formStarts" INTEGER NOT NULL DEFAULT 0, clicks INTEGER NOT NULL DEFAULT 0
+  );
+CREATE TABLE IF NOT EXISTS web_pageviews (
+    id TEXT PRIMARY KEY, "sessionId" TEXT NOT NULL, "visitorId" TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, day TEXT NOT NULL,
+    path TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL DEFAULT '', "engagedMs" INTEGER NOT NULL DEFAULT 0,
+    scroll INTEGER NOT NULL DEFAULT 0, "isEntry" INTEGER NOT NULL DEFAULT 0, "isExit" INTEGER NOT NULL DEFAULT 0,
+    device TEXT NOT NULL DEFAULT ''
+  );
+CREATE TABLE IF NOT EXISTS web_events (
+    id TEXT PRIMARY KEY, "sessionId" TEXT NOT NULL, "visitorId" TEXT NOT NULL DEFAULT '', "pageviewId" TEXT NOT NULL DEFAULT '',
+    at TEXT NOT NULL, day TEXT NOT NULL, type TEXT NOT NULL, path TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '',
+    target TEXT NOT NULL DEFAULT '', x INTEGER NOT NULL DEFAULT 0, y INTEGER NOT NULL DEFAULT 0,
+    "pageHeight" INTEGER NOT NULL DEFAULT 0, viewport INTEGER NOT NULL DEFAULT 0, value INTEGER NOT NULL DEFAULT 0,
+    device TEXT NOT NULL DEFAULT ''
+  );
+CREATE INDEX IF NOT EXISTS web_sessions_day_idx ON web_sessions (day);
+CREATE INDEX IF NOT EXISTS web_sessions_visitor_idx ON web_sessions ("visitorId");
+CREATE INDEX IF NOT EXISTS web_sessions_last_idx ON web_sessions ("lastAt");
+CREATE INDEX IF NOT EXISTS web_pageviews_day_idx ON web_pageviews (day, path);
+CREATE INDEX IF NOT EXISTS web_pageviews_session_idx ON web_pageviews ("sessionId");
+CREATE INDEX IF NOT EXISTS web_pageviews_visitor_idx ON web_pageviews ("visitorId");
+CREATE INDEX IF NOT EXISTS web_events_day_idx ON web_events (day, type);
+CREATE INDEX IF NOT EXISTS web_events_session_idx ON web_events ("sessionId");
+CREATE INDEX IF NOT EXISTS web_events_visitor_idx ON web_events ("visitorId");
+CREATE INDEX IF NOT EXISTS web_visitors_last_idx ON web_visitors ("lastSeen");
 
 -- 3. Lock tables away from the public Supabase API.
 -- The website connects with DATABASE_URL (the postgres role), which is not affected by RLS.
@@ -157,6 +206,10 @@ alter table public.audit_log enable row level security;
 alter table public.lead_events enable row level security;
 alter table public.slug_redirects enable row level security;
 alter table public.settings enable row level security;
+alter table public.web_visitors enable row level security;
+alter table public.web_sessions enable row level security;
+alter table public.web_pageviews enable row level security;
+alter table public.web_events enable row level security;
 
 -- 4. Starter content (blog articles, myths, homepage slides, contact details)
 INSERT INTO posts

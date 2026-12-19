@@ -50,6 +50,7 @@ export default function MythQuestionForm() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) throw new Error(result.error || "We could not send your question. Please try again or call us directly.");
       setStatus("success");
+      window.dispatchEvent(new CustomEvent("ovira:lead", { detail: { form: "myth question" } }));
       form.reset();
     } catch (submitError) {
       setStatus("");
