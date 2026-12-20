@@ -47,7 +47,7 @@ export default function AreaFinder({ data }) {
 
   const yes = place => <div className="finder-yes">
     <p>{place}</p>
-    <button type="button" className="button button-primary" onClick={() => fillForm(result.place || "")}>Request a call back</button>
+    <button type="button" className="button button-primary" onClick={() => fillForm(result.place || "")}>Request a home visit</button>
   </div>;
 
   return <div className="area-finder">
@@ -60,13 +60,13 @@ export default function AreaFinder({ data }) {
       </div>
     </form>
     <div className="finder-result" aria-live="polite">
-      {result?.kind === "town" && yes(`Yes. ${result.place} is in ${result.districtName}, ${result.state}, and our care team helps couples there. Most support starts by phone or WhatsApp.`)}
-      {result?.kind === "chosen" && yes(`Yes. Our care team helps couples across ${result.districtName}, ${result.state}, including ${result.place}. Most support starts by phone or WhatsApp.`)}
-      {result?.kind === "pin" && yes(`Yes. PIN code ${result.place} is in the region our care team covers. Most support starts by phone or WhatsApp.`)}
-      {result?.kind === "far" && <p>PIN code {result.place} looks outside Delhi NCR and nearby Haryana and western UP. You are still welcome to call or WhatsApp us, and we will tell you honestly whether we can help.</p>}
+      {result?.kind === "town" && yes(`Yes. ${result.place} is in ${result.districtName}, ${result.state}, and our care team visits couples at home there.`)}
+      {result?.kind === "chosen" && yes(`Yes. Our care team visits couples at home across ${result.districtName}, ${result.state}, including ${result.place}.`)}
+      {result?.kind === "pin" && yes(`Yes. PIN code ${result.place} is in the region where our care team visits couples at home.`)}
+      {result?.kind === "far" && <p>PIN code {result.place} looks outside Delhi NCR and nearby Haryana and western UP. You are still welcome to contact us, and we will tell you honestly whether we can visit.</p>}
       {result?.kind === "badpin" && <p>Please enter a 6-digit PIN code, or the name of your town or village.</p>}
       {result?.kind === "unknown" && <div className="finder-unknown">
-        <p>We do not have “{result.place}” on our short list, but we take enquiries from every town and village in these districts. Which district is it in?</p>
+        <p>We do not have “{result.place}” on our short list, but our care team visits every town and village in these districts. Which district is it in?</p>
         <div className="finder-districts">{data.districts.map(district =>
           <button type="button" key={district[0]} onClick={() => chooseDistrict(district)}>{district[0]}</button>)}</div>
         <p className="finder-hint">Not sure? Try your PIN code, or just call us.</p>
