@@ -9,7 +9,7 @@ import { pageMetadata } from "../../lib/seo.mjs";
 import HeroBackdrop from "../../components/HeroBackdrop";
 import { Scribble, Sprig, Wave } from "../../components/Doodles";
 import JsonLd from "../../components/JsonLd";
-import { contactFaq, homeFaqs } from "../../lib/faq.mjs";
+import { contactFaq, faqSchema, homeFaqs } from "../../lib/faq.mjs";
 
 export const metadata = pageMetadata({
   title: "OVIRA Science | IVF & Fertility Care in Greater Noida West",
@@ -58,18 +58,9 @@ export default async function Home() {
     ...homeFaqs.map(item => ({ ...item, href: bySlug.has(item.guide) ? "/article/" + encodeURIComponent(item.guide) : null })),
     contactFaq(contact),
   ];
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map(item => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
-    })),
-  };
   return (
     <main>
-      <JsonLd data={faqSchema} />
+      <JsonLd data={faqSchema(faqs)} />
       <section className="hx" id="home">
         <HeroBackdrop slides={heroSlides} />
         <div className="wrap hx-inner">

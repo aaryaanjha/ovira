@@ -29,7 +29,9 @@ describe("analytics helpers", () => {
     assert.equal(analytics.maskIp("2401:4900:1c3a:abcd::1"), "2401:4900:1c3a::");
     assert.equal(analytics.hashIp("49.36.120.17"), analytics.hashIp("49.36.120.17"));
     assert.notEqual(analytics.hashIp("49.36.120.17"), analytics.hashIp("49.36.120.18"));
-    assert.ok(!analytics.hashIp("49.36.120.17").includes("49"));
+    // The hash is random-looking hex, so it may contain "49" by chance: check it is not the address itself.
+    assert.match(analytics.hashIp("49.36.120.17"), /^[0-9a-f]{16}$/);
+    assert.ok(!analytics.hashIp("49.36.120.17").includes("49.36"));
   });
 
   test("classifies channels and devices", () => {

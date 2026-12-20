@@ -73,7 +73,7 @@ export default function AppointmentForm({ title = "Request a call back", intro =
 
   return <form id="appointment-form" className="appointment-form" method="post" action="/api/appointments" noValidate onSubmit={submit}
     onChange={event => { const name = event.target.name; if (errors[name]) setErrors(current => ({ ...current, [name]: undefined })); }}>
-    <div className="form-heading"><span className="eyebrow">Contact us</span><h2>{title}</h2>
+    <div className="form-heading"><span className="eyebrow">Talk to our care team</span><h2>{title}</h2>
       <p>{intro}</p></div>
     <fieldset className="appointment-fields" disabled={status === "pending" || status === "success"}>
       <div className="form-grid">
