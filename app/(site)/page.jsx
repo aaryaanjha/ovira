@@ -8,13 +8,13 @@ import { pageMetadata } from "../../lib/seo.mjs";
 import HeroBackdrop from "../../components/HeroBackdrop";
 import { Scribble, Sprig, Wave } from "../../components/Doodles";
 import JsonLd from "../../components/JsonLd";
-import { contactFaq, faqSchema, homeFaqs } from "../../lib/faq.mjs";
+import { areaFaq, contactFaq, faqSchema, homeFaqs } from "../../lib/faq.mjs";
 
 export const metadata = pageMetadata({
-  title: "OVIRA Science | IVF & Fertility Care in Greater Noida West",
-  description: "Plain-language IVF and fertility guidance from OVIRA: IVF vs IUI, PCOS, ovulation and myths. Talk to our care team in Greater Noida West, Delhi NCR.",
+  title: "OVIRA Science | IVF & Fertility Care in Noida, Delhi NCR",
+  description: "IVF and fertility guidance from OVIRA in Greater Noida West. Helping couples in Noida, Ghaziabad, Delhi, Gurugram and Faridabad understand options and book a specialist.",
   path: "/",
-  keywords: ["fertility care India", "IVF guidance", "fertility consultation Greater Noida West", "IVF Delhi NCR", "IVF treatment", "fertility treatment", "IVF vs IUI", "PCOS and fertility", "IVF myths and facts", "fertility specialist"],
+  keywords: ["fertility care India", "IVF guidance", "fertility consultation Greater Noida West", "IVF Delhi NCR", "IVF Noida", "IVF Ghaziabad", "IVF treatment", "fertility treatment", "IVF vs IUI", "PCOS and fertility", "IVF myths and facts", "fertility specialist"],
 });
 
 export default async function Home() {
@@ -56,6 +56,7 @@ export default async function Home() {
   const faqs = [
     ...homeFaqs.map(item => ({ ...item, href: bySlug.has(item.guide) ? "/article/" + encodeURIComponent(item.guide) : null })),
     contactFaq(contact),
+    areaFaq,
   ];
   return (
     <main>
@@ -180,7 +181,7 @@ export default async function Home() {
                 <summary><span>{item.question}</span><span className="faq-sign" aria-hidden="true" /></summary>
                 <div className="faq-answer">
                   <p>{item.answer}</p>
-                  {item.href && <a className="text-link" href={item.href}>{item.href === "/contact" ? "Go to the contact page" : "Read the full guide"} <span aria-hidden="true">→</span></a>}
+                  {item.href && <a className="text-link" href={item.href}>{item.href === "/contact" ? "Go to the contact page" : item.href.startsWith("/contact#") ? "See the areas we serve" : "Read the full guide"} <span aria-hidden="true">→</span></a>}
                 </div>
               </details>
             ))}

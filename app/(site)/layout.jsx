@@ -5,6 +5,7 @@ import MobileContactBar from "../../components/MobileContactBar";
 import Tracker from "../../components/Tracker";
 import { publicContact, publicSocials } from "../../lib/store.mjs";
 import { postalAddress, siteUrl } from "../../lib/seo.mjs";
+import { areaSentence, areaServedSchema } from "../../lib/locations.mjs";
 
 // Public pages are served from cache and rebuilt in the background at most once a minute, so
 // visitors never wait on the database. Admin changes refresh the cache straight away.
@@ -27,8 +28,9 @@ export default async function SiteLayout({ children }) {
         email: contact.email || undefined,
         telephone: contact.phone || undefined,
         address: postalAddress(contact.address),
-        description: "OVIRA, based in Greater Noida West (Delhi NCR), shares plain-language fertility and IVF information and takes fertility and IVF consultation enquiries by phone, WhatsApp, email or a call-back request form.",
-        areaServed: { "@type": "Country", name: "India" },
+        description: "OVIRA, based in Greater Noida West (Delhi NCR), shares plain-language fertility and IVF information and takes fertility and IVF consultation enquiries by phone, WhatsApp, email or a call-back request form from couples in " + areaSentence + " districts.",
+        // The towns and cities the care team takes enquiries from (lib/locations.mjs), within India.
+        areaServed: [...areaServedSchema, { "@type": "Country", name: "India" }],
         knowsAbout: ["Fertility", "Infertility", "In vitro fertilisation (IVF)", "Intrauterine insemination (IUI)", "Polycystic ovary syndrome (PCOS)", "Ovulation", "Emotional wellbeing while trying to conceive"],
         // Two contact points: general enquiries, and booking a call-back consultation through the
         // contact page (the questions people ask AI assistants before getting in touch).

@@ -1,6 +1,7 @@
 import { contactLinks } from "../lib/content.mjs";
 import Image from "next/image";
 import { CookieSettingsLink } from "./Tracker";
+import { footerPlaces } from "../lib/locations.mjs";
 
 export default function SiteFooter({ contact, socials = [] }) {
   const links = contactLinks(contact);
@@ -37,6 +38,11 @@ export default function SiteFooter({ contact, socials = [] }) {
             <a href="/contact">Contact us ↗</a>
           </div>
         </div>
+        <nav className="footer-areas" aria-label="Areas we serve">
+          <span>Helping couples in</span>
+          {footerPlaces.map(([place, district]) => <a key={place} href={"/contact#area-" + district}>{place}</a>)}
+          <a href="/contact#areas-we-serve">All areas</a>
+        </nav>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} OVIRA. All rights reserved.</span>
           <span className="footer-legal"><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a><CookieSettingsLink /></span>
