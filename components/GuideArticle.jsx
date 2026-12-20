@@ -29,6 +29,22 @@ function Paragraph({ text, state, className }) {
   return <p className={className}><Linked text={text} state={state} /></p>;
 }
 
+// A data table after a section (success rates by age, cost checklists). Competitors rank for these
+// searches with tables, and search engines can lift a well-labelled table into results.
+function GuideTable({ table }) {
+  return <figure className="gd-table">
+    <div className="gd-table-scroll" role="region" aria-label={table.caption} tabIndex={0}>
+      <table>
+        <caption>{table.caption}</caption>
+        <thead><tr>{table.head.map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+        <tbody>{table.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => j === 0
+          ? <th key={j} scope="row">{cell}</th> : <td key={j}>{cell}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+    {table.note && <figcaption>{table.note}</figcaption>}
+  </figure>;
+}
+
 const paragraphs = text => String(text || "").split(/\n{2,}|\n/).map(part => part.trim()).filter(Boolean);
 
 function MidCta({ article, contact }) {
@@ -82,6 +98,7 @@ export default function GuideArticle({ article, related, guides, published, cont
       {article.sections.map(([heading, body], i) => <section key={heading + i}>
         <h2 id={headingId(heading)}>{heading}</h2>
         {paragraphs(body).map((text, j) => <Paragraph key={j} text={text} state={state} className="article-paragraph" />)}
+        {(article.tables || []).filter(table => table.section === i).map(table => <GuideTable key={table.caption} table={table} />)}
         {i === midpoint && <MidCta article={article} contact={contact} />}
       </section>)}
 

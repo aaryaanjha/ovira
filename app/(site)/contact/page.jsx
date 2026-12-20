@@ -4,12 +4,14 @@ import { ContactLines } from "../../../components/PublicContent";
 import { publicContact } from "../../../lib/store.mjs";
 import { breadcrumbSchema, pageMetadata, siteUrl } from "../../../lib/seo.mjs";
 import { contactPageFaqs, faqSchema } from "../../../lib/faq.mjs";
+import AreaFinder from "../../../components/AreaFinder";
+import { districts, finderData, states } from "../../../lib/locations.mjs";
 
 export const metadata = pageMetadata({
   title: "Book a Fertility Consultation Call Back | OVIRA",
-  description: "Book a call-back fertility or IVF consultation with OVIRA in Greater Noida West, Delhi NCR. Call, WhatsApp, email or send the short enquiry form.",
+  description: "Book a call-back fertility or IVF consultation with OVIRA. Based in Greater Noida West, helping couples in Noida, Ghaziabad, Delhi, Gurugram, Faridabad and Meerut.",
   path: "/contact",
-  keywords: ["contact OVIRA", "book fertility consultation", "fertility consultation call back", "fertility consultation Greater Noida West", "IVF enquiry Noida Extension", "fertility enquiry Delhi NCR", "fertility enquiry", "IVF enquiry", "fertility appointment", "IVF questions"],
+  keywords: ["contact OVIRA", "book fertility consultation", "fertility consultation call back", "fertility consultation Greater Noida West", "IVF enquiry Noida Extension", "IVF Noida", "IVF Ghaziabad", "IVF Delhi", "IVF Gurugram", "IVF Faridabad", "fertility enquiry Delhi NCR"],
 });
 
 export default async function Page() {
@@ -56,6 +58,22 @@ export default async function Page() {
         </div>
         <p className="appointment-expectations-note">Please do not include medical records or sensitive health information in an initial enquiry.</p>
       </section>
+      <section className="wrap areas-served" id="areas-we-serve" aria-labelledby="areas-title">
+        <p className="eyebrow">Where we help</p>
+        <h2 id="areas-title">Areas we serve across Delhi NCR, Haryana and UP</h2>
+        <p className="areas-served-intro">OVIRA’s care team is based in Greater Noida West and takes fertility and IVF enquiries from couples in every town and village of the districts below. Most support starts by phone or WhatsApp, so you can begin without travelling. Travel times to our office are approximate and depend on traffic.</p>
+        <AreaFinder data={finderData} />
+        {states.map(state => <div key={state} className="areas-state">
+          <h3 className="areas-state-title">{state}</h3>
+          <div className="areas-served-grid">
+            {districts.filter(district => district.state === state).map(district => <article key={district.slug} id={"area-" + district.slug}>
+              <h4>{district.state === "Delhi" ? "IVF and fertility help in Delhi" : "IVF and fertility help in " + district.name + " district"}</h4>
+              <p className="areas-served-places"><span>Including:</span> {district.towns.join(", ")}, and nearby villages</p>
+              <p>{district.note}</p>
+            </article>)}
+          </div>
+        </div>)}
+      </section>
       <section className="section faq-home" aria-labelledby="contact-faq-title">
         <div className="wrap faq-grid">
           <div className="faq-intro">
@@ -69,7 +87,7 @@ export default async function Page() {
                 <summary><span>{item.question}</span><span className="faq-sign" aria-hidden="true" /></summary>
                 <div className="faq-answer">
                   <p>{item.answer}</p>
-                  {item.href && item.href !== "/contact" && <a className="text-link" href={item.href}>Read the full guide <span aria-hidden="true">→</span></a>}
+                  {item.href && !item.href.startsWith("/contact") && <a className="text-link" href={item.href}>Read the full guide <span aria-hidden="true">→</span></a>}
                 </div>
               </details>
             ))}
