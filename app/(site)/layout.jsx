@@ -27,16 +27,29 @@ export default async function SiteLayout({ children }) {
         email: contact.email || undefined,
         telephone: contact.phone || undefined,
         address: postalAddress(contact.address),
-        description: "OVIRA shares plain-language fertility and IVF information and connects people with its care team by phone, WhatsApp, email or enquiry form.",
+        description: "OVIRA, based in Greater Noida West (Delhi NCR), shares plain-language fertility and IVF information and takes fertility and IVF consultation enquiries by phone, WhatsApp, email or a call-back request form.",
         areaServed: { "@type": "Country", name: "India" },
         knowsAbout: ["Fertility", "Infertility", "In vitro fertilisation (IVF)", "Intrauterine insemination (IUI)", "Polycystic ovary syndrome (PCOS)", "Ovulation", "Emotional wellbeing while trying to conceive"],
-        contactPoint: {
-          "@type": "ContactPoint",
-          contactType: "customer support",
-          areaServed: "IN",
-          telephone: contact.phone || undefined,
-          email: contact.email || undefined,
-        },
+        // Two contact points: general enquiries, and booking a call-back consultation through the
+        // contact page (the questions people ask AI assistants before getting in touch).
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            areaServed: "IN",
+            telephone: contact.phone || undefined,
+            email: contact.email || undefined,
+          },
+          {
+            "@type": "ContactPoint",
+            contactType: "appointment booking",
+            name: "Fertility and IVF consultation call-back requests",
+            areaServed: "IN",
+            telephone: contact.phone || undefined,
+            email: contact.email || undefined,
+            url: siteUrl("/contact"),
+          },
+        ],
         // An empty sameAs list is reported as an invalid value, so leave it out until links exist.
         ...(socials.length ? { sameAs: socials.map(social => social.url) } : {}),
       },

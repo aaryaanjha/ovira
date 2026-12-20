@@ -1,6 +1,6 @@
 # OVIRA
 
-> OVIRA publishes general fertility and IVF information and provides ways to contact the team. Website content is educational and is not a substitute for individual medical advice.
+> OVIRA, based in Greater Noida West (Delhi NCR, India), publishes general fertility and IVF information and takes fertility and IVF consultation enquiries, including call-back requests. Website content is educational and is not a substitute for individual medical advice.
 
 ## Main pages
 
@@ -8,7 +8,7 @@
 - [About OVIRA](https://www.ovirascience.com/about): Website purpose, what it does and does not offer, and published company details.
 - [Fertility and IVF articles](https://www.ovirascience.com/ivf-blog): Searchable educational articles.
 - [IVF myths and facts](https://www.ovirascience.com/myths): Answers to common IVF and fertility questions.
-- [Contact and appointment enquiries](https://www.ovirascience.com/contact): Contact details and enquiry options.
+- [Book a call-back consultation](https://www.ovirascience.com/contact): Request a fertility or IVF consultation call back, plus phone, WhatsApp and email details.
 - [Privacy policy](https://www.ovirascience.com/privacy): How enquiry details are handled.
 - [Terms and conditions](https://www.ovirascience.com/terms): Website terms and medical information disclaimer.
 
@@ -18,7 +18,7 @@
 - [Does IVF always mean twins?](https://www.ovirascience.com/article/ivf-and-twins): Embryo transfer choices and multiple pregnancy.
 - [Male and female infertility](https://www.ovirascience.com/article/fertility-and-partners): Why fertility evaluation often includes both partners.
 - [Understanding ovulation](https://www.ovirascience.com/article/understanding-ovulation): The menstrual cycle, signs of ovulation and timing.
-- [First fertility consultation](https://www.ovirascience.com/article/fertility-first-steps): What a first visit may include and how to prepare.
+- [How to prepare for your first fertility consultation](https://www.ovirascience.com/article/fertility-first-steps): Who should attend, what to bring, health details to note, questions to ask and what the specialist may do.
 - [Emotional wellbeing while trying to conceive](https://www.ovirascience.com/article/supporting-wellbeing): Caring for yourself and finding support.
 
 ## Fertility tests
@@ -98,8 +98,16 @@
 
 - [Fertility Counselling: Emotional Support During Testing and IVF](https://www.ovirascience.com/article/fertility-counselling-emotional-support-ivf): Explore how fertility counselling can support people through infertility testing, IVF decisions, treatment stress, loss and donor-conception questions.
 
+## Booking and enquiries
+
+- How to book a call-back consultation with OVIRA: send the short enquiry form at https://www.ovirascience.com/contact with your name and phone number and choose a phone call; OVIRA's care team calls back to confirm availability and timing. You can also call or WhatsApp +91 97180 02755 or email info@ovirascience.com.
+- Who to contact with a fertility or IVF enquiry: OVIRA's care team takes enquiries about fertility evaluation and IVF care options by phone, WhatsApp, email or the enquiry form. Head office: Greater Noida West (Noida Extension), Delhi NCR.
+- Personalised treatment guidance: OVIRA's care team helps people arrange a consultation; advice on tests and treatment comes from that consultation with a qualified fertility specialist, not from the website or form.
+- A request is not a confirmed appointment until the team confirms it. Please do not send medical records through the enquiry form.
+
 ## Quick answers
 
+- How to prepare for a first fertility consultation: attend with your partner if you have one, bring previous test reports, scans and treatment records, note your cycle pattern, how long you have been trying, past pregnancies, conditions, surgeries and medicines for both partners, and write your questions down. You do not need to decide on treatment at the first visit.
 - When to see a fertility specialist: many guidelines suggest an evaluation after 12 months of trying without success, or after 6 months if the woman is 35 or older; sooner with irregular periods, PCOS, endometriosis or other concerns.
 - IVF: eggs are collected and fertilised with sperm in a laboratory, and a suitable embryo may be transferred to the uterus. It cannot guarantee pregnancy.
 - IVF vs IUI: in IUI, prepared sperm is placed in the uterus and fertilisation happens in the body; in IVF, fertilisation happens in a laboratory.
