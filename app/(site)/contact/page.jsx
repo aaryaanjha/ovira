@@ -61,7 +61,7 @@ export default async function Page() {
       <section className="wrap areas-served" id="areas-we-serve" aria-labelledby="areas-title">
         <p className="eyebrow">Where we help</p>
         <h2 id="areas-title">Areas we serve across Delhi NCR, Haryana and UP</h2>
-        <p className="areas-served-intro">OVIRA’s care team is based in Greater Noida West and takes fertility and IVF enquiries from couples in every town and village of the districts below. Most support starts by phone or WhatsApp, so you can begin without travelling. Travel times to our office are approximate and depend on traffic.</p>
+        <p className="areas-served-intro">OVIRA’s care team visits couples at home in every town and village of the districts below. We sit with you, explain fertility and IVF options through a short presentation, answer your questions in person and help you plan the next step. Request a visit with the form above or check your area here.</p>
         <AreaFinder data={finderData} />
         {states.map(state => <div key={state} className="areas-state">
           <h3 className="areas-state-title">{state}</h3>
