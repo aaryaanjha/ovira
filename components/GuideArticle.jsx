@@ -1,5 +1,6 @@
 import AppointmentForm from "./AppointmentForm";
 import ResilientImage from "./ResilientImage";
+import ReviewedBy from "./ReviewedBy";
 import { contactLinks, dateLabel } from "../lib/content.mjs";
 import { linkParts } from "../lib/guide-links.mjs";
 import { relatedAnchor } from "../lib/seo-content.mjs";
@@ -76,7 +77,7 @@ export default function GuideArticle({ article, related, guides, published, cont
         <ol><li><a href="/">Home</a></li><li><a href="/ivf-blog">Fertility articles</a></li><li aria-current="page">{article.title}</li></ol>
       </nav>
       <div className="article-meta" style={{ marginTop: 25 }}>{article.category}<span />Updated <time dateTime={article.updatedAt}>{dateLabel(article.updatedAt)}</time><span />{minutes} min read</div>
-      <h1>{article.title}</h1>
+      <h1>{article.title}</h1><ReviewedBy />
 
       <section className="gd-answer" aria-labelledby="quick-answer">
         <h2 id="quick-answer">Quick answer</h2>

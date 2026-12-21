@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { LoginError, authConfigured, currentUser, sessionLifetime, sessionName, signIn, signOut } from "../../../../lib/auth.mjs";
 import { audit } from "../../../../lib/audit.mjs";
-import { body, clientIp, clientIpKnown, failure, json, limited, rejectOrigin } from "../../../../lib/http.mjs";
+import { body, clientIp, clientIpKnown, failure, json, rejectOrigin, sharedLimited } from "../../../../lib/http.mjs";
 
 const cookie = () => ({
   httpOnly: true,
@@ -21,7 +21,7 @@ export async function POST(request) {
   if (rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   if (!authConfigured()) return json({ error: "Staff sign-in has not been configured." }, 503);
   // Per visitor IP; accounts also lock after 8 failures in 15 minutes (counted in the database).
-  if (limited(request, "admin-login", clientIpKnown() ? 20 : 60, 15 * 60000)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
+  if (await sharedLimited(request, "admin-login", clientIpKnown() ? 20 : 60, 15 * 60000)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
   try {
     const data = await body(request, 2000);
     const token = await signIn(data, { ip: clientIp(request), userAgent: request.headers.get("user-agent") || "" });

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import JsonLd from "../../../../components/JsonLd";
 import { ArticleView } from "../../../../components/PublicContent";
+import { reviewerSchema } from "../../../../lib/reviewer.mjs";
 import GuideArticle, { guideWords } from "../../../../components/GuideArticle";
 import { articleRedirect, publicArticles, publicContact } from "../../../../lib/store.mjs";
 import { articleSummary } from "../../../../lib/content.mjs";
@@ -105,6 +106,7 @@ export default async function Article({ params }) {
         isPartOf: { "@id": siteUrl("/#website") },
         primaryImageOfPage: { "@type": "ImageObject", url: siteUrl(article.featuredImage || "/assets/ovira-share.jpg"), width: 1600, height: 900 },
         lastReviewed: article.updatedAt.slice(0, 10),
+        reviewedBy: reviewerSchema(),
         audience: { "@type": "PeopleAudience", audienceType: "Patients and couples trying to conceive" },
         // Answer engines and voice assistants read the direct answer first.
         speakable: { "@type": "SpeakableSpecification", cssSelector: [".gd-answer", "h1"] },

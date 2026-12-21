@@ -1,9 +1,9 @@
-import { body, clientIpKnown, failure, json, limited, rejectOrigin } from "../../../lib/http.mjs";
+import { body, clientIpKnown, failure, json, rejectOrigin, sharedLimited } from "../../../lib/http.mjs";
 import { hasAppointmentStorage, newLead } from "../../../lib/store.mjs";
 
 export async function POST(request) {
   if (rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
-  if (limited(request, "appointments", clientIpKnown() ? 8 : 60, 60000)) {
+  if (await sharedLimited(request, "appointments", clientIpKnown() ? 8 : 60, 60000)) {
     return json({ error: "Please wait a minute and try again." }, 429);
   }
   if (!hasAppointmentStorage()) {

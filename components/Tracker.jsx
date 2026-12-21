@@ -5,6 +5,7 @@
 // Never collected: anything typed into a form, names, phone numbers, emails or query strings.
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { leadSource } from "./leadSource";
 
 const endpoint = "/api/track";
 const consentKey = "ovira_consent";
@@ -292,6 +293,9 @@ export default function Tracker() {
   const [banner, setBanner] = useState(false);
 
   useEffect(() => {
+    // Remember the landing page's campaign tags and ad click ID for this tab, so an enquiry sent
+    // from a later page is still credited to the ad. Nothing is sent until the form is submitted.
+    leadSource();
     if (disabled()) return;
     if (!readConsent()) setBanner(true);
     const instance = createTracker();

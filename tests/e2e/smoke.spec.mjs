@@ -1,0 +1,55 @@
+// Quick checks that the main pages load in a real browser on desktop and phone.
+import { expect, test } from "@playwright/test";
+
+const pages = ["/", "/ivf-blog", "/myths", "/about", "/contact", "/privacy", "/terms", "/article/ivf-treatment-process"];
+
+for (const path of pages) {
+  test("page " + path + " loads with one heading and no errors", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveCount(1);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, "no sideways scrolling").toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("the contact form explains what is missing instead of sending", async ({ page }) => {
+  await page.goto("/contact");
+  await page.locator("#appointment-form button[type=submit]").click();
+  await expect(page.locator("#consent-error")).toContainText("agree");
+});
+
+test("unknown addresses show the not-found page", async ({ page }) => {
+  const response = await page.goto("/this-page-does-not-exist");
+  expect(response?.status()).toBe(404);
+});
+
+test("the admin panel asks staff to sign in", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.locator("input[name=username]")).toBeVisible();
+  await expect(page.locator("input[name=password]")).toBeVisible();
+});
+
+test("the Android app download points to the GitHub release", async ({ request }) => {
+  const response = await request.get("/downloads/ovira-admin.apk", { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  expect(response.headers().location).toContain("github.com/aaryaanjha/ovira/releases/download/android-app/");
+});
+
+test("an enquiry keeps the ad click and campaign from the landing page", async ({ page }) => {
+  await page.goto("/?gclid=Cj0KCQiA_e2e-test_123&utm_source=google&utm_campaign=e2e");
+  await page.waitForFunction(() => sessionStorage.getItem("ovira_click"));
+  await page.goto("/contact");
+  const sent = page.waitForRequest(request => request.url().endsWith("/api/appointments"));
+  await page.fill("#appointment-form [name=name]", "Smoke Test");
+  await page.fill("#appointment-form [name=phone]", "9876500" + String(Date.now()).slice(-3));
+  await page.check("#appointment-form [name=consent]");
+  await page.click("#appointment-form button[type=submit]");
+  const body = JSON.parse((await sent).postData() || "{}");
+  expect(body).toMatchObject({ adClickType: "gclid", adClickId: "Cj0KCQiA_e2e-test_123", utmSource: "google", utmCampaign: "e2e" });
+  await expect(page.locator("#appointment-form button[type=submit]")).toContainText("received");
+});

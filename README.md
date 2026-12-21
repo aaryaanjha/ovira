@@ -41,11 +41,12 @@ page order). Change a section in its block in `handcrafted.css`; do not add "fix
 
 ## Before every release
 
-1. `npm test`: checks sign-in, request checks and the enquiry form against a throwaway database.
-2. `npm audit --omit=dev`: must report 0 high or critical issues.
-3. `npm run build`.
+1. `npm run lint`: must report 0 errors (warnings are for tidying later).
+2. `npm test`: checks sign-in, request checks and the enquiry form against a throwaway database.
+3. `npm audit --omit=dev`: must report 0 high or critical issues.
+4. `npm run build`, then `npm run test:e2e`: opens the main pages, the contact form and the admin sign-in in a real browser on desktop and phone (first time only: `npx playwright install chromium`).
 
-GitHub runs all three automatically on every push and pull request (`.github/workflows/ci.yml`). Vercel builds a preview link for every branch: check it there before merging into `main`.
+GitHub runs all of these automatically on every push and pull request (`.github/workflows/ci.yml`). Vercel builds a preview link for every branch: check it there before merging into `main`.
 
 ## Run locally
 
@@ -100,6 +101,18 @@ If `DATABASE_URL` is missing or the database cannot be reached, public pages sti
 `SUPABASE_SERVICE_ROLE_KEY` accepts either the legacy `service_role` key (`eyJ…`) or the newer secret key (`sb_secret_…`).
 
 If the schema or starter content changes in code, regenerate the SQL with `npm run supabase:sql`.
+
+## Google Ads conversions
+
+Enquiries that arrive from a Google Ads click keep the click ID (`gclid`). In the admin panel, **Enquiries → Google Ads conversions** downloads a file with only those click IDs and times (no names or numbers). Upload it in Google Ads → Goals → Conversions → **Uploads**, using a conversion action named `Enquiry` (or add `&conversion=Your+name` to the download address). Upload at least weekly: Google accepts clicks up to 90 days old.
+
+## Medical review and privacy contact
+
+Set `MEDICAL_REVIEWER_NAME`, `MEDICAL_REVIEWER_CREDENTIALS` and optionally `MEDICAL_REVIEWER_URL` in Vercel to show "Medically reviewed by …" on every article and in its structured data. Only name a clinician who has actually reviewed the articles. `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL` fill the grievance contact on the privacy page (DPDP Act); without them the site email is used.
+
+## Android admin app
+
+`.github/workflows/android-app.yml` builds the signed APK and publishes it as the `android-app` GitHub release (it never commits the file). `/downloads/ovira-admin.apk` redirects there, and `/admin/app` shows the download button within an hour of the first build. It needs the `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` repository secrets. Keep the keystore itself in a password manager, never in the code or a shared folder.
 
 ## Search and sharing
 

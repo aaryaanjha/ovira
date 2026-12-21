@@ -50,6 +50,12 @@
   text-underline-offset: 4px;
 }
 
+.admin-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 .admin-main {
   padding-block: 26px 80px;
 }

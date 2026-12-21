@@ -231,6 +231,8 @@ export default function Leads({ permissions, focus }) {
       {permissions.import && <button className="admin-button quiet" type="button" onClick={() => setPanel(panel === "import" ? "" : "import")}>Import CSV</button>}
       {permissions.export && <a className="admin-button quiet" href={"/api/admin/leads-export?" + query(exportFilters)}
         onClick={event => { if (!window.confirm("Download these enquiries? The download is logged and the owner is alerted.")) event.preventDefault(); }}>Export CSV</a>}
+      {permissions.export && <a className="admin-button quiet" href={"/api/admin/leads-ads-export?" + query(exportFilters)}
+        title="Click IDs and times only, for Google Ads > Goals > Conversions > Uploads">Google Ads conversions</a>}
     </div>
     {panel === "add" && <AddEnquiry onAdded={refresh} />}
     {panel === "import" && <ImportEnquiries onDone={refresh} />}

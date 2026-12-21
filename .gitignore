@@ -8,3 +8,6 @@ twa/.gradle/
 twa/build/
 twa/app/build/
 *.jks
+*.apk
+test-results/
+playwright-report/

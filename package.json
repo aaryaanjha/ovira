@@ -9,13 +9,15 @@
     "test": "node --test tests/*.test.mjs",
     "admin:password": "node scripts/admin-password.mjs",
     "admin:secret": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('hex'))\"",
-    "supabase:sql": "node scripts/supabase-sql.mjs"
+    "supabase:sql": "node scripts/supabase-sql.mjs",
+    "lint": "eslint .",
+    "test:e2e": "playwright test --trace off"
   },
   "engines": {
     "node": "24.x"
   },
   "dependencies": {
-    "next": "^16.0.0",
+    "next": "^16.5.3",
     "postgres": "^3.4.7",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
@@ -23,5 +25,10 @@
   "overrides": {
     "zod": "^4.6.6",
     "cross-spawn": "^7.0.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3"
   }
 }
