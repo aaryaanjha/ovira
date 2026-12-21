@@ -353,6 +353,25 @@ describe("roles, permissions and hidden numbers", () => {
     assert.ok((await audit.auditEntries({ action: "permissions" })).total >= 2);
   });
 
+  test("access is set per named person, and a personal deny also turns off website analytics", async () => {
+    const me = await owner();
+    const yash = await person("employee", { name: "Yash", analyticsAccess: "on" });
+    const deepak = await person("employee", { name: "Deepak" });
+    assert.equal(roles.can(yash, "webanalytics.view"), true);
+    await users.saveUserOverrides(me, { id: yash.id, overrides: { "webanalytics.view": "deny", "leads.export": "allow" } });
+    await users.saveUserOverrides(me, { id: deepak.id, overrides: { "calls.make": "deny" } });
+    const listed = await users.listUsers(me);
+    const yashNow = listed.find(item => item.id === yash.id), deepakNow = listed.find(item => item.id === deepak.id);
+    assert.equal(yashNow.analyticsAccess, false);
+    assert.equal(roles.can(yashNow, "webanalytics.view"), false);
+    assert.equal(roles.can(yashNow, "leads.export"), true);
+    assert.equal(roles.can(yashNow, "calls.make"), true);
+    assert.equal(roles.can(deepakNow, "calls.make"), false);
+    assert.equal(roles.can(deepakNow, "leads.export"), false);
+    await users.saveUserOverrides(me, { id: deepak.id, overrides: { "webanalytics.view": "allow" } });
+    assert.equal(roles.can((await users.listUsers(me)).find(item => item.id === deepak.id), "webanalytics.view"), true);
+  });
+
   test("the owner types in virtual numbers; calling stays off until a provider is saved", async () => {
     const me = await owner();
     const employee = await person("employee", { workPhone: "+91 9000000001" });

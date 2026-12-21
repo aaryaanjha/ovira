@@ -5,7 +5,6 @@ import { dateLabel, dateTimeLabel, istDay, partnerStatuses } from "../../lib/con
 import { assignableRoles, roleAccess, roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
 import { ContactPanel } from "./Contact";
-import { PersonPermissions } from "./Access";
 
 // Loads one admin API resource and reloads it when `revision` changes.
 export function useResource(path, revision = 0) {
@@ -123,7 +122,7 @@ export function Reports() {
   </>;
 }
 
-export function Users({ me }) {
+export function Users({ me, onOpenAccess }) {
   const [revision, setRevision] = useState(0);
   const state = useResource("users", revision);
   const [error, setError] = useState("");
@@ -158,15 +157,19 @@ export function Users({ me }) {
   return <>
     <div className="admin-toolbar">
       <p>Create each person's login here: choose their role, set their password and give them their work phone. Never share your own login.
-        Change what each role can do in <strong>Roles & permissions</strong>, or make an exception for one person under <strong>Permissions</strong> below.</p>
+        Then choose exactly what each person can open with <strong>Set access</strong>, in <strong>Access by person</strong>.</p>
       <button className="admin-button primary" type="button" onClick={() => setCreating(value => !value)}>{creating ? "Close" : "Add a person"}</button>
     </div>
     {creating && <form className="admin-panel admin-editor" onSubmit={async event => {
       event.preventDefault();
       const form = event.currentTarget;
-      if (await call("POST", Object.fromEntries(new FormData(form)), "Account created. Share the password with them privately. Only you can change it later.")) {
+      const values = Object.fromEntries(new FormData(form));
+      const created = await call("POST", values, "Account created. Share the password with them privately. Only you can change it later.");
+      if (created) {
         form.reset();
         setCreating(false);
+        // Straight on to choosing what this person can open.
+        if (me.role === "owner" && created.id && onOpenAccess) onOpenAccess(created.id);
       }
     }}>
       <h2>Add a person</h2>
@@ -216,16 +219,14 @@ export function Users({ me }) {
               <label>Work phone<input name="workPhone" type="tel" defaultValue={person.workPhone} maxLength={40} placeholder="+91 98765 43210" /></label>
               <button className="admin-button primary" type="submit">Save</button>
             </form>
-            {me.role === "owner" && <PersonPermissions person={person} />}
+            {me.role === "owner" && onOpenAccess && <p className="admin-access-summary">
+              <span>Access: {roleLabels[person.role]} role{Object.keys(person.overrides || {}).length ? " + " + Object.keys(person.overrides).length + " switches set just for " + (person.name || person.username) : ""}.</span>
+              <button type="button" className="admin-button primary" onClick={() => onOpenAccess(person.id)}>Set access</button></p>}
             <div className="admin-post-actions">
               <button type="button" className={"admin-button " + (person.active ? "danger" : "quiet")} onClick={() =>
                 void call("PATCH", { id: person.id, active: !person.active }, person.active ? "Disabled and signed out everywhere." : "Enabled.")}>
                 {person.active ? "Disable and sign out" : "Enable"}</button>
               {person.totpEnabled && <button type="button" className="admin-button quiet" onClick={() => void call("PATCH", { id: person.id, resetTotp: true }, "Two-step login reset.")}>Reset two-step login</button>}
-              {person.role !== "partner" && <button type="button" className="admin-button quiet" aria-pressed={person.analyticsAccess}
-                onClick={() => void call("PATCH", { id: person.id, analyticsAccess: !person.analyticsAccess },
-                  person.analyticsAccess ? "Website analytics access removed." : "They can now open website analytics at /analytics with their own login.")}>
-                {person.analyticsAccess ? "Remove website analytics access" : "Give website analytics access"}</button>}
             </div>
             <form className="admin-note-form" onSubmit={event => {
               event.preventDefault();

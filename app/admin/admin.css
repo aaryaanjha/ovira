@@ -1830,3 +1830,28 @@ button.admin-metric:disabled {
 .contact-calls ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
 .contact-calls li { display: grid; gap: 4px; font-size: .9rem; }
 .contact-calls audio { width: 100%; max-width: 360px; }
+
+/* ---- Access by person: pick a name, flip their own switches ---- */
+.admin-segmented { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; background: #f5efe6; border-radius: 999px; }
+.admin-segmented button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-weight: 700; color: #4a707a; cursor: pointer; }
+.admin-segmented button.active { background: #fff; color: #1f3a40; box-shadow: 0 1px 4px rgba(31, 58, 64, .12); }
+.admin-access-layout { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 16px; align-items: start; }
+.admin-access-people { display: grid; gap: 4px; padding: 8px; position: sticky; top: 12px; }
+.admin-access-people button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; font: inherit; cursor: pointer; }
+.admin-access-people button small { color: #8a6f6a; font-size: .78rem; }
+.admin-access-people button:hover { background: #f5efe6; }
+.admin-access-people button.active { background: #e6f0f1; box-shadow: inset 3px 0 0 #4a707a; }
+.admin-person-access-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.admin-person-access-head h2 { margin: 0; }
+.admin-person-access-head small { color: #8a6f6a; }
+.admin-person-access-head label { display: grid; gap: 4px; font-size: .85rem; font-weight: 700; }
+.admin-person-access-head select { min-height: 40px; }
+.admin-role-preview-line { margin: 12px 0 4px; padding: 10px 12px; background: #f5efe6; border-radius: 10px; font-size: .92rem; }
+.admin-person-access .admin-override-row > span { display: grid; gap: 2px; }
+.admin-override-help { color: #8a6f6a; font-size: .78rem; font-weight: 400; }
+.admin-personal-tag { justify-self: start; margin: 2px 0 0 !important; padding: 1px 8px; border-radius: 999px; background: #fdf0d8; color: #8a5a00; font-size: .72rem !important; font-weight: 700; }
+.admin-access-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0; padding: 10px 14px; border: 1px solid #eee4dd; border-radius: 12px; background: #fff; }
+@media (max-width: 760px) {
+  .admin-access-layout { grid-template-columns: 1fr; }
+  .admin-access-people { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+}
