@@ -63,7 +63,7 @@ export default function AreaFinder({ data }) {
       {result?.kind === "town" && yes(`Yes. ${result.place} is in ${result.districtName}, ${result.state}, and our care team visits couples at home there.`)}
       {result?.kind === "chosen" && yes(`Yes. Our care team visits couples at home across ${result.districtName}, ${result.state}, including ${result.place}.`)}
       {result?.kind === "pin" && yes(`Yes. PIN code ${result.place} is in the region where our care team visits couples at home.`)}
-      {result?.kind === "far" && <p>PIN code {result.place} looks outside Delhi NCR and nearby Haryana and western UP. You are still welcome to contact us, and we will tell you honestly whether we can visit.</p>}
+      {result?.kind === "far" && <p>PIN code {result.place} looks outside the districts our care team visits. You are still welcome to contact us, and we will tell you honestly whether we can visit.</p>}
       {result?.kind === "badpin" && <p>Please enter a 6-digit PIN code, or the name of your town or village.</p>}
       {result?.kind === "unknown" && <div className="finder-unknown">
         <p>We do not have “{result.place}” on our short list, but our care team visits every town and village in these districts. Which district is it in?</p>
