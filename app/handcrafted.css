@@ -1048,6 +1048,13 @@ body.site-fonts {
   letter-spacing: .08em;
 }
 
+.site-fonts .article-reviewer {
+  margin: -6px 0 18px;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted, #5b5450);
+}
+
 .site-fonts .article-body h3 {
   margin: 10px 0;
   font-family: var(--serif);
@@ -2066,6 +2073,14 @@ body.site-fonts {
   font-size: 15px;
 }
 
+/* Small legal links: at least a 24px tap area (WCAG 2.2 target size). */
+.site-fonts .footer-legal a,
+.site-fonts .footer-cookie-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 /* ---------- Mobile contact bar (components/MobileContactBar.jsx) ---------- */
 
 .mobile-contact-bar {
@@ -2119,6 +2134,15 @@ body.site-fonts {
   .site-fonts .site-footer:has(~ .mobile-contact-bar) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
+}
+
+/* ---------- Forms: consent tick box ---------- */
+
+/* A 24px box is easier to tick on a phone (WCAG 2.2 target size). */
+.site-fonts .consent input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
 }
 
 /* ---------- Inner pages ---------- */

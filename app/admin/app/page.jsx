@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
 import "../admin.css";
 import InstallApp from "../../../components/admin/InstallApp";
 
@@ -9,13 +7,27 @@ export const metadata = {
   manifest: "/admin.webmanifest",
 };
 
+// Checked again every hour, so the download button appears by itself after the first build.
+export const revalidate = 3600;
+
 // Download and install steps for every kind of device. The app holds no data itself: it opens the
 // same secure admin panel, and each person signs in with the account the owner made for them.
-// The APK is added to public/downloads/ by the "Android app" GitHub workflow once its signing-key
-// secrets are saved. Until then, offer Chrome's "Install app" instead of a download that 404s.
-const apkReady = existsSync(path.join(process.cwd(), "public", "downloads", "ovira-admin.apk"));
+// The "Android app" GitHub workflow publishes the APK as a GitHub release (not into the code), and
+// /downloads/ovira-admin.apk redirects there (next.config.mjs). Until the first build exists,
+// offer Chrome's "Install app" instead of a download that 404s.
+const apkReleaseUrl = "https://github.com/aaryaanjha/ovira/releases/download/android-app/ovira-admin.apk";
 
-export default function AdminApp() {
+async function apkPublished() {
+  try {
+    const response = await fetch(apkReleaseUrl, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(5000) });
+    return response.status >= 200 && response.status < 400;
+  } catch {
+    return false;
+  }
+}
+
+export default async function AdminApp() {
+  const apkReady = await apkPublished();
   return <main className="admin-login">
     <div className="admin-login-card admin-app-download">
       <img src="/admin-app/icon-192.png" alt="" width="72" height="72" />

@@ -1,6 +1,7 @@
 import { articleSummary, contactLinks, dateLabel } from "../lib/content.mjs";
 import ArticleText from "./ArticleText";
 import ResilientImage from "./ResilientImage";
+import ReviewedBy from "./ReviewedBy";
 import { mythGuideSlug, relatedAnchor } from "../lib/seo-content.mjs";
 
 const labels = {
@@ -44,7 +45,7 @@ export function ArticleView({ article, related, guides = [], index }) {
         <ol><li><a href="/">Home</a></li><li><a href="/ivf-blog">Fertility articles</a></li><li aria-current="page">{article.title}</li></ol>
       </nav>
       <div className="article-meta" style={{ marginTop: 25 }}>{article.category}<span />{dateLabel(article.publishedAt)}<span />{Math.max(1, Math.ceil(words / 225))} min read</div>
-      <h1>{article.title}</h1>{article.intro && <ArticleText text={article.intro} className="article-paragraph" firstClassName="article-intro" />}
+      <h1>{article.title}</h1><ReviewedBy />{article.intro && <ArticleText text={article.intro} className="article-paragraph" firstClassName="article-intro" />}
       {article.sections.map(([heading, body], i) => <section key={i}><h2>{heading}</h2><ArticleText text={body} className="article-paragraph" /></section>)}
       <p>Every person’s experience is different. For guidance that considers your needs, speak with a qualified fertility clinician.</p>
       <aside className="article-cta" aria-labelledby="article-cta-title">

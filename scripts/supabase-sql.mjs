@@ -3,10 +3,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { addedColumns, lateIndexes, privateTables, schema, schemaVersion, seedStatements, toPostgres } from "../lib/database.mjs";
+import { addedColumns, allTables, lateIndexes, schema, schemaVersion, seedStatements, toPostgres } from "../lib/database.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tables = ["leads", "appointments", "posts", "myths", "testimonials", "slides", "media", "contact", "socials", ...privateTables];
+const tables = allTables;
 
 const literal = value => {
   if (value === null || value === undefined) return "NULL";

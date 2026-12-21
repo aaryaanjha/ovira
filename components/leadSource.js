@@ -9,6 +9,18 @@ export function leadSource() {
   const tag = name => {
     try { return (params.get(name) || sessionStorage.getItem("ovira_" + name) || "").slice(0, 100); } catch { return ""; }
   };
+  // Google Ads click ID, kept for this visit so the enquiry can be matched to the ad click in
+  // Google Ads (offline conversion upload). It identifies the click, not the person.
+  let click = { type: "", id: "" };
+  for (const type of ["gclid", "gbraid", "wbraid"]) {
+    const value = params.get(type);
+    if (value) {
+      click = { type, id: value.slice(0, 200) };
+      try { sessionStorage.setItem("ovira_click", JSON.stringify(click)); } catch {}
+      break;
+    }
+  }
+  if (!click.id) try { click = JSON.parse(sessionStorage.getItem("ovira_click") || "null") || click; } catch {}
   let referrer = "";
   try {
     if (document.referrer && new URL(document.referrer).host !== window.location.host) referrer = document.referrer;
@@ -16,5 +28,6 @@ export function leadSource() {
   return {
     page: window.location.pathname.slice(0, 200), referrer,
     utmSource: tag("utm_source"), utmMedium: tag("utm_medium"), utmCampaign: tag("utm_campaign"),
+    adClickType: String(click.type || ""), adClickId: String(click.id || ""),
   };
 }

@@ -1,5 +1,7 @@
-# Builds the OVIRA Admin Android app (an APK that opens the admin panel full screen) and saves it
-# to public/downloads/ so staff can download it from https://www.ovirascience.com/admin/app.
+# Builds the OVIRA Admin Android app (an APK that opens the admin panel full screen) and publishes
+# it as the "android-app" GitHub release. https://www.ovirascience.com/downloads/ovira-admin.apk
+# redirects there, and /admin/app shows the download button once it exists. The APK is never
+# committed to the code, so the repository stays small and main only changes through reviewed PRs.
 # Runs when the Android project changes, or by hand from the Actions tab.
 name: Android app
 
@@ -55,14 +57,16 @@ jobs:
           export KEYSTORE_PATH="$RUNNER_TEMP/ovira-admin.jks"
           gradle --no-daemon assembleRelease
           rm -f "$RUNNER_TEMP/ovira-admin.jks"
-      - name: Publish to the website
+      - name: Publish as a GitHub release
         if: steps.key.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p public/downloads
-          cp twa/app/build/outputs/apk/release/app-release.apk public/downloads/ovira-admin.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/downloads/ovira-admin.apk
-          git commit -m "Android app: build ${{ github.run_number }}" || exit 0
-          git pull --rebase origin main
-          git push origin HEAD:main
+          cp twa/app/build/outputs/apk/release/app-release.apk ovira-admin.apk
+          if gh release view android-app >/dev/null 2>&1; then
+            gh release upload android-app ovira-admin.apk --clobber
+            gh release edit android-app --notes "OVIRA Admin for Android, build ${{ github.run_number }} ($(date -u +%Y-%m-%d))."
+          else
+            gh release create android-app ovira-admin.apk --title "OVIRA Admin for Android" \
+              --notes "OVIRA Admin for Android, build ${{ github.run_number }} ($(date -u +%Y-%m-%d))." --latest=false
+          fi

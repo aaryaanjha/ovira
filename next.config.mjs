@@ -32,11 +32,13 @@ const redirects = [
   { source: "/blog.html", destination: "/ivf-blog", permanent: true },
   { source: "/blog", destination: "/ivf-blog", permanent: true },
   { source: "/blog/:slug", destination: "/article/:slug", permanent: true },
+  // The Android admin app is published as a GitHub release by .github/workflows/android-app.yml.
+  { source: "/downloads/ovira-admin.apk", destination: "https://github.com/aaryaanjha/ovira/releases/download/android-app/ovira-admin.apk", permanent: false },
 ];
 
 const production = process.env.NODE_ENV === "production";
 
-export default {
+const nextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["postgres"],
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
@@ -93,8 +95,9 @@ export default {
       { source: "/admin-sw.js", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },
       { source: "/admin.webmanifest", headers: [noindex] },
       { source: "/admin-app/:path*", headers: [noindex] },
-      { source: "/downloads/:path*", headers: [noindex, { key: "Content-Type", value: "application/vnd.android.package-archive" }] },
       { source: "/.well-known/assetlinks.json", headers: [{ key: "Content-Type", value: "application/json" }] },
     ];
   },
 };
+
+export default nextConfig;

@@ -1,0 +1,14 @@
+# Weekly pull requests for outdated npm packages and GitHub Actions. Security fixes arrive as soon
+# as they are published. Each update still has to pass CI before merging.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

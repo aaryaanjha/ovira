@@ -1,4 +1,5 @@
-# Runs on every push and pull request: install, security audit, tests and a production build.
+# Runs on every push and pull request: install, security audit, lint, tests, a production build
+# and a browser smoke test of that build on desktop and phone.
 # A red check means "do not merge yet". No secrets are needed; the build runs without a database.
 name: CI
 
@@ -23,5 +24,10 @@ jobs:
       - run: npm ci
       - name: Security audit (production packages)
         run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: npm run test:e2e

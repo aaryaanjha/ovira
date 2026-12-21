@@ -59,6 +59,20 @@ describe("staff sign-in", () => {
     }
     await assert.rejects(auth.signIn({ username: "lockme", password: "wrong" }), /locked/);
   });
+
+  test("failures from one address do not lock the account for everyone else", async () => {
+    const attacker = { ip: "203.0.113.7" }, owner = { ip: "198.51.100.20" };
+    for (let attempt = 0; attempt < 8; attempt++) {
+      await assert.rejects(auth.signIn({ username: "test-admin@example.test", password: "wrong" }, attacker), auth.LoginError);
+    }
+    await assert.rejects(auth.signIn({ username: "test-admin@example.test", password }, attacker), /locked/);
+    const token = await auth.signIn({ username: "test-admin@example.test", password }, owner);
+    assert.equal((await auth.currentUser(token)).role, "owner");
+    await auth.signOut(token);
+    // Clear the failures so later tests (which sign in without an address) are not locked out.
+    const { database } = await import("../lib/database.mjs");
+    await database().prepare("DELETE FROM audit_log WHERE action = 'login.failed' AND target = ?").run("test-admin@example.test");
+  });
 });
 
 describe("request checks", () => {
@@ -425,5 +439,26 @@ describe("India time", () => {
     assert.equal(content.istDay("2026-12-13T19:00:00.000Z"), "2026-12-14");
     assert.equal(content.istDayStart("2026-12-14"), "2026-12-13T18:30:00.000Z");
     assert.equal(content.istInputToIso("2026-12-14T09:30"), "2026-12-14T04:00:00.000Z");
+  });
+});
+
+describe("Google Ads click IDs", () => {
+  test("only well-formed click IDs are kept with an enquiry", () => {
+    assert.deepEqual(leads.cleanAdClick({ adClickType: "gclid", adClickId: "Cj0KCQiA_abc-123XYZ" }), { adClickType: "gclid", adClickId: "Cj0KCQiA_abc-123XYZ" });
+    assert.deepEqual(leads.cleanAdClick({ adClickType: "gclid", adClickId: "<script>alert(1)</script>" }), { adClickType: "", adClickId: "" });
+    assert.deepEqual(leads.cleanAdClick({ adClickType: "fbclid", adClickId: "Cj0KCQiA_abc-123XYZ" }), { adClickType: "", adClickId: "" });
+    assert.deepEqual(leads.cleanAdClick({}), { adClickType: "", adClickId: "" });
+  });
+
+  test("the conversion file holds only click IDs and times", async () => {
+    await leads.newLead({ id: randomUUID(), name: "Ads Test", phone: "9876501234", contact: "Phone", consent: true,
+      page: "/contact", adClickType: "gclid", adClickId: "TeSt_gclid-0123456789" });
+    const owner = await auth.currentUser(await auth.signIn({ username: "test-admin@example.test", password }));
+    const csv = await leads.exportAdConversions(owner, {});
+    const lines = csv.split("\r\n");
+    assert.equal(lines[0], '"Parameters:TimeZone=+0530"');
+    assert.match(lines[1], /Google Click ID/);
+    assert.ok(lines.some(line => line.startsWith('"TeSt_gclid-0123456789","Enquiry","')));
+    assert.ok(!csv.includes("9876501234") && !csv.includes("Ads Test"));
   });
 });
