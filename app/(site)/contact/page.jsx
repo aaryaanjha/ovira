@@ -9,7 +9,7 @@ import { districts, finderData, states } from "../../../lib/locations.mjs";
 
 export const metadata = pageMetadata({
   title: "Book a Fertility Consultation Call Back | OVIRA",
-  description: "Book a call-back fertility or IVF consultation with OVIRA. Based in Greater Noida West, helping couples in Noida, Ghaziabad, Delhi, Gurugram, Faridabad and Meerut.",
+  description: "Request a fertility or IVF home visit from OVIRA. Our care team visits couples across Delhi NCR, Meerut, Agra, Aligarh, Bareilly, Karnal, Dehradun and more.",
   path: "/contact",
   keywords: ["contact OVIRA", "book fertility consultation", "fertility consultation call back", "fertility consultation Greater Noida West", "IVF enquiry Noida Extension", "IVF Noida", "IVF Ghaziabad", "IVF Delhi", "IVF Gurugram", "IVF Faridabad", "fertility enquiry Delhi NCR"],
 });
@@ -60,7 +60,7 @@ export default async function Page() {
       </section>
       <section className="wrap areas-served" id="areas-we-serve" aria-labelledby="areas-title">
         <p className="eyebrow">Where we help</p>
-        <h2 id="areas-title">Areas we serve across Delhi NCR, Haryana and UP</h2>
+        <h2 id="areas-title">Areas we serve across Delhi NCR, UP, Haryana and Uttarakhand</h2>
         <p className="areas-served-intro">OVIRA’s care team visits couples at home in every town and village of the districts below. We sit with you, explain fertility and IVF options through a short presentation, answer your questions in person and help you plan the next step. Request a visit with the form above or check your area here.</p>
         <AreaFinder data={finderData} />
         {states.map(state => <div key={state} className="areas-state">
