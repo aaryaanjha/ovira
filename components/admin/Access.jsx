@@ -16,11 +16,12 @@ function Switch({ checked, onChange, label, disabled }) {
 }
 
 // A sentence like "An Employee will see: Today, their own enquiries, +91 98XXX XX321, Call, WhatsApp".
-export function accessPreview(role, keys) {
+export function accessPreview(role, keys, name = "") {
   const has = key => keys.includes(key);
   const parts = ["Today"];
   if (has("dashboard.view")) parts.push("Dashboard");
   if (has("reports.view")) parts.push("Reports");
+  if (has("webanalytics.view")) parts.push("Website analytics");
   if (has("leads.viewAll")) parts.push("all enquiries");
   else if (has("leads.viewAssigned")) parts.push("only their own enquiries");
   else if (has("leads.add")) parts.push("Add enquiry (cannot see the list)");
@@ -34,20 +35,120 @@ export function accessPreview(role, keys) {
   if (has("users.manage")) parts.push("staff accounts");
   if (has("settings.manage")) parts.push("Settings");
   if (has("audit.view")) parts.push("Activity log");
-  return (role === "employee" ? "An " : "A ") + roleLabels[role] + " will see: " + parts.join(", ") + ".";
+  return (name || (role === "employee" ? "An " : "A ") + roleLabels[role]) + " will see: " + parts.join(", ") + ".";
 }
 
-// Settings → Roles & permissions: one column of switches per role, like Discord.
-export function RolesPage() {
+// Access: "By person" (pick Yash, Deepak… and flip their own switches) and "Role templates"
+// (the starting switches each role gives). The owner always has everything.
+export function RolesPage({ personId = "", onPersonChange }) {
+  const [view, setView] = useState("people");
   const [revision, setRevision] = useState(0);
-  const state = useResource("roles", revision);
-  return <Loading state={state} label="roles">{data => <RoleMatrix key={revision} data={data} onSaved={() => setRevision(value => value + 1)} />}</Loading>;
+  const [saved, setSaved] = useState("");
+  const rolesState = useResource("roles", revision);
+  const peopleState = useResource("users", revision);
+  // The lists reload after a save, so the "Saved" note lives here and survives the reload.
+  const refresh = message => { setSaved(typeof message === "string" ? message : ""); setRevision(value => value + 1); };
+  return <>
+    <div className="admin-segmented" role="tablist" aria-label="Access view">
+      <button type="button" role="tab" aria-selected={view === "people"} className={view === "people" ? "active" : ""} onClick={() => setView("people")}>By person</button>
+      <button type="button" role="tab" aria-selected={view === "roles"} className={view === "roles" ? "active" : ""} onClick={() => setView("roles")}>Role templates</button>
+    </div>
+    {saved && <p className="admin-notice" role="status">{saved}</p>}
+    <Loading state={rolesState} label="roles">{data => view === "roles"
+      ? <RoleMatrix key={JSON.stringify(data.matrix)} data={data} onSaved={refresh} />
+      : <Loading state={peopleState} label="staff">{people => <PeopleAccess people={people} matrix={data.matrix}
+          selected={personId} onSelect={onPersonChange} onSaved={refresh} />}</Loading>}</Loading>
+  </>;
+}
+
+// Effective switches for one person, including the older per-person website analytics flag.
+const effectiveFor = person => {
+  const keys = new Set(person.permissions || []);
+  if (person.analyticsAccess) keys.add("webanalytics.view");
+  return keys;
+};
+const personName = person => person.name || person.username;
+
+function PeopleAccess({ people, matrix, selected, onSelect, onSaved }) {
+  const staff = people.filter(person => !person.envManaged && person.role !== "owner" && person.role !== "partner")
+    .sort((a, b) => personName(a).localeCompare(personName(b)));
+  const [current, setCurrent] = useState(staff.some(person => person.id === selected) ? selected : staff[0]?.id || "");
+  const pick = id => { setCurrent(id); onSelect?.(id); };
+  const person = staff.find(item => item.id === current);
+  if (!staff.length) return <p className="admin-panel">Nobody to give access to yet. Add your team in <strong>Staff</strong> first, then come back here.</p>;
+  return <>
+    <div className="admin-toolbar">
+      <p>Choose a person and switch on exactly what they can open and do. Their role is only the starting point: any switch you
+        change here applies to that person alone. The server checks these on every request, and every change goes to the Activity log.</p>
+    </div>
+    <div className="admin-access-layout">
+      <nav className="admin-panel admin-access-people" aria-label="People">
+        {staff.map(item => {
+          const changes = Object.keys(item.overrides || {}).length;
+          return <button type="button" key={item.id} className={item.id === current ? "active" : ""} aria-current={item.id === current ? "true" : undefined} onClick={() => pick(item.id)}>
+            <strong>{personName(item)}</strong>
+            <small>{roleLabels[item.role]}{changes ? " · " + changes + " personal" : ""}{item.active ? "" : " · disabled"}</small>
+          </button>;
+        })}
+      </nav>
+      {person && <PersonAccess key={person.id + person.role + JSON.stringify(person.overrides) + person.analyticsAccess + JSON.stringify(matrix[person.role])} person={person} matrix={matrix} onSaved={onSaved} />}
+    </div>
+  </>;
+}
+
+// One person's switches. The state is what they will have; the saved exceptions are worked out
+// from the difference to their role, so changing their role later keeps these personal choices.
+export function PersonAccess({ person, matrix, onSaved }) {
+  const initial = [...effectiveFor(person)];
+  const [role, setRole] = useState(person.role);
+  const [keys, setKeys] = useState(initial);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const roleKeys = matrix[role] || [];
+  const dirty = role !== person.role || JSON.stringify([...keys].sort()) !== JSON.stringify([...initial].sort());
+  const personal = permissionGroups.flatMap(group => group.items.map(([key]) => key)).filter(key => keys.includes(key) !== roleKeys.includes(key));
+  const toggle = (key, on) => setKeys(list => on ? [...new Set([...list, key])] : list.filter(item => item !== key));
+
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      if (role !== person.role) await request("users", "PATCH", { id: person.id, role });
+      const overrides = Object.fromEntries(personal.map(key => [key, keys.includes(key) ? "allow" : "deny"]));
+      await request("users", "POST", { action: "permissions", id: person.id, overrides });
+      onSaved?.("Saved for " + personName(person) + ". They see the change the next time their page loads." + (role !== person.role ? " A role change signs them out once." : ""));
+    } catch (saveError) { setError(saveError.message); } finally { setSaving(false); }
+  }
+
+  return <section className="admin-panel admin-person-access" aria-label={"Access for " + personName(person)}>
+    <header className="admin-person-access-head">
+      <div><h2>{personName(person)}</h2><small>{person.username}</small></div>
+      <label>Starts from role<select value={role} onChange={event => setRole(event.target.value)}>
+        {editableRoles.map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
+    </header>
+    <p className="admin-role-preview-line">{accessPreview(role, keys, personName(person))}</p>
+    {permissionGroups.map(group => <fieldset key={group.title} className="admin-override-group">
+      <legend>{group.title}</legend>
+      {group.items.map(([key, label, help]) => {
+        const mine = keys.includes(key) !== roleKeys.includes(key);
+        return <div key={key} className="admin-override-row">
+          <span>{label}{mine && <small className="admin-personal-tag">only {personName(person)}</small>}{help && <small className="admin-override-help">{help}</small>}</span>
+          <Switch checked={keys.includes(key)} label={label + " for " + personName(person)} onChange={on => toggle(key, on)} />
+        </div>;
+      })}
+    </fieldset>)}
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    <div className="admin-post-actions admin-sticky-actions">
+      <button type="button" className="admin-button primary" disabled={!dirty || saving} onClick={() => void save()}>{saving ? "Saving…" : "Save " + personName(person) + "'s access"}</button>
+      <button type="button" className="admin-button quiet" disabled={!dirty || saving} onClick={() => { setRole(person.role); setKeys(initial); }}>Undo changes</button>
+      <button type="button" className="admin-button quiet" disabled={saving || !personal.length} onClick={() => setKeys([...roleKeys])}>Same as {roleLabels[role]} role</button>
+    </div>
+  </section>;
 }
 
 function RoleMatrix({ data, onSaved }) {
   const [matrix, setMatrix] = useState(data.matrix);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(matrix) !== JSON.stringify(data.matrix);
   const toggle = (role, key, on) => setMatrix(current => ({
@@ -57,18 +158,16 @@ function RoleMatrix({ data, onSaved }) {
   async function save() {
     setSaving(true);
     setError("");
-    setNotice("");
     try {
       await request("roles", "PUT", { matrix });
-      setNotice("Saved. People see the change the next time their page loads.");
-      onSaved();
+      onSaved("Saved. People see the change the next time their page loads.");
     } catch (saveError) { setError(saveError.message); } finally { setSaving(false); }
   }
 
   return <>
     <div className="admin-toolbar">
-      <p>Each switch turns one page or action on or off for everyone with that role. The owner always has everything.
-        To make an exception for one person, open them in <strong>Staff</strong> and use <strong>Permissions</strong>.
+      <p>These are the starting switches for each role: a new person gets them until you change their own switches in <strong>By person</strong>.
+        Changing a template here changes everyone with that role, except the switches you set for a person by name. The owner always has everything.
         The server checks these on every request, so a hidden button is never the only protection.</p>
     </div>
     <div className="admin-panel admin-roles">
@@ -90,7 +189,6 @@ function RoleMatrix({ data, onSaved }) {
       <ul className="admin-role-preview">{editableRoles.map(role => <li key={role}>{accessPreview(role, matrix[role])}</li>)}</ul>
     </section>
     {error && <p className="admin-error" role="alert">{error}</p>}
-    {notice && <p className="admin-notice" role="status">{notice}</p>}
     <div className="admin-post-actions admin-sticky-actions">
       <button type="button" className="admin-button primary" disabled={!dirty || saving} onClick={() => void save()}>{saving ? "Saving…" : "Save permissions"}</button>
       <button type="button" className="admin-button quiet" disabled={!dirty || saving} onClick={() => setMatrix(data.matrix)}>Undo changes</button>
@@ -99,44 +197,6 @@ function RoleMatrix({ data, onSaved }) {
       }}>Reset to defaults</button>
     </div>
   </>;
-}
-
-// One person's exceptions on top of their role: Role default / Allow / Deny for each permission.
-export function PersonPermissions({ person, onSaved }) {
-  const [overrides, setOverrides] = useState(person.overrides || {});
-  const [effective, setEffective] = useState(person.permissions || []);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const set = (key, value) => setOverrides(current => {
-    const next = { ...current };
-    if (value) next[key] = value; else delete next[key];
-    return next;
-  });
-  return <details className="admin-person-permissions">
-    <summary>Permissions{Object.keys(overrides).length ? " · " + Object.keys(overrides).length + " personal exception" + (Object.keys(overrides).length === 1 ? "" : "s") : ""}</summary>
-    <p className="admin-hint">Starts from the {roleLabels[person.role]} role. Choose Allow or Deny to make an exception for {person.name || person.username} only.</p>
-    {permissionGroups.map(group => <fieldset key={group.title} className="admin-override-group">
-      <legend>{group.title}</legend>
-      {group.items.map(([key, label]) => <div key={key} className="admin-override-row">
-        <span>{label} <small className={effective.includes(key) ? "on" : "off"}>{effective.includes(key) ? "on now" : "off now"}</small></span>
-        <select aria-label={label} value={overrides[key] || ""} onChange={event => set(key, event.target.value)}>
-          <option value="">Role default</option><option value="allow">Allow</option><option value="deny">Deny</option>
-        </select>
-      </div>)}
-    </fieldset>)}
-    {error && <p className="admin-error" role="alert">{error}</p>}
-    {notice && <p className="admin-notice" role="status">{notice}</p>}
-    <button type="button" className="admin-button primary" onClick={async () => {
-      setError("");
-      setNotice("");
-      try {
-        const result = await request("users", "POST", { action: "permissions", id: person.id, overrides });
-        setEffective(result.permissions);
-        setNotice("Saved. They see the change the next time their page loads.");
-        onSaved?.();
-      } catch (saveError) { setError(saveError.message); }
-    }}>Save permissions</button>
-  </details>;
 }
 
 // Settings → Calling & WhatsApp: provider keys, the Ovira virtual numbers (typed in by the owner),

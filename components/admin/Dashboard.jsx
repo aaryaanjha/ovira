@@ -20,7 +20,7 @@ const groups = [
   { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
     ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
     ["media", "Media library", "content.edit", "▧"], ["socials", "Social links", "content.publish", "◎"], ["contact", "Contact information", "contact.edit", "✉"]] },
-  { title: "Administration", items: [["users", "Staff", "users.manage", "◉"], ["roles", "Roles & permissions", "ownerOnly", "⚿"],
+  { title: "Administration", items: [["users", "Staff", "users.manage", "◉"], ["roles", "Access by person", "ownerOnly", "⚿"],
     ["calling", "Calling & WhatsApp", "settings.manage", "☎"], ["audit", "Activity log", "audit.view", "≡"], ["settings", "Settings", "settings.manage", "⚙"]] },
   { title: "You", items: [["account", "My account", "", "◉"]] },
 ];
@@ -105,6 +105,7 @@ export default function Dashboard({ user }) {
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [focus, setFocus] = useState(null);
+  const [accessFor, setAccessFor] = useState("");
   const titles = Object.fromEntries(groups.flatMap(group => group.items.map(([key, label]) => [key, label])));
   const permissions = {
     viewAll: can(user, "leads.viewAll"), assign: can(user, "leads.assign"), add: can(user, "leads.add"),
@@ -166,8 +167,8 @@ export default function Dashboard({ user }) {
         {tab === "partner" && <PartnerPortal />}
         {["blogs", "myths", "testimonials", "banners", "media", "socials", "contact"].includes(tab) &&
           <ContentPage tab={tab} user={user} onNotice={setNotice} onError={setError} />}
-        {tab === "users" && <Users me={user} />}
-        {tab === "roles" && <RolesPage />}
+        {tab === "users" && <Users me={user} onOpenAccess={id => { open("roles"); setAccessFor(id); }} />}
+        {tab === "roles" && <RolesPage personId={accessFor} onPersonChange={setAccessFor} />}
         {tab === "calling" && <CallingSettings />}
         {tab === "audit" && <AuditLog />}
         {tab === "settings" && <Settings />}
