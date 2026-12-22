@@ -25,8 +25,11 @@ function lookup(query, data) {
 }
 
 function fillForm(place) {
-  const field = document.querySelector("#book-consultation textarea[name=address], form textarea[name=address]");
+  const field = document.querySelector("#book-consultation [name=address], #appointment-form [name=address]");
   if (field && !field.value.trim()) field.value = place;
+  // The area field sits in the form's optional "more details" section; open it so the visitor sees it.
+  const more = field?.closest("details");
+  if (more) more.open = true;
   const target = document.getElementById("book-consultation") || field?.form;
   target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   field?.form?.elements?.namedItem("name")?.focus({ preventScroll: true });

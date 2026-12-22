@@ -1,7 +1,14 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { adsConfig, adsHosts } from "./lib/ads.mjs";
 
 const redirects = [
+  // Look-alike domains the company also owns. Without this they serve a second copy of the whole site.
+  {
+    source: "/:path*", has: [{ type: "host", value: "(?:www\\.)?overascience\\.(?:com|net|in|org)" }],
+    destination: "https://www.ovirascience.com/:path*", permanent: true,
+  },
+  { source: "/sitemap..xml", destination: "/sitemap.xml", permanent: true },
   { source: "/index.html", destination: "/", permanent: true },
   { source: "/article.html", destination: "/article", permanent: true },
   ...["myths", "privacy", "terms"].map(page => ({
@@ -15,16 +22,15 @@ const redirects = [
   { source: "/article/myth-multiple-pregnancy", destination: "/article/ivf-and-twins", permanent: true },
   // Merged into the step-by-step guide to stop three IVF articles competing for the same searches.
   { source: "/article/ivf-explained", destination: "/article/ivf-treatment-process", permanent: true },
-  // The Google Ads "IVF in Greater Noida West" ad points here; send it to the contact page
-  // (which covers Greater Noida West) instead of a 404.
-  { source: "/ivf/greater-noida", destination: "/contact", permanent: false },
-  // Any other /ivf address (ad URL variants, typed guesses) lands on the contact page, not a 404.
-  { source: "/ivf/:path*", destination: "/contact", permanent: false },
+  // The Google Ads "IVF in Greater Noida West" ad points here; send it to the local landing page.
+  { source: "/ivf/greater-noida", destination: "/ivf-greater-noida-west", permanent: false },
+  // Any other /ivf or /fertility address (ad URL variants, typed guesses) lands on the same page.
+  { source: "/ivf/:path*", destination: "/ivf-greater-noida-west", permanent: false },
   // Google Ads display paths (ovirascience.com/Fertility/Guidance, /IVF/Contact) were also used as
   // final URLs and 404'd. Match any case.
-  { source: "/fertility", destination: "/contact", permanent: false },
-  { source: "/fertility/:path*", destination: "/contact", permanent: false },
-  { source: "/ivf", destination: "/contact", permanent: false },
+  { source: "/fertility", destination: "/ivf-greater-noida-west", permanent: false },
+  { source: "/fertility/:path*", destination: "/ivf-greater-noida-west", permanent: false },
+  { source: "/ivf", destination: "/ivf-greater-noida-west", permanent: false },
   // Addresses people and old links commonly guess.
   { source: "/home", destination: "/", permanent: true },
   { source: "/about.html", destination: "/about", permanent: true },
@@ -46,14 +52,16 @@ const nextConfig = {
   async headers() {
     // Everything the site loads is first-party except admin-uploaded images, which redirect to
     // Supabase Storage. Next.js still needs inline scripts and styles, so those stay allowed.
+    // Google's hosts are allowed only while Google Ads conversion counting is switched on.
+    const ads = kind => adsConfig() ? " " + adsHosts[kind].join(" ") : "";
     const policy = allowFrames => [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'" + (production ? "" : " 'unsafe-eval'"),
+      "script-src 'self' 'unsafe-inline'" + (allowFrames ? "" : ads("script")) + (production ? "" : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self'",
-      "frame-src " + (allowFrames ? "'self'" : "'none'"),
+      "connect-src 'self'" + (allowFrames ? "" : ads("connect")),
+      "frame-src " + (allowFrames ? "'self'" : ads("frame").trim() || "'none'"),
       "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",

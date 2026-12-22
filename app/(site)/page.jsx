@@ -2,7 +2,8 @@ import Image from "next/image";
 import IVFCycle from "../../components/IVFCycle";
 import { ContactRibbon, MythPreview, PopularGuides } from "../../components/PublicContent";
 import BlogGrid from "../../components/BlogGrid";
-import { articleSummary } from "../../lib/content.mjs";
+import { articleSummary, contactLinks } from "../../lib/content.mjs";
+import AppointmentForm from "../../components/AppointmentForm";
 import { publicArticles, publicContact, publicMyths, publicSlides, publicTestimonials } from "../../lib/store.mjs";
 import { pageMetadata } from "../../lib/seo.mjs";
 import HeroBackdrop from "../../components/HeroBackdrop";
@@ -69,8 +70,8 @@ export default async function Home() {
             <h1>Fertility &amp; IVF care <br />that starts with <em className="scribbled">you.<Scribble /></em></h1>
             <p className="hx-lead">Plain-language fertility guidance on IVF, IUI, PCOS and ovulation, plus a care team you can call, WhatsApp or email when you’re ready to talk about your next step.</p>
             <div className="hx-actions">
-              <a className="button button-primary" href="/contact">Contact our care team <span aria-hidden="true">↗</span></a>
-              <a className="hx-secondary" href="/myths">Explore fertility facts <span aria-hidden="true">→</span></a>
+              <a className="button button-primary" href="#request-call-back">Request a call back <span aria-hidden="true">↓</span></a>
+              <a className="hx-secondary" href={contactLinks(contact).whatsapp} target="_blank" rel="nofollow noopener noreferrer">Or WhatsApp us <span aria-hidden="true">→</span></a>
             </div>
           </div>
         </div>
@@ -186,6 +187,22 @@ export default async function Home() {
               </details>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section id="request-call-back" className="contact-section home-callback" aria-label="Request a call back">
+        <div className="wrap appointment-layout">
+          <div className="local-hero-copy">
+            <p className="eyebrow">Greater Noida West · Delhi NCR</p>
+            <h2>Talk to our care team, <br /><em>no obligation.</em></h2>
+            <p className="local-lead">Leave your number and we will call you back to answer questions about IVF, IUI or fertility tests and help you book a consultation with a fertility specialist.</p>
+            <ul className="gd-book-points local-points">
+              <li>Call or WhatsApp {contact.phone}</li>
+              <li>Help preparing questions for your consultation</li>
+              <li>Serving Greater Noida West, Noida and Ghaziabad. <a href="/ivf-greater-noida-west">See how it works</a></li>
+            </ul>
+          </div>
+          <AppointmentForm />
         </div>
       </section>
 

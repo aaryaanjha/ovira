@@ -78,7 +78,7 @@ Before deployment, run `npm run build` and `npm start`. Verify that a test appoi
 
 1. **Create the database and image storage.** In Supabase, open your project → **SQL Editor** → **New query**, paste all of [`supabase/setup.sql`](supabase/setup.sql) and click **Run**. It creates the tables, applies the image-metadata compatibility migration, turns on row-level security, adds starter articles, myths, slides and contact details, and creates the public `ovira-media` image bucket. PostgreSQL stores editable content, leads, appointments, and image metadata; Supabase Storage stores uploaded image files. Running the SQL again is safe.
 2. **Create the admin login.** Run `npm run admin:password -- "your strong password"` (12+ characters). It prints `ADMIN_PASSWORD_HASH` and `ADMIN_SESSION_SECRET`.
-3. **Add environment variables** in Vercel → Project → **Settings** → **Environment Variables** (Production and Preview):
+3. **Add environment variables** in Vercel → Project → **Settings** → **Environment Variables** (**Production** only; previews ignore the live database, storage and alerts and accept only `PREVIEW_DATABASE_URL`, `PREVIEW_SUPABASE_URL` and `PREVIEW_SUPABASE_SERVICE_ROLE_KEY`):
 
    | Name | Where to find it |
    | --- | --- |
@@ -105,6 +105,8 @@ If the schema or starter content changes in code, regenerate the SQL with `npm r
 ## Google Ads conversions
 
 Enquiries that arrive from a Google Ads click keep the click ID (`gclid`). In the admin panel, **Enquiries → Google Ads conversions** downloads a file with only those click IDs and times (no names or numbers). Upload it in Google Ads → Goals → Conversions → **Uploads**, using a conversion action named `Enquiry` (or add `&conversion=Your+name` to the download address). Upload at least weekly: Google accepts clicks up to 90 days old.
+
+To count enquiries, calls and WhatsApp taps automatically instead, set `GOOGLE_ADS_ID` and the three label variables (see `.env.example`) and redeploy. The tag loads only for visitors who came from a Google ad and accepted cookies, and never sends form contents or the page being read. Make only one of the two methods the *Primary* conversion for enquiries in Google Ads, otherwise each enquiry is counted twice.
 
 ## Medical review and privacy contact
 

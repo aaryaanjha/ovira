@@ -4,7 +4,7 @@ import JsonLd from "../../../../components/JsonLd";
 import { ArticleView } from "../../../../components/PublicContent";
 import { reviewerSchema } from "../../../../lib/reviewer.mjs";
 import GuideArticle, { guideWords } from "../../../../components/GuideArticle";
-import { articleRedirect, publicArticles, publicContact } from "../../../../lib/store.mjs";
+import { articleRedirect, articlesIncomplete, publicArticles, publicContact } from "../../../../lib/store.mjs";
 import { articleSummary } from "../../../../lib/content.mjs";
 import { fullTitle, pageMetadata, shortDescription, siteUrl } from "../../../../lib/seo.mjs";
 import { tidyPath } from "../../../../lib/paths.mjs";
@@ -62,6 +62,9 @@ export default async function Article({ params }) {
     let tidy = id;
     try { tidy = tidyPath(decodeURIComponent(id)); } catch { tidy = tidyPath(id); }
     if (tidy !== id && articles.some(item => item.id === tidy || item.slug === tidy)) permanentRedirect("/article/" + encodeURIComponent(tidy));
+    // During a database outage a published article can be missing from the list. An error keeps the
+    // last good copy of the page in the cache; a 404 would replace it.
+    if (articlesIncomplete()) throw new Error("Article list is incomplete: database unavailable.");
     notFound();
   }
   const article = articles[index];

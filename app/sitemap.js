@@ -11,7 +11,9 @@ const publicPages = [
   { path: "/myths", priority: 0.8 },
   { path: "/about", priority: 0.6 },
   { path: "/contact", priority: 0.7 },
-  { path: "/privacy", lastModified: "2026-11-19", priority: 0.3, changeFrequency: "yearly" },
+  { path: "/ivf-greater-noida-west", priority: 0.9 },
+  { path: "/home-visit-fertility-consultation", priority: 0.9 },
+  { path: "/privacy", lastModified: "2026-12-22", priority: 0.3, changeFrequency: "yearly" },
   { path: "/terms", lastModified: "2026-11-24", priority: 0.3, changeFrequency: "yearly" },
 ];
 
