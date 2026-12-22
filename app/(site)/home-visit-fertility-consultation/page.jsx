@@ -30,10 +30,19 @@ const prepare = [
   "Earlier test reports, if you have them. Keep them for your own reference and for the specialist; please do not send them through the website.",
 ];
 
+// The team's guidance after the visit, as described by the owner (Dec 2026). Worded so that it never
+// promises a pregnancy or suggests the team gives medical care.
+const support = [
+  { title: "If you choose treatment", text: "We help you prepare for appointments, understand each step of the procedure and keep track of what comes next." },
+  { title: "During pregnancy", text: "If treatment leads to a pregnancy, we stay in touch through to delivery, for questions and practical guidance between your doctor’s appointments." },
+  { title: "After delivery", text: "The conversation does not end at the hospital. You can still call us with questions once your baby is home." },
+];
+
 function questions(contact) {
   return [
     { question: "What happens on an OVIRA home visit?", answer: "Someone from OVIRA's care team sits with you at home, explains fertility and IVF options through a short presentation, answers your questions in person and helps you plan the next step." },
     { question: "Is a home visit a medical examination?", answer: "No. It is an information visit. The care team does not diagnose, prescribe or carry out tests or treatment at home. Advice about your own tests and treatment comes from a qualified fertility specialist who reviews your history." },
+    { question: "Do you stay in touch after the visit?", answer: "Yes. If you decide to go ahead, OVIRA's care team guides you through the procedure and, if treatment leads to a pregnancy, up to delivery and afterwards. The team gives information and support; your medical care always comes from your own doctors." },
     { question: "Which areas do you visit?", answer: `The care team visits couples in every town and village of ${areaSentence} districts, across Delhi NCR, Haryana and western Uttar Pradesh. You can check your town, village or PIN code on the contact page.` },
     { question: "How do I ask for a home visit?", answer: `Send the form on this page with your name, phone number and area, or call or WhatsApp ${contact.phone}. The team calls you back to agree the day, the time and anything else you would like to know before the visit.` },
     { question: "Will you be discreet?", answer: "Tell us on the call how you would like us to reach you and what suits your household, and we will plan around it. Your details are kept private and used only to respond to your request." },
@@ -74,6 +83,7 @@ export default async function Page() {
             <ul className="gd-book-points local-points">
               <li>For couples in {districts.length} districts, towns and villages included</li>
               <li>Time for both partners’ questions</li>
+              <li>Guidance that continues after the visit, for as long as you want it</li>
               <li>No obligation to start treatment</li>
             </ul>
           </div>
@@ -88,6 +98,15 @@ export default async function Page() {
           {topics.map(item => <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}
         </div>
         <p className="appointment-expectations-note">A home visit is for information. It is not a medical examination, and no tests or treatment are done at home. Decisions about treatment belong with a qualified fertility specialist who knows your history.</p>
+      </section>
+
+      <section className="wrap appointment-expectations">
+        <p className="eyebrow">After the visit</p>
+        <h2>We stay with you</h2>
+        <div className="appointment-expectations-grid">
+          {support.map(item => <article key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}
+        </div>
+        <p className="appointment-expectations-note">This is information and support alongside your medical care, not a replacement for it. No treatment can guarantee a pregnancy.</p>
       </section>
 
       <section className="wrap appointment-expectations">
