@@ -1,10 +1,12 @@
 "use client";
 
 // First-party visitor analytics and the cookie choice banner. Events go only to our own
-// /api/track endpoint (lib/analytics.mjs); no third-party script or pixel is loaded.
+// /api/track endpoint (lib/analytics.mjs). The only third-party script is the optional Google Ads
+// conversion tag, for consenting visitors who came from an ad (adConversions.js).
 // Never collected: anything typed into a form, names, phone numbers, emails or query strings.
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { chooseAds, countConversion, startAds } from "./adConversions";
 import { leadSource } from "./leadSource";
 
 const endpoint = "/api/track";
@@ -287,7 +289,7 @@ export function CookieSettingsLink() {
   return <button type="button" className="footer-cookie-link" onClick={() => window.dispatchEvent(new Event("ovira:cookie-settings"))}>Cookie settings</button>;
 }
 
-export default function Tracker() {
+export default function Tracker({ ads = null }) {
   const pathname = usePathname();
   const tracker = useRef(null);
   const [banner, setBanner] = useState(false);
@@ -311,16 +313,34 @@ export default function Tracker() {
     if (instance && pathname && instance.path() !== pathname) instance.pageview(pathname);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!ads || disabled()) return;
+    startAds(ads);
+    const onClick = event => {
+      const href = event.target instanceof Element && event.target.closest("a[href]")?.getAttribute("href");
+      if (href) countConversion(contactKind(href));
+    };
+    const onLead = () => countConversion("lead");
+    document.addEventListener("click", onClick, { capture: true, passive: true });
+    window.addEventListener("ovira:lead", onLead);
+    return () => {
+      document.removeEventListener("click", onClick, { capture: true });
+      window.removeEventListener("ovira:lead", onLead);
+    };
+  }, [ads]);
+
   function choose(granted) {
     try { localStorage.setItem(consentKey, granted ? "granted" : "denied"); } catch {}
     tracker.current?.setConsent(granted);
+    chooseAds(granted, ads);
     setBanner(false);
   }
 
   if (!banner) return null;
   return <section className="cookie-banner" role="region" aria-label="Cookie choice">
     <p><strong>Your privacy matters.</strong> We use our own cookies to understand how this site is used and to improve it.
-      Nothing is shared with or sold to anyone. <a href="/privacy#cookies">Read more</a></p>
+      {ads ? "If a Google ad brought you here, we also tell Google that the ad led to an enquiry, never your name, number or what you read." : "Nothing is shared with or sold to anyone."}{" "}
+      <a href="/privacy#cookies">How we use cookies</a></p>
     <div className="cookie-banner-actions">
       <button type="button" className="cookie-button quiet" onClick={() => choose(false)}>Only essential</button>
       <button type="button" className="cookie-button" onClick={() => choose(true)}>Accept</button>

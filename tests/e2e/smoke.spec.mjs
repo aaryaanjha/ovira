@@ -1,7 +1,7 @@
 // Quick checks that the main pages load in a real browser on desktop and phone.
 import { expect, test } from "@playwright/test";
 
-const pages = ["/", "/ivf-blog", "/myths", "/about", "/contact", "/privacy", "/terms", "/article/ivf-treatment-process"];
+const pages = ["/", "/ivf-blog", "/myths", "/about", "/contact", "/ivf-greater-noida-west", "/home-visit-fertility-consultation", "/privacy", "/terms", "/article/ivf-treatment-process"];
 
 for (const path of pages) {
   test("page " + path + " loads with one heading and no errors", async ({ page }) => {
@@ -21,6 +21,19 @@ test("the contact form explains what is missing instead of sending", async ({ pa
   await page.goto("/contact");
   await page.locator("#appointment-form button[type=submit]").click();
   await expect(page.locator("#consent-error")).toContainText("agree");
+});
+
+test("the look-alike domains redirect to the real one", async ({ request }) => {
+  for (const host of ["www.overascience.net", "overascience.in"]) {
+    const response = await request.get("/article/what-is-ivf", { maxRedirects: 0, headers: { Host: host } });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toBe("https://www.ovirascience.com/article/what-is-ivf");
+  }
+});
+
+test("a home visit can be requested with an area", async ({ page }) => {
+  await page.goto("/home-visit-fertility-consultation");
+  await expect(page.locator("#appointment-form [name=address]")).toBeVisible();
 });
 
 test("unknown addresses show the not-found page", async ({ page }) => {

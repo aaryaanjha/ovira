@@ -49,13 +49,12 @@ function GuideTable({ table }) {
 const paragraphs = text => String(text || "").split(/\n{2,}|\n/).map(part => part.trim()).filter(Boolean);
 
 function MidCta({ article, contact }) {
-  const links = contactLinks(contact);
-  const message = encodeURIComponent("Hello OVIRA, I read your guide \"" + article.title + "\" and would like to ask a question.");
+  const links = contactLinks(contact, "Hello OVIRA, I read your guide \"" + article.title + "\" and would like to ask a question.");
   return <aside className="gd-midcta" aria-label="Talk to the OVIRA care team">
     <p><strong>Have a question about your own situation?</strong> Our care team can answer questions and help you book a consultation with a fertility specialist.</p>
     <div className="gd-midcta-actions">
       <a className="button button-primary" href="#book-consultation">Request a call back</a>
-      <a className="gd-ghost" href={links.whatsapp + "?text=" + message} target="_blank" rel="nofollow noopener noreferrer">WhatsApp us</a>
+      <a className="gd-ghost" href={links.whatsapp} target="_blank" rel="nofollow noopener noreferrer">WhatsApp us</a>
       <a className="gd-ghost" href={links.phone}>Call {contact.phone}</a>
     </div>
   </aside>;

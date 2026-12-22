@@ -19,7 +19,7 @@ export default function SiteFooter({ contact, socials = [] }) {
           <div className="footer-column">
             <h3>Explore</h3>
             <a href="/">Home</a><a href="/myths">Myths &amp; Facts</a><a href="/ivf-blog">Blogs</a>
-            <a href="/about">About OVIRA</a>
+            <a href="/about">About OVIRA</a><a href="/ivf-greater-noida-west">IVF in Greater Noida West</a><a href="/home-visit-fertility-consultation">Home visits</a>
           </div>
           <div className="footer-column">
             <h3>Get in touch</h3>
