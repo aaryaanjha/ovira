@@ -73,3 +73,11 @@ test("the setup check says when the site runs far from its database", () => {
     assert.equal(checkRegion(""), null);
   });
 });
+
+test("pages built together share one database read", async () => {
+  const db = database(), prepare = db.prepare;
+  let reads = 0;
+  db.prepare = sql => { reads++; return prepare.call(db, sql); };
+  try { await Promise.all(Array.from({ length: 10 }, () => store.publicContact())); } finally { db.prepare = prepare; }
+  assert.equal(reads, 1);
+});
