@@ -91,6 +91,8 @@ Before deployment, run `npm run build` and `npm start`. Verify that a test appoi
    | `ADMIN_SESSION_SECRET` | From step 2 |
    | `APP_ORIGIN` | Your live site address, for example `https://www.ovirascience.com` (no trailing slash) |
 
+   Keep `regions` in [`vercel.json`](vercel.json) in the same city as the Supabase database (the build log prints the database region). The current database is in Seoul, so the site runs in `icn1`. If the database moves, for example to Mumbai, change it to `bom1`.
+
 4. **Redeploy** from Vercel → Deployments → ⋯ → **Redeploy**.
 5. **Check it:** send a test request from `/contact`, sign in at `/admin` and confirm it appears under Leads and Appointments. Upload an image under Media, verify it displays on the site, then edit and publish a test post to confirm database and Storage work together.
 

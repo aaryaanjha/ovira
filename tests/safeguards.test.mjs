@@ -21,6 +21,15 @@ const withEnv = (values, run) => {
   try { return run(); } finally { for (const name of Object.keys(values)) delete process.env[name]; }
 };
 
+// Runs first: the next test makes a read fail, which pauses reads for a few seconds.
+test("pages built together share one database read", async () => {
+  const db = database(), prepare = db.prepare;
+  let reads = 0;
+  db.prepare = sql => { reads++; return prepare.call(db, sql); };
+  try { await Promise.all(Array.from({ length: 10 }, () => store.publicContact())); } finally { db.prepare = prepare; }
+  assert.equal(reads, 1);
+});
+
 test("rows from another table are refused and the last good content is shown", async () => {
   const good = await store.publicContact();
   assert.equal(good.phone, defaultContact.phone);

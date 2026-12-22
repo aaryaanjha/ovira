@@ -1,6 +1,10 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adsConfig, adsHosts } from "./lib/ads.mjs";
+import { databaseRegion } from "./lib/environment.mjs";
+
+// Shown in the Vercel build log. "regions" in vercel.json should be the Vercel region in the same city.
+if (process.env.VERCEL === "1") console.log("Database region: " + (databaseRegion() || "unknown"));
 
 const redirects = [
   // Look-alike domains the company also owns. Without this they serve a second copy of the whole site.
