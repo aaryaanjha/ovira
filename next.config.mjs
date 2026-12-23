@@ -106,6 +106,9 @@ const nextConfig = {
       { source: "/admin", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/analytics", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/api/:path*", headers: [noindex] },
+      // Ovira Work in the browser. Checked again on every visit, so fixes reach tablets at once.
+      { source: "/work", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },
+      { source: "/work.webmanifest", headers: [noindex] },
       // The admin app's service worker must be re-checked on every visit so fixes reach installed apps.
       { source: "/admin-sw.js", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },
       { source: "/admin.webmanifest", headers: [noindex] },

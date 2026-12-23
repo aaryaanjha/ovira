@@ -58,6 +58,10 @@ final class PhoneLock {
     static boolean isOwner(Context context) { return policy(context).isDeviceOwnerApp(context.getPackageName()); }
     static boolean isPhoneApp(Context context) { return context.getSystemService(RoleManager.class).isRoleHeld(RoleManager.ROLE_DIALER); }
 
+    /** False on a tablet that cannot make calls. Client calls then ring the person's work phone. */
+    static boolean canCall(Context context) { return context.getSystemService(RoleManager.class).isRoleAvailable(RoleManager.ROLE_DIALER); }
+    static boolean isSetUp(Context context) { return !canCall(context) || isPhoneApp(context); }
+
     /** What the panel shows: "full", "kiosk" or "off". */
     static String state(Context context) {
         boolean pinned = context.getSystemService(ActivityManager.class).getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_LOCKED;
@@ -92,7 +96,7 @@ final class PhoneLock {
             policy.setPermissionGrantState(admin, context.getPackageName(), permission, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED));
         if (Build.VERSION.SDK_INT >= 33) step("notifications", () -> policy.setPermissionGrantState(admin, context.getPackageName(),
             Manifest.permission.POST_NOTIFICATIONS, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED));
-        if (Build.VERSION.SDK_INT >= 34 && !isPhoneApp(context)) step("phone app", () -> policy.setDefaultDialerApplication(context.getPackageName()));
+        if (Build.VERSION.SDK_INT >= 34 && !isSetUp(context)) step("phone app", () -> policy.setDefaultDialerApplication(context.getPackageName()));
         step("lock packages", () -> policy.setLockTaskPackages(admin, lockPackages(context)));
         // The clock and battery, the lock screen, and the power menu (restart and emergency) stay.
         step("lock features", () -> policy.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO
@@ -133,7 +137,8 @@ final class PhoneLock {
 
     /** This app, plus the phone's built-in dialer, which Android always uses for emergency calls. */
     static String[] lockPackages(Context context) {
-        String builtIn = context.getSystemService(TelecomManager.class).getSystemDialerPackage();
+        TelecomManager telecom = context.getSystemService(TelecomManager.class); // Missing on some tablets.
+        String builtIn = telecom == null ? null : telecom.getSystemDialerPackage();
         return builtIn == null || builtIn.equals(context.getPackageName())
             ? new String[] {context.getPackageName()} : new String[] {context.getPackageName(), builtIn};
     }
@@ -142,7 +147,7 @@ final class PhoneLock {
     static void pin(Activity activity) {
         boolean pinned = activity.getSystemService(ActivityManager.class).getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE;
         boolean may = policy(activity).isLockTaskPermitted(activity.getPackageName());
-        boolean want = may && new Store(activity).locked() && isPhoneApp(activity);
+        boolean want = may && new Store(activity).locked() && isSetUp(activity);
         if (want && !pinned) step("pin", activity::startLockTask);
         if (!want && pinned) step("unpin", activity::stopLockTask);
     }
