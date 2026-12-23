@@ -345,7 +345,7 @@ export default function Tracker({ ads = null, google = null }) {
   if (!banner) return null;
   return <section className="cookie-banner" role="region" aria-label="Cookie choice">
     <p><strong>Your privacy matters.</strong> We use cookies to understand how this site is used and to improve it.{" "}
-      {google ? "If you accept, Google Analytics also receives the pages you visit, never your name, number or what you type." : "Nothing is shared with or sold to anyone."}
+      {google ? "If you accept, Google Analytics and Google Ads also receive the pages you visit, never your name, number or what you type." : "Nothing is shared with or sold to anyone."}
       {ads ? " If a Google ad brought you here, we also tell Google that the ad led to an enquiry." : ""}{" "}
       <a href="/privacy#cookies">How we use cookies</a></p>
     <div className="cookie-banner-actions">

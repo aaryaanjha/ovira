@@ -109,7 +109,7 @@ If the schema or starter content changes in code, regenerate the SQL with `npm r
 
 Enquiries that arrive from a Google Ads click keep the click ID (`gclid`). In the admin panel, **Enquiries → Google Ads conversions** downloads a file with only those click IDs and times (no names or numbers). Upload it in Google Ads → Goals → Conversions → **Uploads**, using a conversion action named `Enquiry` (or add `&conversion=Your+name` to the download address). Upload at least weekly: Google accepts clicks up to 90 days old.
 
-To count enquiries, calls and WhatsApp taps automatically instead, set `GOOGLE_ADS_ID` and the three label variables (see `.env.example`) and redeploy. The tag loads only for visitors who came from a Google ad and accepted cookies, and never sends form contents or the page being read. Make only one of the two methods the *Primary* conversion for enquiries in Google Ads, otherwise each enquiry is counted twice.
+To count enquiries, calls and WhatsApp taps automatically instead, set `GOOGLE_ADS_ID` and the three label variables (see `.env.example`) and redeploy. The tag loads only for visitors who came from a Google ad and accepted cookies, and never sends form contents. Make only one of the two methods the *Primary* conversion for enquiries in Google Ads, otherwise each enquiry is counted twice.
 
 ## Google Tag Manager and Analytics
 
