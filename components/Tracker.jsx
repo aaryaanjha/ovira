@@ -1,12 +1,14 @@
 "use client";
 
 // First-party visitor analytics and the cookie choice banner. Events go only to our own
-// /api/track endpoint (lib/analytics.mjs). The only third-party script is the optional Google Ads
-// conversion tag, for consenting visitors who came from an ad (adConversions.js).
-// Never collected: anything typed into a form, names, phone numbers, emails or query strings.
+// /api/track endpoint (lib/analytics.mjs). Third-party scripts load only for visitors who accept:
+// Google Tag Manager and Analytics (googleTags.js), and the optional Google Ads conversion tag for
+// those who came from an ad (adConversions.js).
+// Never collected by our own tracker: anything typed into a form, names, phone numbers, emails or query strings.
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { chooseAds, countConversion, startAds } from "./adConversions";
+import { chooseGoogleTags, needsGoogleChoice, startGoogleTags } from "./googleTags";
 import { leadSource } from "./leadSource";
 
 const endpoint = "/api/track";
@@ -289,7 +291,7 @@ export function CookieSettingsLink() {
   return <button type="button" className="footer-cookie-link" onClick={() => window.dispatchEvent(new Event("ovira:cookie-settings"))}>Cookie settings</button>;
 }
 
-export default function Tracker({ ads = null }) {
+export default function Tracker({ ads = null, google = null }) {
   const pathname = usePathname();
   const tracker = useRef(null);
   const [banner, setBanner] = useState(false);
@@ -299,14 +301,17 @@ export default function Tracker({ ads = null }) {
     // from a later page is still credited to the ad. Nothing is sent until the form is submitted.
     leadSource();
     if (disabled()) return;
-    if (!readConsent()) setBanner(true);
+    // "Only essential" stays as chosen; an older "Accept" did not cover Google, so ask again.
+    if (!readConsent() || (readConsent() === "granted" && needsGoogleChoice(google))) setBanner(true);
+    // Before the ads tag below, so the consent defaults are set first.
+    startGoogleTags(google);
     const instance = createTracker();
     tracker.current = instance;
     instance.start(window.location.pathname);
     const open = () => setBanner(true);
     window.addEventListener("ovira:cookie-settings", open);
     return () => window.removeEventListener("ovira:cookie-settings", open);
-  }, []);
+  }, [google]);
 
   useEffect(() => {
     const instance = tracker.current;
@@ -332,14 +337,16 @@ export default function Tracker({ ads = null }) {
   function choose(granted) {
     try { localStorage.setItem(consentKey, granted ? "granted" : "denied"); } catch {}
     tracker.current?.setConsent(granted);
+    chooseGoogleTags(granted, google);
     chooseAds(granted, ads);
     setBanner(false);
   }
 
   if (!banner) return null;
   return <section className="cookie-banner" role="region" aria-label="Cookie choice">
-    <p><strong>Your privacy matters.</strong> We use our own cookies to understand how this site is used and to improve it.
-      {ads ? "If a Google ad brought you here, we also tell Google that the ad led to an enquiry, never your name, number or what you read." : "Nothing is shared with or sold to anyone."}{" "}
+    <p><strong>Your privacy matters.</strong> We use cookies to understand how this site is used and to improve it.{" "}
+      {google ? "If you accept, Google Analytics also receives the pages you visit, never your name, number or what you type." : "Nothing is shared with or sold to anyone."}
+      {ads ? " If a Google ad brought you here, we also tell Google that the ad led to an enquiry." : ""}{" "}
       <a href="/privacy#cookies">How we use cookies</a></p>
     <div className="cookie-banner-actions">
       <button type="button" className="cookie-button quiet" onClick={() => choose(false)}>Only essential</button>

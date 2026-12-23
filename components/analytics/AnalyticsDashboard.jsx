@@ -409,7 +409,7 @@ function Privacy({ onForget }) {
   return <div className="wa-grid">
     <Card title="Your data stays yours" wide>
       <ul className="wa-list">
-        <li>Everything is collected by our own website and stored in our own database. No Google Analytics, Facebook pixel or any other company receives it.</li>
+        <li>Everything on this page is collected by our own website and stored in our own database. Google Analytics runs separately, only for visitors who accept cookies, and its numbers will differ from these.</li>
         <li>Only the owner and the staff the owner allows can open this page. Every view, export and deletion is written to the activity log.</li>
         <li>Visitors are asked for cookie consent. Without it we keep anonymous counts only: no visitor ID, no IP and no city.</li>
         <li>Full IP addresses are never stored. We keep a masked IP (last part removed) and a one-way code to count unique networks.</li>
