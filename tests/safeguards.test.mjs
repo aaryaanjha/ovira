@@ -13,6 +13,7 @@ const { checkRegion, database, hasPersistentDatabase, isRemoteDatabase } = await
 const { supabaseStorageConfigured } = await import("../lib/storage.mjs");
 const { alertsConfigured } = await import("../lib/notify.mjs");
 const { adsConfig } = await import("../lib/ads.mjs");
+const { googleTagsConfig } = await import("../lib/google-tags.mjs");
 const { contactLinks, defaultContact } = await import("../lib/content.mjs");
 const store = await import("../lib/store.mjs");
 
@@ -72,6 +73,11 @@ test("the Google Ads tag needs a valid ID and label, and never runs on previews"
   const set = { GOOGLE_ADS_ID: "AW-123456789", GOOGLE_ADS_LEAD_LABEL: "abcDEF123" };
   withEnv(set, () => assert.equal(adsConfig().labels.lead, "abcDEF123"));
   withEnv({ ...set, VERCEL_ENV: "preview" }, () => assert.equal(adsConfig(), null));
+});
+
+test("Google Tag Manager and Analytics never run on previews", () => {
+  assert.deepEqual(googleTagsConfig(), { container: "GTM-WF5SMZXR", analytics: "G-ZZKCW4NYL9" });
+  withEnv({ VERCEL_ENV: "preview" }, () => assert.equal(googleTagsConfig(), null));
 });
 
 test("the setup check says when the site runs far from its database", () => {

@@ -66,3 +66,43 @@ test("an enquiry keeps the ad click and campaign from the landing page", async (
   expect(body).toMatchObject({ adClickType: "gclid", adClickId: "Cj0KCQiA_e2e-test_123", utmSource: "google", utmCampaign: "e2e" });
   await expect(page.locator("#appointment-form button[type=submit]")).toContainText("received");
 });
+
+test("Google tags load only after cookies are accepted, and stop when withdrawn", async ({ page, context }) => {
+  // Google is never contacted from tests: its scripts are answered with an empty file.
+  const loaded = [];
+  await context.route(/googletagmanager\.com|google-analytics\.com/, route => {
+    loaded.push(route.request().url());
+    return route.fulfill({ contentType: "text/javascript", body: "" });
+  });
+  const blocked = [];
+  page.on("console", message => { if (message.text().includes("Content Security Policy")) blocked.push(message.text()); });
+
+  await page.goto("/");
+  await expect(page.locator(".cookie-banner")).toContainText("Google Analytics");
+  expect(loaded).toEqual([]);
+
+  await page.getByRole("button", { name: "Accept", exact: true }).click();
+  await expect.poll(() => loaded).toEqual(["https://www.googletagmanager.com/gtm.js?id=GTM-WF5SMZXR"]);
+  const queue = await page.evaluate(() => window.dataLayer.map(item => item.event || [item[0], item[1]].join(" ")));
+  expect(queue[0]).toBe("consent default");
+  expect(queue.filter(item => item === "config G-ZZKCW4NYL9")).toHaveLength(1);
+  expect(queue).toContain("gtm.js");
+  expect(blocked).toEqual([]);
+
+  // Withdrawing removes the Analytics cookies, and the next page loads nothing from Google.
+  await page.evaluate(() => { document.cookie = "_ga=test; path=/"; });
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await page.getByRole("button", { name: "Only essential" }).click();
+  expect((await context.cookies()).filter(cookie => cookie.name.startsWith("_ga"))).toEqual([]);
+  loaded.length = 0;
+  await page.goto("/about");
+  await expect(page.locator("h1")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(loaded).toEqual([]);
+});
+
+test("someone who accepted before Google Analytics was added is asked again", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ovira_consent", "granted"));
+  await page.goto("/");
+  await expect(page.locator(".cookie-banner")).toBeVisible();
+});

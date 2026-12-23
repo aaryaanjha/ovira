@@ -110,6 +110,10 @@ Enquiries that arrive from a Google Ads click keep the click ID (`gclid`). In th
 
 To count enquiries, calls and WhatsApp taps automatically instead, set `GOOGLE_ADS_ID` and the three label variables (see `.env.example`) and redeploy. The tag loads only for visitors who came from a Google ad and accepted cookies, and never sends form contents or the page being read. Make only one of the two methods the *Primary* conversion for enquiries in Google Ads, otherwise each enquiry is counted twice.
 
+## Google Tag Manager and Analytics
+
+The Tag Manager container and Analytics 4 property IDs are in `lib/google-tags.mjs`. Both load on public pages only, after a visitor chooses **Accept** in the cookie notice, and never on previews, `/admin` or `/analytics`. The container already includes the Analytics property, so only one Google script is loaded and each visit is counted once. Do not paste a second Google snippet for the same IDs elsewhere. A tag from another company added in Tag Manager is blocked until its host is added to `googleTagsHosts`, and the privacy page must describe it first.
+
 ## Medical review and privacy contact
 
 Set `MEDICAL_REVIEWER_NAME`, `MEDICAL_REVIEWER_CREDENTIALS` and optionally `MEDICAL_REVIEWER_URL` in Vercel to show "Medically reviewed by …" on every article and in its structured data. Only name a clinician who has actually reviewed the articles. `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL` fill the grievance contact on the privacy page (DPDP Act); without them the site email is used.

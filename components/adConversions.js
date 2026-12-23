@@ -19,7 +19,12 @@ export function startAds(config) {
   if (!adClickId) return;
   active = config;
   window.dataLayer = window.dataLayer || [];
-  gtag("consent", "default", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "denied", analytics_storage: "denied" });
+  // googleTags.js may already have set the defaults for this page (Analytics on, advertising off).
+  // ad_user_data then stays denied: granting it lets the Tag Manager container look for names, phone
+  // numbers and emails on the page and send them to Google Ads in scrambled form.
+  const analytics = window.dataLayer.some(item => item[0] === "consent" && item[1] === "default");
+  if (analytics) gtag("consent", "update", { ad_storage: "granted" });
+  else gtag("consent", "default", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "denied", analytics_storage: "denied" });
   gtag("set", "allow_ad_personalization_signals", false);
   gtag("js", new Date());
   gtag("config", config.id, {

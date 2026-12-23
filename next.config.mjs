@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adsConfig, adsHosts } from "./lib/ads.mjs";
+import { googleTagsConfig, googleTagsHosts } from "./lib/google-tags.mjs";
 import { databaseRegion } from "./lib/environment.mjs";
 
 // Shown in the Vercel build log. "regions" in vercel.json should be the Vercel region in the same city.
@@ -56,16 +57,18 @@ const nextConfig = {
   async headers() {
     // Everything the site loads is first-party except admin-uploaded images, which redirect to
     // Supabase Storage. Next.js still needs inline scripts and styles, so those stay allowed.
-    // Google's hosts are allowed only while Google Ads conversion counting is switched on.
-    const ads = kind => adsConfig() ? " " + adsHosts[kind].join(" ") : "";
+    // Google's hosts are allowed only on public pages, and only for the Google tags switched on.
+    const google = kind => [...new Set([
+      ...(googleTagsConfig() ? googleTagsHosts[kind] : []), ...(adsConfig() ? adsHosts[kind] : []),
+    ])].map(host => " " + host).join("");
     const policy = allowFrames => [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'" + (allowFrames ? "" : ads("script")) + (production ? "" : " 'unsafe-eval'"),
+      "script-src 'self' 'unsafe-inline'" + (allowFrames ? "" : google("script")) + (production ? "" : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self'" + (allowFrames ? "" : ads("connect")),
-      "frame-src " + (allowFrames ? "'self'" : ads("frame").trim() || "'none'"),
+      "connect-src 'self'" + (allowFrames ? "" : google("connect")),
+      "frame-src " + (allowFrames ? "'self'" : google("frame").trim() || "'none'"),
       "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
