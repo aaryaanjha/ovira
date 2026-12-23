@@ -27,7 +27,7 @@ export default async function Home() {
   const heroSlides = slides.length ? slides : [{
     id: "consultation",
     image: "/assets/ivf-consultation.webp",
-    alt: "Fertility specialist listening during a consultation",
+    alt: "Indian woman listening to her husband as they talk over tea at home",
     caption: "Care that begins by listening",
   }];
   const wellbeingArticle = articles.find(article => article.id === "supporting-wellbeing");

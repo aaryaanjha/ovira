@@ -317,13 +317,13 @@ INSERT INTO myths
       (id, myth, fact, more, status, position, "createdAt", "updatedAt") VALUES ('myth-6', '“IVF always results in twins or multiple pregnancies.”', 'IVF does not always result in twins; the number of embryos transferred is an important factor in multiple pregnancy.', 'Transferring one embryo can significantly reduce the chance of twins while still offering a chance of pregnancy, although identical twins can rarely occur. Your fertility specialist can recommend an embryo transfer approach based on your individual circumstances and discuss its benefits and risks.', 'Published', 5, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO slides (id, image, alt, caption, enabled, position, "createdAt", "updatedAt")
-      VALUES ('consultation', '/assets/ivf-consultation.webp', 'Fertility specialist listening to a couple during a consultation', 'Care that begins by listening', 1, 0, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
+      VALUES ('consultation', '/assets/ivf-consultation.webp', 'Indian woman listening to her husband as they talk over tea at home', 'Care that begins by listening', 1, 0, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO slides (id, image, alt, caption, enabled, position, "createdAt", "updatedAt")
-      VALUES ('laboratory', '/assets/ivf-lab.webp', 'Embryologist working carefully in a modern IVF laboratory', 'Science guided by care', 1, 1, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
+      VALUES ('laboratory', '/assets/ivf-lab.webp', 'Scientist in a turban and white coat preparing samples in a laboratory', 'Science guided by care', 1, 1, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO slides (id, image, alt, caption, enabled, position, "createdAt", "updatedAt")
-      VALUES ('guidance', '/assets/ivf-guidance.webp', 'Fertility specialist reviewing personalized care options with a patient', 'Your journey, your next step', 1, 2, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
+      VALUES ('guidance', '/assets/ivf-guidance.webp', 'Indian couple in a kurta and saree walking together past flowering trees', 'Your journey, your next step', 1, 2, '2026-12-21T10:09:28.370Z', '2026-12-21T10:09:28.370Z') ON CONFLICT DO NOTHING;
 
 INSERT INTO contact (id, "companyName", address, phone, whatsapp, email, "mapsUrl")
     VALUES (1, 'Shree Shyam Srijan Services Private Limited', 'Plot No. 11, Office No. 319, Third Floor, Tower-3, Golden-i, Tech Zone-4, Greater Noida West, Gautam Buddha Nagar, Uttar Pradesh – 201318', '+91 97180 02755', '919718002755', 'info@ovirascience.com', '') ON CONFLICT DO NOTHING;
