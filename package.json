@@ -30,7 +30,7 @@
     "cross-spawn": "^7.0.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3"
   }
