@@ -1480,6 +1480,7 @@ a.admin-button {
   border-radius: 5px;
 }
 .admin-table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 .admin-table-wrap table,

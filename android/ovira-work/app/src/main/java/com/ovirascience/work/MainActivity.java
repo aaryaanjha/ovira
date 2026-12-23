@@ -1,0 +1,168 @@
+package com.ovirascience.work;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.NotificationManager;
+import android.app.role.RoleManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.telecom.TelecomManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * The app's one screen. Its layout is a page inside the app (assets/app.html) that cannot load
+ * anything from the internet; it asks for data through the Bridge below, and only for the resources
+ * listed there.
+ */
+public final class MainActivity extends Activity {
+    private static final String PAGE = "file:///android_asset/app.html";
+    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "logout"));
+    private static final int ASK_ROLE = 1, ASK_PERMISSIONS = 2;
+    private static MainActivity open;
+    private static boolean visible;
+    private WebView web;
+
+    static boolean visible() { return visible; }
+    static void refreshLock() { MainActivity screen = open; if (screen != null) screen.runOnUiThread(() -> PhoneLock.pin(screen)); }
+    static void callEnded() { MainActivity screen = open; if (screen != null) screen.tell("callEnded", ""); }
+
+    @SuppressLint("SetJavaScriptEnabled") // The page is part of this app and nothing else can load.
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        open = this;
+        web = new WebView(this);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setSaveFormData(false);
+        settings.setTextZoom(100);
+        web.setLongClickable(false);
+        web.setOnLongClickListener(view -> true); // No text menu with "Search" or "Share".
+        web.setHapticFeedbackEnabled(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return PAGE.equals(request.getUrl().toString()) ? null
+                    : new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "Phone");
+        setContentView(web);
+        web.loadUrl(PAGE);
+        askSetup();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        visible = true;
+        PhoneLock.apply(this);
+        PhoneLock.pin(this);
+        ShiftService.update(this);
+        tell("resumed", "");
+        String client = getIntent().getStringExtra("client");
+        if (client != null) { getIntent().removeExtra("client"); tell("openClient", client); }
+    }
+
+    @Override protected void onPause() { visible = false; super.onPause(); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); if (Intent.ACTION_DIAL.equals(intent.getAction())) tell("keypad", ""); }
+    @Override protected void onDestroy() { if (open == this) open = null; web.destroy(); super.onDestroy(); }
+    @Override public void onBackPressed() { tell("back", ""); }
+
+    // ---- First start: become the phone app and get the permissions (a company-owned phone gets them silently) ----
+
+    private void askSetup() {
+        if (!PhoneLock.isPhoneApp(this)) {
+            startActivityForResult(getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_DIALER), ASK_ROLE);
+            return;
+        }
+        List<String> missing = new ArrayList<>();
+        for (String permission : PhoneLock.PERMISSIONS) if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+        if (Build.VERSION.SDK_INT >= 33 && !getSystemService(NotificationManager.class).areNotificationsEnabled()) missing.add("android.permission.POST_NOTIFICATIONS");
+        if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), ASK_PERMISSIONS);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == ASK_ROLE && result == RESULT_OK) askSetup();
+        PhoneLock.pin(this);
+        tell("resumed", "");
+    }
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { tell("resumed", ""); }
+
+    // ---- Between the page and the phone ----
+
+    private void tell(String event, String value) {
+        runOnUiThread(() -> web.evaluateJavascript("window.fromPhone&&fromPhone(" + JSONObject.quote(event) + "," + JSONObject.quote(value) + ")", null));
+    }
+
+    private void reply(int id, Api.Reply reply) {
+        String json = JSONObject.quote(reply.json.toString()); // Quoted, so text from a client can never run as code.
+        runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript("window.phoneReply&&phoneReply(" + id + "," + reply.status + "," + json + ")", null); });
+    }
+
+    private final class Bridge {
+        private final Store store = new Store(MainActivity.this);
+        private final Api api = new Api(MainActivity.this);
+
+        @JavascriptInterface public String state() throws JSONException {
+            return new JSONObject().put("signedIn", !store.token().isEmpty()).put("phoneApp", PhoneLock.isPhoneApp(MainActivity.this))
+                .put("lock", PhoneLock.state(MainActivity.this)).toString();
+        }
+
+        @JavascriptInterface public void setup() { runOnUiThread(MainActivity.this::askSetup); }
+
+        @JavascriptInterface public void sync(int id) { App.WORK.execute(() -> reply(id, Sync.run(MainActivity.this))); }
+
+        @JavascriptInterface public void login(int id, String username, String password, String code) {
+            App.WORK.execute(() -> {
+                try {
+                    Api.Reply answer = api.post("login", api.withPhone(new JSONObject().put("username", username).put("password", password).put("code", code)));
+                    if (answer.ok()) {
+                        store.token(answer.data().getString("token"));
+                        reply(id, new Api.Reply(200, new JSONObject().put("data", true)));
+                    } else reply(id, answer);
+                } catch (JSONException error) { reply(id, new Api.Reply(0, Api.error("Something went wrong. Try again."))); }
+            });
+        }
+
+        @JavascriptInterface public void send(int id, String method, String resource, String query, String body) {
+            App.WORK.execute(() -> {
+                if (!RESOURCES.contains(resource)) { reply(id, new Api.Reply(0, Api.error("Not allowed."))); return; }
+                try {
+                    if (resource.equals("call")) store.expectCallUntil(System.currentTimeMillis() + 90000);
+                    Api.Reply answer = "GET".equals(method) ? api.get(resource + (query.isEmpty() ? "" : "?id=" + Uri.encode(query)))
+                        : api.post(resource, new JSONObject(body));
+                    if (resource.equals("call") && !answer.ok()) store.expectCallUntil(0);
+                    if (resource.equals("logout")) { store.token(""); store.onShift(false); ShiftService.update(MainActivity.this); }
+                    reply(id, answer);
+                } catch (JSONException error) { reply(id, new Api.Reply(0, Api.error("Something went wrong. Try again."))); }
+            });
+        }
+
+        /** The keypad. Checked here, not only on the page: nothing but an emergency number can be dialled. */
+        @JavascriptInterface public String emergency(String number) {
+            if (!Numbers.isEmergency(number)) return "Only emergency numbers can be dialled here.";
+            try {
+                getSystemService(TelecomManager.class).placeCall(Uri.fromParts("tel", Numbers.digits(number), null), new Bundle());
+                return "";
+            } catch (SecurityException error) { return "Allow phone calls first, then try again."; }
+        }
+    }
+}

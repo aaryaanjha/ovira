@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Work" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#fbf8f2</item>
+        <item name="android:colorAccent">#4a707a</item>
+        <item name="android:statusBarColor">#2c3e42</item>
+        <item name="android:navigationBarColor">#2c3e42</item>
+    </style>
+</resources>

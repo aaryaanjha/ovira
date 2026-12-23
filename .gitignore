@@ -7,6 +7,9 @@ node_modules/
 twa/.gradle/
 twa/build/
 twa/app/build/
+android/ovira-work/.gradle/
+android/ovira-work/build/
+android/ovira-work/app/build/
 *.jks
 *.apk
 test-results/

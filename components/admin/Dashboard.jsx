@@ -11,6 +11,7 @@ import Today from "./Today";
 import AnalyticsDashboard from "../analytics/AnalyticsDashboard";
 import InstallApp from "./InstallApp";
 import { CallingSettings, RolesPage } from "./Access";
+import StaffPhones from "./StaffPhones";
 import { Account, AuditLog, Loading, Overview, PartnerPortal, Reports, Settings, Users, useResource } from "./People";
 
 // Menu entries and the permission each needs. The server enforces the same rules.
@@ -20,7 +21,7 @@ const groups = [
   { title: "Website content", items: [["blogs", "Blogs", "content.edit", "▤"], ["myths", "Myths & Facts", "content.edit", "?"],
     ["testimonials", "Testimonials", "content.edit", "♡"], ["banners", "Homepage banners", "content.publish", "▧"],
     ["media", "Media library", "content.edit", "▧"], ["socials", "Social links", "content.publish", "◎"], ["contact", "Contact information", "contact.edit", "✉"]] },
-  { title: "Administration", items: [["users", "Staff", "users.manage", "◉"], ["roles", "Access by person", "ownerOnly", "⚿"],
+  { title: "Administration", items: [["users", "Staff", "users.manage", "◉"], ["phones", "Staff phones", "users.manage", "▯"], ["roles", "Access by person", "ownerOnly", "⚿"],
     ["calling", "Calling & WhatsApp", "settings.manage", "☎"], ["audit", "Activity log", "audit.view", "≡"], ["settings", "Settings", "settings.manage", "⚙"]] },
   { title: "You", items: [["account", "My account", "", "◉"]] },
 ];
@@ -169,6 +170,7 @@ export default function Dashboard({ user }) {
           <ContentPage tab={tab} user={user} onNotice={setNotice} onError={setError} />}
         {tab === "users" && <Users me={user} onOpenAccess={id => { open("roles"); setAccessFor(id); }} />}
         {tab === "roles" && <RolesPage personId={accessFor} onPersonChange={setAccessFor} />}
+        {tab === "phones" && <StaffPhones user={user} />}
         {tab === "calling" && <CallingSettings />}
         {tab === "audit" && <AuditLog />}
         {tab === "settings" && <Settings />}
