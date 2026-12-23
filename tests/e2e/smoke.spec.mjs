@@ -70,7 +70,7 @@ test("an enquiry keeps the ad click and campaign from the landing page", async (
 test("Google tags load only after cookies are accepted, and stop when withdrawn", async ({ page, context }) => {
   // Google is never contacted from tests: its scripts are answered with an empty file.
   const loaded = [];
-  await context.route(/googletagmanager\.com|google-analytics\.com/, route => {
+  await context.route(/googletagmanager\.com|google-analytics\.com|googlesyndication\.com/, route => {
     loaded.push(route.request().url());
     return route.fulfill({ contentType: "text/javascript", body: "" });
   });
@@ -88,6 +88,12 @@ test("Google tags load only after cookies are accepted, and stop when withdrawn"
   expect(queue.filter(item => item === "config G-ZZKCW4NYL9")).toHaveLength(1);
   expect(queue).toContain("gtm.js");
   expect(blocked).toEqual([]);
+
+  // The Ads tag inside the container reports to this address; the security policy must allow it,
+  // and must still refuse an address that is not on the list.
+  const reach = url => page.evaluate(address => fetch(address, { mode: "no-cors" }).then(() => true, () => false), url);
+  expect(await reach("https://pagead2.googlesyndication.com/ccm/collect")).toBe(true);
+  expect(await reach("https://example.com/")).toBe(false);
 
   // Withdrawing removes the Analytics cookies, and the next page loads nothing from Google.
   await page.evaluate(() => { document.cookie = "_ga=test; path=/"; });
