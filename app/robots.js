@@ -10,7 +10,7 @@ const searchAndAnswerCrawlers = [
 // Training crawlers: allowing them helps future AI models know the brand. Change to disallow
 // "/" here if OVIRA decides not to license its content for model training.
 const trainingCrawlers = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot"];
-const privatePaths = ["/admin", "/api/"];
+const privatePaths = ["/admin", "/api/", "/work"];
 
 export default function robots() {
   return {

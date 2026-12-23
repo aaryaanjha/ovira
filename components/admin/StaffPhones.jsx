@@ -7,12 +7,13 @@ import { Loading, useResource } from "./People";
 
 const statusWords = { pending: "Waiting for approval", approved: "Approved", blocked: "Blocked" };
 const lockWords = { full: "Fully locked", kiosk: "Kept on the app", off: "Not locked" };
+const isWeb = device => device.appVersion === "web";
 const workedFor = shift => {
   const minutes = Math.max(0, Math.round(((shift.endedAt ? Date.parse(shift.endedAt) : Date.now()) - Date.parse(shift.startedAt)) / 60000));
   return Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0") + " min";
 };
 
-// The company phones that run the Ovira Work app: approve, block and lock them, start or end a
+// The phones and tablets that run the Ovira Work app: approve, block and lock them, start or end a
 // shift, and set up the SMS, email and assignment messages that the app sends.
 export default function StaffPhones({ user }) {
   const [revision, setRevision] = useState(0);
@@ -36,25 +37,27 @@ export default function StaffPhones({ user }) {
     {notice && <p className="admin-notice" role="status">{notice}</p>}
     <Loading state={phones} label="staff phones">{data => <>
       <section className="admin-panel admin-editor">
-        <h2>Phones</h2>
-        <p>The app is for people with the Care executive role. A phone appears here the first time the Ovira Work app opens on it. It can do nothing until you approve it.</p>
-        {data.devices.length === 0 ? <p className="admin-hint">No phones yet.</p> : <div className="admin-table-wrap"><table>
-          <thead><tr><th scope="col">Phone</th><th scope="col">Used by</th><th scope="col">Status</th><th scope="col">Lock</th><th scope="col">Last seen</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
+        <h2>Phones and tablets</h2>
+        <p>The app is for people with the Care executive role. A company phone or tablet with the Android app appears here when the app first opens.
+          Any other device, such as an iPhone, iPad or personal phone, appears after someone signs in on it at <strong>ovirascience.com/work</strong>.
+          Nothing opens on a device until the owner approves it. Only company devices with the Android app can be locked.</p>
+        {data.devices.length === 0 ? <p className="admin-hint">No devices yet.</p> : <div className="admin-table-wrap"><table>
+          <thead><tr><th scope="col">Device</th><th scope="col">Used by</th><th scope="col">Status</th><th scope="col">Lock</th><th scope="col">Last seen</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{data.devices.map(device => <tr key={device.id}>
-            <td>{device.model || "Unknown phone"}<br /><small>App {device.appVersion || "?"} · added {dateTimeLabel(device.createdAt)}</small></td>
+            <td>{device.model || "Unknown phone"}<br /><small>{isWeb(device) ? "In the browser" : "App " + (device.appVersion || "?")} · added {dateTimeLabel(device.createdAt)}</small></td>
             <td>{device.person || "Nobody yet"}</td>
             <td><span className="admin-tag" data-status={device.status === "approved" ? "Active" : device.status === "pending" ? "New" : "Closed"}>{statusWords[device.status]}</span></td>
-            <td>{device.released ? "Given back" : lockWords[device.reportedLock] || "Not reported yet"}{!device.locked && !device.released && <><br /><small>Unlock requested</small></>}</td>
+            <td>{isWeb(device) ? "Cannot be locked" : device.released ? "Given back" : lockWords[device.reportedLock] || "Not reported yet"}{!isWeb(device) && !device.locked && !device.released && <><br /><small>Unlock requested</small></>}</td>
             <td>{dateTimeLabel(device.lastSeenAt)}</td>
             <td><div className="admin-post-actions">
-              {device.status !== "approved" && <button type="button" className="admin-button primary" onClick={() => change({ id: device.id, action: "approve" }, "Phone approved. The person can sign in now.")}>Approve</button>}
-              {device.status === "approved" && user.role === "owner" && !device.released && (device.locked
+              {device.status !== "approved" && user.role === "owner" && <button type="button" className="admin-button primary" onClick={() => change({ id: device.id, action: "approve" }, "Approved. The person can sign in now.")}>Approve</button>}
+              {device.status === "approved" && user.role === "owner" && !isWeb(device) && !device.released && (device.locked
                 ? <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "unlock" }, "The phone unlocks within a minute.",
                   "Unlock this phone? The person can open other apps until you lock it again.")}>Unlock</button>
                 : <button type="button" className="admin-button primary" onClick={() => change({ id: device.id, action: "lock" }, "The phone locks within a minute.")}>Lock</button>)}
-              {device.status !== "blocked" && <button type="button" className="admin-button danger" onClick={() => change({ id: device.id, action: "block" }, "Phone blocked and signed out.",
-                "Block this phone? It is signed out at once.")}>Block</button>}
-              {user.role === "owner" && (device.released
+              {device.status !== "blocked" && <button type="button" className="admin-button danger" onClick={() => change({ id: device.id, action: "block" }, "Blocked and signed out.",
+                "Block this device? It is signed out at once.")}>Block</button>}
+              {user.role === "owner" && !isWeb(device) && (device.released
                 ? <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "keep" }, "Saved.")}>Do not give back</button>
                 : <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "release" }, "The app gives up control of the phone within a minute.",
                   "Give this phone back for normal use? The app removes its lock and all restrictions. To lock it again the phone has to be reset.")}>Give back</button>)}

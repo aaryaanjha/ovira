@@ -20,7 +20,7 @@ export function accessPreview(role, keys, name = "") {
   const has = key => keys.includes(key);
   const who = (name || (role === "employee" ? "An " : "A ") + roleLabels[role]);
   if (has("app.only")) {
-    return who + " will use only the Ovira Work phone app: " + [has("leads.viewAssigned") && "their own clients, by name", has("calls.make") && "Call",
+    return who + " will use only the Ovira Work app: " + [has("leads.viewAssigned") && "their own clients, by name", has("calls.make") && "Call",
       has("whatsapp.send") && "WhatsApp", has("sms.send") && "SMS", has("mail.send") && "Mail"].filter(Boolean).join(", ") + ". They cannot sign in to this panel.";
   }
   const parts = ["Today"];

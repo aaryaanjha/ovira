@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.app.role.RoleManager;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -46,6 +47,8 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         open = this;
+        // Phones stay upright; a tablet may be used either way.
+        if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         web = new WebView(this);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -88,12 +91,12 @@ public final class MainActivity extends Activity {
     // ---- First start: become the phone app and get the permissions (a company-owned phone gets them silently) ----
 
     private void askSetup() {
-        if (!PhoneLock.isPhoneApp(this)) {
+        if (!PhoneLock.isSetUp(this)) {
             startActivityForResult(getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_DIALER), ASK_ROLE);
             return;
         }
         List<String> missing = new ArrayList<>();
-        for (String permission : PhoneLock.PERMISSIONS) if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+        if (PhoneLock.canCall(this)) for (String permission : PhoneLock.PERMISSIONS) if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
         if (Build.VERSION.SDK_INT >= 33 && !getSystemService(NotificationManager.class).areNotificationsEnabled()) missing.add("android.permission.POST_NOTIFICATIONS");
         if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), ASK_PERMISSIONS);
     }
@@ -122,7 +125,8 @@ public final class MainActivity extends Activity {
         private final Api api = new Api(MainActivity.this);
 
         @JavascriptInterface public String state() throws JSONException {
-            return new JSONObject().put("signedIn", !store.token().isEmpty()).put("phoneApp", PhoneLock.isPhoneApp(MainActivity.this))
+            return new JSONObject().put("signedIn", !store.token().isEmpty()).put("phoneApp", PhoneLock.isSetUp(MainActivity.this))
+                .put("calls", PhoneLock.canCall(MainActivity.this))
                 .put("lock", PhoneLock.state(MainActivity.this)).toString();
         }
 
@@ -158,6 +162,7 @@ public final class MainActivity extends Activity {
 
         /** The keypad. Checked here, not only on the page: nothing but an emergency number can be dialled. */
         @JavascriptInterface public String emergency(String number) {
+            if (!PhoneLock.canCall(MainActivity.this)) return "This tablet cannot make calls. Use a phone.";
             if (!Numbers.isEmergency(number)) return "Only emergency numbers can be dialled here.";
             try {
                 getSystemService(TelecomManager.class).placeCall(Uri.fromParts("tel", Numbers.digits(number), null), new Bundle());

@@ -112,3 +112,18 @@ test("someone who accepted before Google Analytics was added is asked again", as
   await page.goto("/");
   await expect(page.locator(".cookie-banner")).toBeVisible();
 });
+
+test("the care team's app opens in the browser, loads nothing else, and hides devices from strangers", async ({ page }) => {
+  const problems = [];
+  page.on("pageerror", error => problems.push(error.message));
+  page.on("console", message => { if (message.type() === "error" && !/403/.test(message.text())) problems.push(message.text()); });
+  const response = await page.goto("/work");
+  expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "SOS" })).toHaveCount(0);
+  await page.getByLabel("Username").fill("nobody");
+  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Incorrect username or password.");
+  expect(problems).toEqual([]);
+});

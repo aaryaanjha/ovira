@@ -1,6 +1,35 @@
-# Ovira Work, the staff phone app
+# Ovira Work, the care team's app
 
-The only app on a company phone. Staff call, WhatsApp, SMS and email clients through it, and see a
+## Which version for which device
+
+| Device | What to use | Can Ovira lock it? |
+| --- | --- | --- |
+| Company Android phone | The Android app (`ovira-work.apk`) | Yes, fully |
+| Company Android tablet | The same Android app. Calls ring the person's work phone | Yes, fully |
+| iPhone or iPad | `ovirascience.com/work`, added to the Home Screen | No |
+| Personal Android phone or tablet | `ovirascience.com/work`, installed from Chrome | No |
+| Computer | `ovirascience.com/work` | No |
+
+Do not put the Android app on a personal phone: it clears the phone's whole call history and rejects
+private calls. The browser version (`app/work/` in the website) shows the same screens from the same
+file, `assets/app.html`.
+
+On every device the owner has to approve it in **Staff phones** first, and clients appear by name only.
+
+**In the browser:**
+
+1. Open `ovirascience.com/work`. iPhone and iPad: in Safari, press Share, then **Add to Home Screen**.
+   Android: in Chrome, open the menu and press **Add to Home screen** or **Install app**.
+2. Open Ovira Work from the new icon and sign in. Do this only after step 1, because the icon counts as
+   its own device on an iPhone or iPad.
+3. The owner approves the device in **Staff phones**. Sign in again. It asks for the password every 12 hours.
+
+**What the browser version cannot do:** lock the device, stop screenshots, clear the call history (it
+shows the Ovira number, not the client's), block other calls, or alert about a new client while it is closed.
+
+# The Android app
+
+The only app on a company phone or tablet. Staff call, WhatsApp, SMS and email clients through it, and see a
 client's name but never the number or email address. The server side is `lib/staff-app.mjs`,
 `lib/client-messages.mjs`, `lib/recordings.mjs` and `app/api/staff/`; the owner's page is
 **Staff phones** in the admin panel.
@@ -15,9 +44,9 @@ client's name but never the number or email address. The server side is `lib/sta
 After an emergency call the phone accepts calls from any number for one hour, because the emergency
 services may ring back.
 
-## Set up a phone
+## Set up a phone or tablet
 
-The phone needs Android 10 or newer, a SIM with data, and no Google account yet (a new or freshly
+The phone needs Android 10 or newer, a SIM with data (a tablet can use Wi-Fi alone), and no Google account yet (a new or freshly
 reset phone). Connect to the office Wi-Fi before step 3, because settings are locked afterwards.
 
 1. In **Staff**, give the person an account with the Care executive role, and enter this phone's SIM number

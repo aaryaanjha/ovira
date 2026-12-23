@@ -131,7 +131,7 @@ describe("the phone", () => {
   });
 
   test("a care executive works in the phone app only, unless the owner allows the website panel", async () => {
-    await assert.rejects(auth.signIn({ username: "yash", password: staffPassword }), /phone app only/);
+    await assert.rejects(auth.signIn({ username: "yash", password: staffPassword }), /Ovira Work app only/);
     await users.saveUserOverrides(owner, { id: yash.id, overrides: { "app.only": "deny" } });
     const web = await auth.signIn({ username: "yash", password: staffPassword });
     assert.equal((await auth.currentUser(web)).username, "yash");
@@ -157,6 +157,49 @@ describe("the phone", () => {
     assert.equal((await api("sync", {})).data.shift.on, false);
     await app.changeStaffPhone(owner, { action: "shift-start", userId: yash.id });
     assert.equal((await app.staffPhones(owner)).people.find(person => person.id === yash.id).onShift, true);
+  });
+});
+
+describe("any other phone or tablet, in the browser", () => {
+  const tablet = randomBytes(32).toString("base64url");
+  const web = { device: tablet, model: "iPad (Safari)", appVersion: "web" };
+  const onList = async () => (await app.staffPhones(owner)).devices.find(item => item.model === "iPad (Safari)");
+
+  test("it reaches the owner's list only after the right password, with the person's name", async () => {
+    assert.equal((await api("device", web, { bearer: "" })).data.status, "new");
+    assert.equal((await signInFromPhone({ ...web, password: "wrong" })).status, 403);
+    assert.equal(await onList(), undefined);
+    const first = await signInFromPhone(web);
+    assert.match(first.error, /waiting for approval/);
+    assert.equal(first.data, undefined);
+    assert.equal((await onList()).person, "Yash");
+    assert.equal((await onList()).status, "pending");
+    assert.equal((await database().prepare("SELECT COUNT(*) AS count FROM sessions WHERE deviceId = 'new'").get()).count, 0);
+    assert.equal((await api("device", web, { bearer: "" })).data.status, "pending");
+  });
+
+  test("only the owner can approve a device, whatever switches someone else has", async () => {
+    await users.createUser(owner, { username: "head", name: "Head", role: "manager", password: staffPassword });
+    const head = (await users.listUsers(owner)).find(person => person.username === "head");
+    await users.saveUserOverrides(owner, { id: head.id, overrides: { "users.manage": "allow" } });
+    const manager = await auth.currentUser(await auth.signIn({ username: "head", password: staffPassword }));
+    const { id } = await onList();
+    assert.ok((await app.staffPhones(manager)).devices.length);
+    await assert.rejects(app.changeStaffPhone(manager, { id, action: "approve" }), leads.ForbiddenError);
+    assert.equal((await onList()).status, "pending");
+  });
+
+  test("after approval it works beside the phone, for half a day, until the owner blocks it", async () => {
+    const { id } = await onList();
+    await app.changeStaffPhone(owner, { id, action: "approve" });
+    const { token: bearer } = (await signInFromPhone(web)).data;
+    assert.equal((await api("sync", {}, { bearer })).data.user.name, "Yash");
+    assert.equal((await api("sync", {})).status, 200, "the phone stays signed in");
+    const session = await database().prepare("SELECT createdAt, expiresAt FROM sessions WHERE deviceId = ?").get(id);
+    assert.equal(Date.parse(session.expiresAt) - Date.parse(session.createdAt), 12 * 3600000);
+    await app.changeStaffPhone(owner, { id, action: "block" });
+    assert.equal((await api("sync", {}, { bearer })).status, 401);
+    assert.match((await signInFromPhone(web)).error, /blocked/);
   });
 });
 
