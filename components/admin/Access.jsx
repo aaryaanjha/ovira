@@ -18,6 +18,11 @@ function Switch({ checked, onChange, label, disabled }) {
 // A sentence like "An Employee will see: Today, their own enquiries, +91 98XXX XX321, Call, WhatsApp".
 export function accessPreview(role, keys, name = "") {
   const has = key => keys.includes(key);
+  const who = (name || (role === "employee" ? "An " : "A ") + roleLabels[role]);
+  if (has("app.only")) {
+    return who + " will use only the Ovira Work phone app: " + [has("leads.viewAssigned") && "their own clients, by name", has("calls.make") && "Call",
+      has("whatsapp.send") && "WhatsApp", has("sms.send") && "SMS", has("mail.send") && "Mail"].filter(Boolean).join(", ") + ". They cannot sign in to this panel.";
+  }
   const parts = ["Today"];
   if (has("dashboard.view")) parts.push("Dashboard");
   if (has("reports.view")) parts.push("Reports");
@@ -35,7 +40,7 @@ export function accessPreview(role, keys, name = "") {
   if (has("users.manage")) parts.push("staff accounts");
   if (has("settings.manage")) parts.push("Settings");
   if (has("audit.view")) parts.push("Activity log");
-  return (name || (role === "employee" ? "An " : "A ") + roleLabels[role]) + " will see: " + parts.join(", ") + ".";
+  return who + " will see: " + parts.join(", ") + ".";
 }
 
 // Access: "By person" (pick Yash, Deepak… and flip their own switches) and "Role templates"

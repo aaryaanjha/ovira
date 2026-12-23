@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Ovira Work</title>
+<style>
+:root { --ink: #2c3e42; --teal: #4a707a; --rose: #b3402e; --gold: #c5a059; --paper: #fbf8f2; --line: #e6ddd6; --soft: #5f6d70; --green: #2f7d4f; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+body { display: flex; flex-direction: column; }
+header { background: var(--ink); color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 12px; min-height: 60px; }
+header .grow { flex: 1; min-width: 0; }
+header strong { display: block; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header small { color: #cfdcdf; }
+header button { background: transparent; color: #fff; border: 1px solid #ffffff55; min-height: 44px; padding: 0 14px; border-radius: 22px; font: inherit; }
+header .back { border: 0; font-size: 26px; padding: 0 8px; min-width: 44px; margin-left: -8px; }
+.shift { background: var(--green); color: #fff; padding: 8px 16px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+main { flex: 1; overflow-y: auto; padding: 16px; }
+h1 { font-size: 22px; margin: 4px 0 8px; }
+h2 { font-size: 17px; margin: 20px 0 8px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--soft); font-size: 14px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+button.main, .send { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 27px; background: var(--teal); color: #fff; font: inherit; font-weight: 600; margin-top: 8px; }
+button.plain { display: block; width: 100%; min-height: 50px; border: 1px solid var(--teal); border-radius: 25px; background: transparent; color: var(--teal); font: inherit; font-weight: 600; margin-top: 10px; }
+button.red { background: var(--rose); }
+button:disabled { opacity: .5; }
+label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+input, textarea, select { display: block; width: 100%; margin-top: 4px; min-height: 50px; padding: 12px; border: 1px solid #cbbfb8; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 400; }
+textarea { min-height: 96px; resize: none; }
+.client { display: flex; width: 100%; text-align: left; font: inherit; color: inherit; align-items: center; gap: 12px; }
+.client .grow { flex: 1; min-width: 0; }
+.client strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; background: #e8eef0; color: var(--teal); white-space: nowrap; }
+.tag.late { background: #f8e4e0; color: var(--rose); }
+.tag.new { background: #f5ecd6; color: #7a5c17; }
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+.tabs button { flex: 1; min-height: 46px; border-radius: 23px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; padding: 0 12px; }
+.tabs button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.actions button { min-height: 76px; border: 0; border-radius: 16px; background: var(--teal); color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 2px; }
+.actions button:first-child { background: var(--green); }
+.actions svg { display: block; margin: 0 auto 4px; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.talk { list-style: none; padding: 0; margin: 0; }
+.talk li { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 0 36px 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.talk li.mine { margin: 0 0 8px 36px; background: #e8f0f1; }
+.talk li.note { margin: 0 0 8px; background: transparent; border-style: dashed; }
+.talk small { display: block; color: var(--soft); font-size: 12px; margin-top: 4px; }
+.error { background: #f8e4e0; color: #7d2a1c; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
+.notice { background: #e0eee4; color: #1f5a37; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 320px; margin: 12px auto; }
+.keys button { min-height: 68px; border-radius: 34px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 26px; color: var(--ink); }
+.dialled { text-align: center; font-size: 34px; min-height: 50px; letter-spacing: 3px; }
+.alarm { position: fixed; inset: 0; background: var(--ink); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 32px; text-align: center; z-index: 5; }
+.alarm h1 { font-size: 30px; }
+.center { max-width: 420px; margin: 0 auto; padding-top: 24px; }
+.brand { letter-spacing: .2em; color: var(--gold); font-weight: 700; }
+ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<script>
+"use strict";
+// The screens of Ovira Work. Data comes from the phone's own code (MainActivity.Bridge), which talks
+// to the Ovira server. The server sends names only, so there is no client number or address here.
+// Everything is added as text, never as HTML, because clients write some of it.
+(() => {
+  const waiting = new Map();
+  let nextId = 1;
+  const ask = start => new Promise(resolve => { const id = nextId++; waiting.set(id, resolve); start(id); });
+  window.phoneReply = (id, status, text) => {
+    const done = waiting.get(id);
+    waiting.delete(id);
+    let json = {};
+    try { json = JSON.parse(text); } catch {}
+    done?.({ ok: status >= 200 && status < 300, status, data: json.data, error: json.error || "Something went wrong. Try again.", needsCode: json.needsCode });
+  };
+  const send = (method, resource, query, body) => ask(id => Phone.send(id, method, resource, query || "", JSON.stringify(body || {})));
+
+  const state = { screen: "loading", home: null, client: null, tab: "todo", panel: "", error: "", notice: "", busy: false, needsCode: false, dial: "", offline: "", calling: "", drafts: {}, result: "" };
+
+  // ---- Small helpers for building the page ----
+  const add = (parent, children) => { for (const child of children.flat(9)) if (child !== null && child !== undefined && child !== false) parent.append(child); return parent; };
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value === undefined || value === false || value === null) continue;
+      if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+      else if (key === "class") node.className = value;
+      else if (key in node && key !== "list") node[key] = value;
+      else node.setAttribute(key, value);
+    }
+    return add(node, children);
+  }
+  const icons = {
+    call: "M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z",
+    whatsapp: "M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z",
+    sms: "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h10M7 13h6",
+    mail: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM2 7l10 7 10-7",
+  };
+  function icon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", icons[name]); svg.append(path);
+    return svg;
+  }
+  const fail = message => { state.error = message; state.notice = ""; draw(); };
+  const message = () => [state.error && el("p", { class: "error", role: "alert" }, state.error), state.notice && el("p", { class: "notice", role: "status" }, state.notice),
+    state.offline && !state.error && el("p", { class: "error" }, state.offline)];
+
+  // Typed text survives a redraw (the list refreshes every 30 seconds).
+  const draft = name => ({ value: state.drafts[name] || "", oninput: event => { state.drafts[name] = event.target.value; } });
+  const clearDrafts = prefix => { for (const key of Object.keys(state.drafts)) if (key.startsWith(prefix)) delete state.drafts[key]; };
+
+  async function act(work) {
+    if (state.busy) return;
+    state.busy = true; state.error = ""; state.notice = "";
+    draw();
+    try { await work(); } finally { state.busy = false; draw(); }
+  }
+
+  // ---- Getting data ----
+  async function refresh(quiet) {
+    const answer = await ask(id => Phone.sync(id));
+    const phone = JSON.parse(Phone.state());
+    if (!phone.signedIn) {
+      state.home = null; state.client = null; state.panel = ""; state.calling = "";
+      state.offline = answer.ok ? "" : answer.error;
+      state.pending = answer.ok ? answer.data.status : "";
+      if (state.screen !== "keypad") state.screen = "login";
+    } else if (answer.ok) {
+      state.offline = "";
+      state.home = answer.data;
+      if (["loading", "login"].includes(state.screen)) state.screen = "home";
+      if (!state.home.shift.on && state.screen === "client") { state.screen = "home"; state.client = null; }
+    } else state.offline = answer.error;
+    // Do not redraw while someone is typing or choosing.
+    if (!quiet || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) draw();
+  }
+
+  async function openClient(id, panel) {
+    await act(async () => {
+      if (state.client?.id !== id) clearDrafts("c:");
+      const answer = await send("GET", "client", id);
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.client = answer.data; state.screen = "client"; state.panel = panel || "";
+      const list = state.home?.newClients;
+      if (list) state.home.newClients = list.filter(item => item.id !== id);
+    });
+    document.querySelector("main")?.scrollTo(0, 0);
+  }
+  const showClient = answer => {
+    if (!answer.ok) { state.error = answer.error; return false; }
+    state.client = answer.data; state.panel = "";
+    clearDrafts("c:");
+    return true;
+  };
+
+  async function call(id) {
+    await act(async () => {
+      const answer = await send("POST", "call", "", { leadId: id });
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.calling = answer.data.name;
+      setTimeout(() => { if (state.calling) { state.calling = ""; draw(); } }, 45000);
+    });
+  }
+
+  // ---- Screens ----
+  const header = (title, sub, back, ...more) => el("header", {}, back && el("button", { class: "back", "aria-label": "Back", onclick: back }, "‹"),
+    el("div", { class: "grow" }, el("strong", {}, title), sub && el("small", {}, sub)), more);
+  const sos = () => el("button", { onclick: () => { state.from = state.screen; state.screen = "keypad"; state.dial = ""; state.error = ""; draw(); } }, "SOS");
+
+  function login() {
+    const phone = JSON.parse(Phone.state());
+    return [header("Ovira Work", "", null, sos()), el("main", {}, el("div", { class: "center" }, el("p", { class: "brand" }, "OVIRA"), message(),
+      !phone.phoneApp && el("div", { class: "card" }, el("p", {}, "This phone has to use Ovira Work as its phone app, so that Ovira calls open here."), el("button", { class: "main", onclick: () => Phone.setup() }, "Set as phone app")),
+      state.pending === "blocked" ? el("p", {}, "This phone is blocked. Please ask the owner.")
+        : state.pending === "pending" ? [el("h1", {}, "Waiting for approval"), el("p", {}, "The owner has to approve this phone in the Ovira panel, under Staff phones."), el("button", { class: "plain", onclick: () => act(() => refresh()) }, "Check again")]
+          : el("form", { onsubmit: event => {
+              event.preventDefault();
+              const form = new FormData(event.target);
+              void act(async () => {
+                const answer = await ask(id => Phone.login(id, form.get("username"), form.get("password"), form.get("code") || ""));
+                if (!answer.ok) { state.needsCode = Boolean(answer.needsCode); state.error = answer.error; return; }
+                state.needsCode = false; clearDrafts("l:");
+                await refresh();
+              });
+            } }, el("h1", {}, "Sign in"),
+            el("label", {}, "Username", el("input", { name: "username", required: true, maxLength: 64, autocapitalize: "none", autocomplete: "off", ...draft("l:name") })),
+            el("label", {}, "Password", el("input", { name: "password", type: "password", required: true, maxLength: 200, autocomplete: "off", ...draft("l:pass") })),
+            state.needsCode && el("label", {}, "6-digit code", el("input", { name: "code", inputMode: "numeric", maxLength: 6, ...draft("l:code") })),
+            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))))];
+  }
+
+  function rules() {
+    return [header("Phone rules", state.home.user.name, null, sos()), el("main", {}, message(), el("div", { class: "card" }, el("p", {}, "This phone belongs to Ovira and is only for work."),
+      el("ul", { class: "rules" }, ["All client calls, WhatsApp messages, SMS and emails go through this app and Ovira keeps a record of them. Calls may be recorded.",
+        "You see a client's name, not their phone number or email address. Do not ask for them or share your own.",
+        "Other apps, normal calls and settings are switched off. Emergency numbers always work, with the SOS button.",
+        "Your shift start and end times are saved. Outside your shift this app shows no clients.",
+        "Please do not use this phone for private matters."].map(text => el("li", {}, text)))),
+      el("button", { class: "main", disabled: state.busy, onclick: () => act(async () => { const answer = await send("POST", "policy"); if (!answer.ok) state.error = answer.error; await refresh(); }) }, "I have read this and I agree"),
+      signOutButton())];
+  }
+  const signOutButton = () => el("button", { class: "plain", onclick: () => act(async () => { await send("POST", "logout"); clearDrafts(""); await refresh(); }) }, "Sign out");
+  const setShift = on => act(async () => { const answer = await send("POST", "shift", "", { on }); if (!answer.ok) state.error = answer.error; await refresh(); });
+
+  function offShift() {
+    return [header("Hello " + state.home.user.name, "Shift is off", null, sos()), el("main", {}, el("div", { class: "center" }, message(), el("h1", {}, "Start your shift"),
+      el("p", {}, "Your clients appear when your shift starts."), el("button", { class: "main", disabled: state.busy, onclick: () => setShift(true) }, "Start shift"), signOutButton()))];
+  }
+
+  const waited = since => { const minutes = Math.max(0, Math.round((Date.now() - Date.parse(since)) / 60000)); return minutes < 60 ? minutes + " min" : minutes < 1440 ? Math.floor(minutes / 60) + " h" : Math.floor(minutes / 1440) + " days"; };
+  function clientRow(item) {
+    const tag = item.waitingSince ? ["new", "New, waiting " + waited(item.waitingSince)] : item.unread ? ["new", "Replied"] : item.overdue ? ["late", "Overdue"] : item.due ? ["", "Today"] : null;
+    return el("button", { class: "card client", onclick: () => openClient(item.id) }, el("span", { class: "grow" }, el("strong", {}, item.name), el("span", { class: "muted" }, [item.city, item.when || item.status].filter(Boolean).join(" · "))),
+      tag && el("span", { class: "tag " + tag[0] }, tag[1]));
+  }
+  function home() {
+    const { clients, results, doneToday, shift, user } = state.home;
+    const todo = clients.filter(item => item.waitingSince || item.unread || item.due);
+    const list = state.tab === "todo" ? todo : clients;
+    return [header("Hello " + user.name, doneToday + (doneToday === 1 ? " client" : " clients") + " contacted today", null, sos()),
+      el("div", { class: "shift" }, el("span", {}, "Shift on since " + new Date(shift.since).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }))),
+      el("main", {}, message(),
+        results.map(item => el("div", { class: "card" }, el("p", {}, "How did the call with " + item.name + " go?"), el("button", { class: "main", onclick: () => { state.result = item.id; void openClient(item.clientId, "result"); } }, "Save the result"))),
+        el("div", { class: "tabs" }, [["todo", "To do (" + todo.length + ")"], ["all", "All clients (" + clients.length + ")"]].map(([key, label]) =>
+          el("button", { "aria-pressed": String(state.tab === key), onclick: () => { state.tab = key; draw(); } }, label))),
+        list.map(clientRow), !list.length && el("p", { class: "muted" }, state.tab === "todo" ? "Nothing to do right now." : "No clients are assigned to you yet."),
+        el("button", { class: "plain", disabled: state.busy, onclick: () => { state.confirm ? (state.confirm = false, setShift(false)) : (state.confirm = true, setTimeout(() => { state.confirm = false; draw(); }, 5000), draw()); } }, state.confirm ? "Tap again to end your shift" : "End shift"))];
+  }
+
+  const kinds = { call: "Call", whatsapp: "WhatsApp", sms: "SMS", email: "Email", note: "Note" };
+  function clientPage() {
+    const client = state.client;
+    const open = panel => () => { state.panel = state.panel === panel ? "" : panel; state.error = ""; state.notice = ""; draw(); };
+    const pending = state.home?.results.find(item => item.id === state.result) || state.home?.results.find(item => item.clientId === client.id);
+    return [header(client.name, client.ref, goHome, sos()), el("main", {}, message(),
+      el("div", { class: "actions" },
+        el("button", { disabled: state.busy || !client.call, onclick: () => call(client.id) }, icon("call"), "Call"),
+        el("button", { disabled: !client.whatsapp.on, onclick: open("whatsapp") }, icon("whatsapp"), "WhatsApp"),
+        el("button", { disabled: !client.sms.on, onclick: open("sms") }, icon("sms"), "SMS"),
+        el("button", { disabled: !client.mail.on, onclick: open("mail") }, icon("mail"), "Mail")),
+      pending && state.panel !== "result" && el("button", { class: "main", onclick: open("result") }, "Save the result of your call"),
+      state.panel === "whatsapp" && whatsappPanel(client), state.panel === "sms" && smsPanel(client), state.panel === "mail" && mailPanel(client),
+      state.panel === "result" && pending && resultPanel(pending),
+      el("div", { class: "card" }, [["Status", client.status], ["Next date", client.followUp || "Not set"], ["City", client.city], ["Prefers", client.prefers], ["Asked for", client.preferred], ["Their message", client.message]]
+        .filter(([, value]) => value).map(([label, value]) => el("p", {}, el("span", { class: "muted" }, label), el("br"), value))),
+      el("h2", {}, "History"), el("ul", { class: "talk" }, client.history.map(item => el("li", { class: item.kind === "note" ? "note" : item.mine ? "mine" : "" },
+        item.subject && el("strong", {}, item.subject + "\n"), item.text, el("small", {}, [kinds[item.kind], item.who, item.when, item.kind === "note" || item.kind === "call" ? "" : item.status].filter(Boolean).join(" · "))))),
+      !client.history.length && el("p", { class: "muted" }, "Nothing yet. Press Call to start."))];
+  }
+  const submit = (resource, body, notice) => act(async () => { if (showClient(await send("POST", resource, "", body()))) { state.notice = notice; void refresh(true); } });
+
+  function whatsappPanel(client) {
+    return el("div", { class: "card" }, client.whatsapp.canType
+      ? el("form", { onsubmit: event => { event.preventDefault(); void submit("whatsapp", () => ({ leadId: client.id, text: state.drafts["c:wa"] }), "WhatsApp sent."); } },
+        el("label", {}, "WhatsApp to " + client.name, el("textarea", { required: true, maxLength: 2000, ...draft("c:wa") })), el("button", { class: "send", disabled: state.busy }, "Send"))
+      : [el("p", {}, client.whatsapp.template ? "WhatsApp allows free typing only for 24 hours after the client writes. Send the opening message first." : "WhatsApp allows typing only for 24 hours after the client writes, and no opening message is set up yet."),
+        client.whatsapp.template && el("button", { class: "send", disabled: state.busy, onclick: () => submit("whatsapp", () => ({ leadId: client.id, template: true }), "Opening message sent.") }, "Send opening message")]);
+  }
+  function smsPanel(client) {
+    return client.sms.templates.map(item => el("div", { class: "card" }, el("strong", {}, item.name), el("p", { class: item.problem ? "muted" : "" }, item.problem || item.text),
+      !item.problem && el("button", { class: "send", disabled: state.busy, onclick: () => submit("sms", () => ({ leadId: client.id, templateId: item.id }), "SMS sent.") }, "Send this SMS")));
+  }
+  function mailPanel(client) {
+    return el("form", { class: "card", onsubmit: event => { event.preventDefault(); void submit("mail", () => ({ leadId: client.id, subject: state.drafts["c:subject"], text: state.drafts["c:mail"] }), "Email sent."); } },
+      el("label", {}, "Subject", el("input", { required: true, maxLength: 200, ...draft("c:subject") })), el("label", {}, "Email to " + client.name, el("textarea", { required: true, maxLength: 8000, rows: 7, ...draft("c:mail") })),
+      el("button", { class: "send", disabled: state.busy }, "Send email"));
+  }
+  function resultPanel(pending) {
+    const outcome = state.drafts["c:outcome"] || "", lost = outcome === "Not interested";
+    const pick = name => ({ value: state.drafts[name] || "", onchange: event => { state.drafts[name] = event.target.value; draw(); } });
+    const choose = (name, options) => { const box = el("select", { required: true, onchange: pick(name).onchange }, el("option", { value: "" }, "Choose…"), options.map(value => el("option", { value }, value))); box.value = state.drafts[name] || ""; return box; };
+    return el("form", { class: "card", onsubmit: event => { event.preventDefault(); void submit("result", () => ({ id: pending.id, outcome, note: state.drafts["c:note"], followUpAt: lost ? "" : state.drafts["c:next"], lostReason: state.drafts["c:reason"] }), "Result saved."); } },
+      el("h2", {}, "Result of the call"), el("label", {}, "What happened", choose("c:outcome", state.home.outcomes)),
+      lost && el("label", {}, "Reason", choose("c:reason", state.home.reasons)),
+      el("label", {}, "Remark (no medical details)", el("textarea", { required: true, maxLength: 1000, ...draft("c:note") })),
+      !lost && el("label", {}, outcome === "Booked" ? "Appointment date and time" : "Next date and time", el("input", { type: "datetime-local", required: true, ...draft("c:next") })),
+      el("button", { class: "send", disabled: state.busy }, "Save result"));
+  }
+
+  function keypad() {
+    const press = key => () => { state.dial = (state.dial + key).slice(0, 5); state.error = ""; draw(); };
+    const dial = number => { const problem = Phone.emergency(number); if (problem) fail(problem); };
+    return [header("Emergency call", "Only emergency numbers work", goBack), el("main", {}, message(),
+      el("div", { class: "actions" }, [["112", "All help"], ["100", "Police"], ["102", "Ambulance"], ["101", "Fire"]].map(([number, label]) => el("button", { class: "red", style: "background:#b3402e", onclick: () => dial(number) }, number, el("br"), label))),
+      el("p", { class: "dialled", "aria-live": "polite" }, state.dial || " "), el("div", { class: "keys" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(key => el("button", { onclick: press(key) }, key)),
+        el("button", { "aria-label": "Delete", onclick: () => { state.dial = state.dial.slice(0, -1); draw(); } }, "⌫"), el("button", { onclick: press("0") }, "0"), el("span")),
+      el("button", { class: "main red", disabled: !state.dial, onclick: () => dial(state.dial) }, "Call"))];
+  }
+
+  function goHome() { state.screen = "home"; state.client = null; state.panel = ""; state.error = ""; state.notice = ""; state.result = ""; clearDrafts("c:"); draw(); void refresh(true); }
+  function goBack() { state.error = ""; state.screen = state.from && state.from !== "keypad" ? state.from : "loading"; draw(); void refresh(true); }
+
+  function draw() {
+    const scroll = document.querySelector("main")?.scrollTop || 0, before = drawn;
+    let page;
+    if (state.screen === "keypad") page = keypad();
+    else if (state.screen === "loading" && !state.home) page = [header("Ovira Work", "", null, sos()), el("main", {}, message(), el("p", { class: "muted" }, "Loading…"))];
+    else if (state.screen === "login" || !state.home) page = login();
+    else if (!state.home.policyAccepted) page = rules();
+    else if (!state.home.shift.on) page = offShift();
+    else if (state.screen === "client" && state.client) page = clientPage();
+    else page = home();
+    drawn = state.screen + (state.client?.id || "") + state.tab;
+    const fresh = state.home?.shift.on && state.screen !== "keypad" && state.home.newClients[0];
+    document.body.replaceChildren(...page.flat(9).filter(Boolean),
+      ...(state.calling ? [el("div", { class: "alarm", role: "alertdialog" }, el("h1", {}, "Calling " + state.calling), el("p", {}, "This phone rings in a few seconds and connects you."), el("button", { class: "plain", style: "color:#fff;border-color:#fff", onclick: () => { state.calling = ""; draw(); } }, "Close"))]
+        : fresh ? [el("div", { class: "alarm", role: "alertdialog" }, el("p", { class: "brand" }, "NEW CLIENT"), el("h1", {}, fresh.name), el("p", {}, "This client is now yours. Please call within 10 minutes."), el("button", { class: "main", disabled: state.busy, onclick: () => openClient(fresh.id) }, "Open"))] : []));
+    if (drawn === before) document.querySelector("main")?.scrollTo(0, scroll);
+  }
+  let drawn = "";
+
+  // Called by the phone's own code.
+  window.fromPhone = (event, value) => {
+    if (event === "back") { if (state.screen === "keypad") goBack(); else if (state.panel) { state.panel = ""; draw(); } else if (state.screen === "client") goHome(); }
+    if (event === "keypad") { state.from = state.screen; state.screen = "keypad"; state.dial = ""; draw(); }
+    if (event === "resumed") void refresh(true);
+    if (event === "openClient" && state.home?.shift.on) void openClient(value);
+    if (event === "callEnded") {
+      state.calling = ""; draw();
+      // The provider reports the end of the call a few seconds later; then the result can be saved.
+      for (const delay of [3000, 9000, 20000]) setTimeout(() => refresh(true), delay);
+    }
+  };
+  draw();
+  void refresh();
+  setInterval(() => { if (!document.hidden && !state.busy) void refresh(true); }, 30000);
+})();
+</script>
+</body>
+</html>
