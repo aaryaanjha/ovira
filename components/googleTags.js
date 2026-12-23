@@ -1,9 +1,9 @@
 // Loads Google Tag Manager and Google Analytics 4 (IDs in lib/google-tags.mjs).
 // Rules kept here on purpose, because this is a health website:
-// - only for visitors who accepted cookies after being told about Google Analytics;
+// - only for visitors who accepted cookies after being told about Google Analytics and Google Ads;
 // - no advertising cookies, audiences or personalisation;
 // - nothing from the forms is passed to Google by this code.
-const consentKey = "ovira_consent_google";
+const consentKey = "ovira_consent_google_2";
 let active = null;
 
 function gtag() { window.dataLayer.push(arguments); }
@@ -34,7 +34,8 @@ export function startGoogleTags(config) {
   document.head.append(script);
 }
 
-// Visitors who accepted before Google Analytics was added were told nothing is shared, so ask again.
+// Visitors who accepted before Google Analytics and Google Ads were both named are asked again.
+// If what Google receives changes, change the number in consentKey so everyone is asked again.
 export const needsGoogleChoice = config => Boolean(config) && !choice();
 
 export function chooseGoogleTags(granted, config) {

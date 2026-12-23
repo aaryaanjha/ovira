@@ -1,8 +1,8 @@
 // Tells Google Ads that an ad led to an enquiry, a call or a WhatsApp chat (see lib/ads.mjs).
 // Rules kept here on purpose, because this is a health website:
 // - only visitors who clicked a Google ad and accepted cookies after being told about this;
-// - Google gets the ad click reference and the kind of contact, never the page being read, the
-//   form contents, a name or a phone number;
+// - this tag sends the ad click reference and the kind of contact, never the form contents, a name
+//   or a phone number (Google already receives page addresses through googleTags.js);
 // - no advertising audiences or remarketing.
 import { leadSource } from "./leadSource";
 
