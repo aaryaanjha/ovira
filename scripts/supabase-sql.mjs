@@ -55,6 +55,11 @@ values ('ovira-media', 'ovira-media', true, 5242880, array['image/jpeg', 'image/
 on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+-- 7. Private bucket for call recordings. Never make this one public: only the website's server reads it.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('ovira-recordings', 'ovira-recordings', false, 52428800)
+on conflict (id) do update set public = false;
+
 commit;
 `;
 

@@ -94,7 +94,7 @@ export default function Today({ user, onNavigate, onOpenLead }) {
       </div>
 
       {data.tasks && <section className="today-section">
-        <h2>{user.role === "employee" ? "Your calls for today" : "Needs someone today"}</h2>
+        <h2>{["employee", "care_executive"].includes(user.role) ? "Your calls for today" : "Needs someone today"}</h2>
         {data.tasks.length ? data.tasks.map(task => <TaskCard key={task.id} task={task} canTake={Boolean(data.team)}
           canCall={can(user, "calls.make")} canWhatsApp={can(user, "whatsapp.send")} onCall={call}
           onAction={action} onOpen={item => onOpenLead({ q: item.referralId, id: item.id })} />)

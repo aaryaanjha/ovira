@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ovira Work</string>
+    <!-- The website that runs the admin panel. Everything the app does goes through it. -->
+    <string name="server" translatable="false">https://www.ovirascience.com</string>
+</resources>

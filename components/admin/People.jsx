@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dateLabel, dateTimeLabel, istDay, partnerStatuses } from "../../lib/content.mjs";
-import { assignableRoles, roleAccess, roleLabels } from "../../lib/roles.mjs";
+import { assignableRoles, leadStaffRoles, roleAccess, roleLabels } from "../../lib/roles.mjs";
 import { request } from "./request";
 import { ContactPanel } from "./Contact";
 
@@ -242,7 +242,7 @@ export function Users({ me, onOpenAccess }) {
             }}>
               <label className="grow">Move their open enquiries to<select name="to" defaultValue="">
                 <option value="">Nobody (unassigned)</option>
-                {users.filter(other => other.id !== person.id && other.active && ["owner", "manager", "employee"].includes(other.role))
+                {users.filter(other => other.id !== person.id && other.active && leadStaffRoles.includes(other.role))
                   .map(other => <option key={other.id} value={other.id}>{other.name || other.username}</option>)}
               </select></label>
               <button type="submit" className="admin-button quiet">Move enquiries</button>
@@ -361,7 +361,7 @@ export function Settings() {
         setError("");
         try { await request("settings", "PATCH", { autoAssign: event.target.checked }); setMessage("Saved."); setRevision(value => value + 1); }
         catch (saveError) { setError(saveError.message); }
-      }} /> Give each new enquiry to the active employee with the fewest open enquiries</label>
+      }} /> Give each new enquiry to the active employee or care executive with the fewest open enquiries</label>
     </section>
     <section className="admin-panel admin-editor">
       <h2>Email alerts</h2>

@@ -120,6 +120,16 @@ export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
       </div>)}
     </div>}
 
+    {data?.written.length > 0 && <details className="contact-calls">
+      <summary>SMS and email ({data.written.length})</summary>
+      <ol className="contact-messages">
+        {data.written.map(item => <li key={item.id} className={item.direction === "in" ? "in" : "out"}>
+          <p>{item.subject && <><strong>{item.subject}</strong><br /></>}<span style={{ whiteSpace: "pre-wrap" }}>{item.body}</span></p>
+          <small>{item.channel === "sms" ? "SMS" : "Email"} · {item.direction === "in" ? "Client" : item.username} · {dateTimeLabel(item.at)} · {item.status}</small>
+        </li>)}
+      </ol>
+    </details>}
+
     {data?.calls.length > 0 && <details className="contact-calls">
       <summary>Calls ({data.calls.length})</summary>
       <ul>
@@ -127,6 +137,9 @@ export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
           <span>{item.direction === "in" ? "Patient called back" : "Call by " + item.username} · {dateTimeLabel(item.startedAt)}</span>
           <span>{callWords[item.status] || item.status}{item.durationSec ? " · " + minutes(item.durationSec) : ""}{item.outcome ? " · " + item.outcome : ""}</span>
           {item.hasRecording && <audio controls preload="none" src={"/api/admin/recording?id=" + encodeURIComponent(item.id)} />}
+          {item.canDeleteRecording && <button type="button" className="admin-button danger" disabled={busy} onClick={() => {
+            if (window.confirm("Delete this recording for good? This cannot be undone.")) void act("recordings", "DELETE", { id: item.id }, "Recording deleted.");
+          }}>Delete recording</button>}
         </li>)}
       </ul>
     </details>}

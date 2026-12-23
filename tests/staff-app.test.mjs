@@ -1,0 +1,316 @@
+// The staff phone app's server side: approved phones only, clients' numbers and addresses never in
+// an answer, and calls, WhatsApp, SMS and email that go out through Ovira's own accounts.
+// Providers are replaced by stand-ins; nothing here reaches the internet.
+import { after, before, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import net from "node:net";
+import { randomBytes, randomUUID, scryptSync } from "node:crypto";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const password = "Owner-" + randomBytes(9).toString("base64url") + "1", salt = randomBytes(16);
+process.env.OVIRA_DB_PATH = path.join(mkdtempSync(path.join(tmpdir(), "ovira-staff-")), "test.sqlite");
+process.env.ADMIN_USERNAME = "owner@example.test";
+process.env.ADMIN_PASSWORD_HASH = salt.toString("hex") + ":" + scryptSync(password, salt, 64).toString("hex");
+process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString("hex");
+for (const name of ["DATABASE_URL", "POSTGRES_URL", "VERCEL", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) delete process.env[name];
+
+const { database } = await import("../lib/database.mjs");
+const auth = await import("../lib/auth.mjs");
+const leads = await import("../lib/leads.mjs");
+const users = await import("../lib/users.mjs");
+const roles = await import("../lib/roles.mjs");
+const telephony = await import("../lib/telephony.mjs");
+const messages = await import("../lib/client-messages.mjs");
+const recordings = await import("../lib/recordings.mjs");
+const app = await import("../lib/staff-app.mjs");
+const { hideContacts } = await import("../lib/privacy.mjs");
+const route = await import("../app/api/staff/[resource]/route.js");
+
+const clientPhone = "+91 98765 43210", clientEmail = "priya.client@example.test", staffPassword = "Staff-password-1";
+const leaks = /98765|43210|priya\.client/i;
+const realFetch = globalThis.fetch;
+const requests = [];
+let owner, yash, lead, token, smtp;
+const device = randomBytes(32).toString("base64url");
+
+// Calls the real route the phone uses and fails if any answer carries the client's number or address.
+async function api(resource, data, { method = "POST", bearer = token, query = "" } = {}) {
+  const request = new Request("https://ovira.test/api/staff/" + resource + query, {
+    method, headers: { ...(bearer ? { Authorization: "Bearer " + bearer } : {}), "Content-Type": "application/json" },
+    ...(method === "POST" ? { body: JSON.stringify(data || {}) } : {}),
+  });
+  const response = await route[method](request, { params: Promise.resolve({ resource }) });
+  const text = await response.text();
+  assert.doesNotMatch(text, leaks, resource + " leaked a contact detail");
+  const result = JSON.parse(text);
+  return { status: response.status, data: result.data, error: result.error };
+}
+const client = () => api("client", null, { method: "GET", query: "?id=" + lead.id });
+const signInFromPhone = (extra = {}) => api("login", { username: "yash", password: staffPassword, device, model: "Test phone", ...extra }, { bearer: "" });
+
+// A tiny mail server that accepts one message at a time and keeps it.
+function mailServer() {
+  const mails = [];
+  const server = net.createServer(socket => {
+    let reading = false, mail = "";
+    socket.on("error", () => {});
+    socket.write("220 test\r\n");
+    socket.on("data", chunk => {
+      const text = chunk.toString();
+      if (reading) {
+        mail += text;
+        if (mail.endsWith("\r\n.\r\n")) { reading = false; mails.push(mail); mail = ""; socket.write("250 ok\r\n"); }
+        return;
+      }
+      for (const line of text.split("\r\n").filter(Boolean)) {
+        if (/^EHLO/.test(line)) socket.write("250-test\r\n250 AUTH PLAIN\r\n");
+        else if (/^AUTH/.test(line)) socket.write("235 ok\r\n");
+        else if (/^DATA/.test(line)) { reading = true; socket.write("354 go\r\n"); }
+        else if (/^QUIT/.test(line)) socket.end("221 bye\r\n");
+        else socket.write("250 ok\r\n");
+      }
+    });
+  });
+  return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve({ server, mails, port: server.address().port })));
+}
+
+before(async () => {
+  globalThis.fetch = async (url, options = {}) => {
+    const address = String(url);
+    requests.push({ url: address, body: String(options.body || ""), headers: options.headers || {} });
+    if (address.includes("/Calls/connect.json")) return Response.json({ Call: { Sid: "call-" + requests.length } });
+    if (address.includes("/Sms/send.json")) return Response.json({ SMSMessage: { Sid: "sms-1" } });
+    if (address.includes("graph.facebook.com")) return Response.json({ messages: [{ id: "wamid." + requests.length }] });
+    if (address.includes("recordings.exotel.com")) return new Response(Buffer.from("sound"), { headers: { "content-type": "audio/mpeg" } });
+    throw new Error("Unexpected request to " + address);
+  };
+  smtp = await mailServer();
+  owner = await auth.currentUser(await auth.signIn({ username: "owner@example.test", password }));
+  await users.createUser(owner, { username: "yash", name: "Yash", role: "care_executive", password: staffPassword, workPhone: "+91 90000 00001" });
+  yash = (await users.listUsers(owner)).find(person => person.username === "yash");
+  lead = { id: randomUUID(), name: "Priya Sharma", phone: clientPhone, email: clientEmail, address: "Noida",
+    message: "Call me on 98765-43210 or " + clientEmail, contact: "Phone", consent: true };
+  await leads.newLead(lead);
+});
+after(() => { globalThis.fetch = realFetch; smtp.server.close(); });
+
+describe("hiding contact details in text", () => {
+  test("numbers and addresses are hidden however they are typed", () => {
+    for (const text of ["9876543210", "+91 98765 43210", "98765-43210", "9 8 7 6 5 4 3 2 1 0", "(987) 654.3210", "९८७६५४३२१०", "me@site.in", "me (at) site.in"]) {
+      assert.match(hideContacts("Hi " + text + " ok"), /^Hi \[(number|email) hidden\] ok$/, text);
+    }
+  });
+  test("dates, prices and short numbers stay readable", () => {
+    for (const text of ["Meet on 2026-12-24 10:30", "Meet on 24/12/2026 10:30", "Rs 1,50,000", "Call 112", "Pin 201318"]) assert.equal(hideContacts(text), text);
+  });
+});
+
+describe("the phone", () => {
+  test("a new phone can do nothing until the owner approves it", async () => {
+    assert.equal((await api("device", { device: "short" }, { bearer: "" })).status, 400);
+    assert.deepEqual((await api("device", { device, model: "Test phone" }, { bearer: "" })).data, { status: "pending", locked: true, released: false });
+    const early = await signInFromPhone();
+    assert.equal(early.status, 403);
+    assert.match(early.error, /waiting for approval/);
+    const [phone] = (await app.staffPhones(owner)).devices;
+    await assert.rejects(app.changeStaffPhone(yash, { id: phone.id, action: "approve" }), leads.ForbiddenError);
+    await app.changeStaffPhone(owner, { id: phone.id, action: "approve" });
+    assert.equal((await signInFromPhone({ password: "wrong" })).status, 403);
+    token = (await signInFromPhone()).data.token;
+    assert.equal((await api("sync", {})).data.user.name, "Yash");
+  });
+
+  test("the app's token does not open the website panel, and a website token does not open the app", async () => {
+    assert.equal(await auth.currentUser(token), null);
+    assert.equal((await api("sync", {})).status, 200, "looking it up as a cookie must not end the app session");
+    const ownerWeb = await auth.signIn({ username: "owner@example.test", password });
+    assert.equal((await api("sync", {}, { bearer: ownerWeb })).status, 401);
+    assert.equal((await api("sync", {}, { bearer: "" })).status, 401);
+  });
+
+  test("a care executive works in the phone app only, unless the owner allows the website panel", async () => {
+    await assert.rejects(auth.signIn({ username: "yash", password: staffPassword }), /phone app only/);
+    await users.saveUserOverrides(owner, { id: yash.id, overrides: { "app.only": "deny" } });
+    const web = await auth.signIn({ username: "yash", password: staffPassword });
+    assert.equal((await auth.currentUser(web)).username, "yash");
+    await users.saveUserOverrides(owner, { id: yash.id, overrides: {} });
+    assert.equal(await auth.currentUser(web), null, "an open website session stops working too");
+    assert.equal((await api("sync", {})).status, 200);
+  });
+
+  test("other roles cannot use the phone app", async () => {
+    await users.createUser(owner, { username: "office", name: "Office", role: "employee", password: staffPassword });
+    assert.match((await signInFromPhone({ username: "office" })).error, /Care executive role/);
+    assert.equal((await api("sync", {})).status, 200, "the executive on this phone stays signed in");
+  });
+
+  test("rules are accepted and the shift started before any client is shown", async () => {
+    assert.match((await api("shift", { on: true })).error, /rules/);
+    await api("policy", {});
+    assert.deepEqual((await api("sync", {})).data.clients, []);
+    assert.match((await client()).error, /Start your shift/);
+    await api("shift", { on: true });
+    assert.equal((await api("sync", {})).data.shift.on, true);
+    await app.changeStaffPhone(owner, { action: "shift-end", userId: yash.id });
+    assert.equal((await api("sync", {})).data.shift.on, false);
+    await app.changeStaffPhone(owner, { action: "shift-start", userId: yash.id });
+    assert.equal((await app.staffPhones(owner)).people.find(person => person.id === yash.id).onShift, true);
+  });
+});
+
+describe("clients in the app", () => {
+  test("only assigned clients can be opened, by name only, and a new one is announced once", async () => {
+    assert.equal((await client()).status, 403);
+    const row = (await leads.listLeads(owner, { q: "priya" })).items[0];
+    await leads.updateLead(owner, { id: lead.id, assignedTo: yash.id, updatedAt: row.updatedAt });
+    const home = (await api("sync", {})).data;
+    assert.deepEqual(home.newClients, [{ id: lead.id, name: "Priya Sharma" }]);
+    assert.ok(home.clients[0].waitingSince);
+    const page = (await client()).data;
+    assert.equal(page.name, "Priya Sharma");
+    assert.equal(page.message, "Call me on [number hidden] or [email hidden]");
+    assert.deepEqual((await api("sync", {})).data.newClients, []);
+  });
+
+  test("the website panel would hide the email from an executive too, and search cannot be used to guess", async () => {
+    const detail = JSON.stringify([await leads.leadDetail(yash, lead.id), await leads.listLeads(yash, {}), await telephony.contactOptions(yash, lead.id)]);
+    assert.doesNotMatch(detail, leaks);
+    assert.equal((await leads.listLeads(yash, { q: "43210" })).total, 0);
+    assert.equal((await leads.listLeads(yash, { q: "priya.cl" })).total, 0);
+    assert.equal((await leads.listLeads(yash, { q: "98765 43210" })).total, 1);
+    assert.equal((await leads.leadDetail(owner, lead.id)).email, clientEmail);
+  });
+
+  test("role switches saved before these permissions existed keep their meaning", () => {
+    const old = { manager: ["leads.viewAll"] };
+    assert.equal(roles.resolvePermissions("manager", old).includes("leads.seeEmail"), true);
+    assert.equal(roles.resolvePermissions("manager", { ...old, known: [...roles.permissions] }).includes("leads.seeEmail"), false);
+  });
+});
+
+describe("calls", () => {
+  let callId, secret;
+  test("a call rings the staff phone from the Ovira number and the app only learns the name", async () => {
+    assert.match((await api("call", { leadId: lead.id })).error, /not set up/);
+    await telephony.saveTelephonySettings(owner, { exotel: { sid: "ovira", apiKey: "key", apiToken: "token", record: true } });
+    await telephony.saveVirtualNumber(owner, { number: "+91 80 4567 8900", userId: yash.id });
+    secret = new URL((await telephony.telephonySettings(owner)).webhooks.incoming).searchParams.get("token");
+    const call = await api("call", { leadId: lead.id });
+    callId = call.data.id;
+    assert.equal(call.data.name, "Priya Sharma");
+    const sent = new URLSearchParams(requests.at(-1).body);
+    assert.equal(sent.get("From"), "+919000000001");
+    assert.equal(sent.get("To"), "+919876543210");
+    assert.equal(sent.get("CallerId"), "+918045678900");
+    assert.equal(sent.get("Record"), "true");
+    assert.equal((await api("ringing", null, { method: "GET" })).data.name, "Priya Sharma");
+    assert.deepEqual((await api("sync", {})).data.allowedNumbers, ["+918045678900"]);
+  });
+
+  test("the recording is copied to private storage; only the owner can delete it", async () => {
+    await telephony.callWebhook(secret, { CustomField: callId, Status: "completed", ConversationDuration: "65", RecordingUrl: "https://recordings.exotel.com/a.mp3" });
+    for (let i = 0; i < 50 && !(await database().prepare("SELECT recordingPath FROM calls WHERE id = ?").get(callId)).recordingPath; i++) await new Promise(r => setTimeout(r, 20));
+    assert.match(requests.at(-1).headers.Authorization, /^Basic /);
+    await database().prepare("UPDATE calls SET recordingUrl = '' WHERE id = ?").run(callId); // The provider has deleted its copy.
+    assert.equal(await (await telephony.recordingFor(owner, callId)).text(), "sound");
+    await assert.rejects(recordings.deleteRecording(yash, { id: callId }), leads.ForbiddenError);
+    await recordings.deleteRecording(owner, { id: callId });
+    await assert.rejects(telephony.recordingFor(owner, callId), /No recording/);
+    await telephony.callWebhook(secret, { CustomField: callId, Status: "completed", ConversationDuration: "65", RecordingUrl: "https://recordings.exotel.com/a.mp3" });
+    await assert.rejects(telephony.recordingFor(owner, callId), /No recording/, "a repeated report must not bring it back");
+  });
+
+  test("the next call waits until the last one has a result, a remark and a next date", async () => {
+    assert.equal((await api("sync", {})).data.results[0].id, callId);
+    assert.match((await api("call", { leadId: lead.id })).error, /result/);
+    assert.match((await api("result", { id: callId, outcome: "Interested" })).error, /note/);
+    assert.match((await api("result", { id: callId, outcome: "Interested", note: "Wants details" })).error, /next date/);
+    const saved = await api("result", { id: callId, outcome: "Interested", note: "Said call on 9876543210", followUpAt: "2027-01-05T11:00" });
+    assert.match(saved.data.followUp, /5 Jan 2027/);
+    assert.ok(saved.data.history.some(item => item.text.includes("[number hidden]")));
+    assert.deepEqual((await api("sync", {})).data.results, []);
+  });
+
+  test("a client who calls the Ovira number back shows by name", async () => {
+    assert.equal(await telephony.incomingCallRoute(secret, { CallFrom: "09876543210", CallTo: "08045678900", CallSid: "in-1" }), "+919000000001");
+    assert.deepEqual((({ name, direction }) => ({ name, direction }))((await api("ringing", null, { method: "GET" })).data), { name: "Priya Sharma", direction: "in" });
+  });
+});
+
+describe("WhatsApp, SMS and email", () => {
+  test("WhatsApp goes out from the Ovira number and refuses contact details", async () => {
+    await telephony.saveTelephonySettings(owner, { whatsapp: { phoneNumberId: "123", accessToken: "secret", appSecret: "app", templateName: "hello" } });
+    const page = await api("whatsapp", { leadId: lead.id, text: "Hello, this is Yash from Ovira." });
+    assert.equal(page.data.history.find(item => item.kind === "whatsapp").text, "Hello, this is Yash from Ovira.");
+    assert.match(requests.at(-1).body, /919876543210/);
+    assert.match((await api("whatsapp", { leadId: lead.id, text: "My own number is 90000 00001" })).error, /cannot be sent/);
+  });
+
+  test("SMS uses an approved template with the name and Ovira number filled in", async () => {
+    assert.match((await api("sms", { leadId: lead.id })).error, /not set up/);
+    await assert.rejects(messages.saveMessageSettings(owner, { sms: { senderId: "OVIRAS", entityId: "1", templates: [{ name: "x", dltTemplateId: "1", text: "{phone}" }] } }), /not known/);
+    const { sms } = await messages.saveMessageSettings(owner, { sms: { senderId: "OVIRAS", entityId: "110",
+      templates: [{ name: "Intro", dltTemplateId: "1107", text: "Hello {client}, {executive} from Ovira will call you from {number}." }] } });
+    await api("sms", { leadId: lead.id, templateId: sms.templates[0].id });
+    const sent = new URLSearchParams(requests.at(-1).body);
+    assert.equal(sent.get("Body"), "Hello Priya, Yash from Ovira will call you from +918045678900.");
+    assert.equal(sent.get("DltTemplateId"), "1107");
+    const callback = new URL(sent.get("StatusCallback"));
+    assert.equal(await messages.smsWebhook("wrong", {}), false);
+    await messages.smsWebhook(callback.searchParams.get("token"), { CustomField: sent.get("CustomField"), Status: "sent" });
+    assert.equal((await client()).data.history.find(item => item.kind === "sms").status, "delivered");
+  });
+
+  test("email goes out from the Ovira mailbox and the client's reply shows without the address", async () => {
+    await messages.saveMessageSettings(owner, { mail: { address: "care@ovira.test", password: "mail-secret" } });
+    assert.equal(JSON.stringify(await messages.messageSettings(owner)).includes("mail-secret"), false);
+    const saved = JSON.parse((await database().prepare("SELECT value FROM settings WHERE key = 'client_messages'").get()).value);
+    Object.assign(saved.mail, { smtpHost: "127.0.0.1", smtpPort: smtp.port, secure: false });
+    await database().prepare("UPDATE settings SET value = ? WHERE key = 'client_messages'").run(JSON.stringify(saved));
+    const sent = await api("mail", { leadId: lead.id, subject: "Your visit", text: "Please bring your papers." });
+    assert.equal(sent.error, undefined);
+    assert.match(smtp.mails[0], /From: Yash from Ovira <care@ovira\.test>/);
+    assert.match(smtp.mails[0], /To: priya\.client@example\.test/);
+    const reply = "From: Priya <" + clientEmail + ">\r\nTo: care@ovira.test\r\nSubject: Re: Your visit\r\nMessage-ID: <r1@example.test>\r\nDate: Mon, 21 Dec 2026 10:00:00 +0530\r\n\r\nOk. My number is 98765 43210.\r\n> On Monday " + clientEmail + " wrote\r\n";
+    assert.equal(await messages.storeInboundMail(reply), true);
+    assert.equal(await messages.storeInboundMail(reply), false, "the same mail is stored once");
+    assert.equal(await messages.storeInboundMail(reply.replaceAll(clientEmail, "stranger@example.test")), false);
+    const history = (await client()).data.history.filter(item => item.kind === "email");
+    assert.equal(history.length, 2);
+    assert.match(history.find(item => !item.mine).text, /My number is \[number hidden\]/);
+  });
+
+  test("a reply sent only as HTML is stored as plain text, and hostile HTML is harmless", async () => {
+    const html = (id, body, headers = "") => "From: " + clientEmail + "\r\nMessage-ID: <" + id + "@example.test>\r\n" + headers + "Content-Type: text/html; charset=utf-8\r\n\r\n" + body;
+    const latest = async id => (await database().prepare("SELECT body FROM client_messages WHERE providerId = ?").get("<" + id + "@example.test>")).body;
+    await messages.storeInboundMail(html("h1", "<head><title>x</title></head><style>p{color:red}</style><p>Hello&nbsp;<b>Yash</b> &amp; team</p><!-- <p>no</p> --><div>See you &#2344;</div><script>bad()</script>"));
+    assert.equal(await latest("h1"), "Hello Yash & team\n\nSee you न");
+    const started = Date.now();
+    for (const [index, piece] of ["<div>", "<", "<style ", "<!--", "&#1;", "<style></style"].entries()) {
+      await messages.storeInboundMail(html("bad" + index, piece.repeat(200000)));
+    }
+    assert.ok(Date.now() - started < 5000);
+    await messages.storeInboundMail("From: " + clientEmail + "\r\nMessage-ID: <f1@example.test>\r\nDate: nonsense\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nMy report\r\n--b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=r.pdf\r\n\r\nxx\r\n--b--\r\n");
+    assert.match(await latest("f1"), /^My report\n\n\[1 file attached/);
+  });
+
+  test("the client is told who will look after them, only when the owner switched it on", async () => {
+    assert.deepEqual(await messages.announceAssignment(lead.id), []);
+    const { sms } = await messages.messageSettings(owner);
+    await messages.saveMessageSettings(owner, { assignment: { enabled: true, whatsappTemplate: "assigned", smsTemplateId: sms.templates[0].id,
+      emailSubject: "Your contact person", emailBody: "Hello {client}, {executive} will call from {number}." } });
+    assert.deepEqual(await messages.announceAssignment(lead.id), ["WhatsApp", "SMS", "email"]);
+    assert.match(smtp.mails.at(-1), /Hello Priya, Yash will call from \+918045678900/);
+  });
+});
+
+test("blocking a phone cuts it off at once", async () => {
+  const [phone] = (await app.staffPhones(owner)).devices;
+  await app.changeStaffPhone(owner, { id: phone.id, action: "release" });
+  assert.deepEqual((await api("device", { device }, { bearer: "" })).data, { status: "approved", locked: false, released: true });
+  await app.changeStaffPhone(owner, { id: phone.id, action: "block" });
+  assert.equal((await api("sync", {})).status, 401);
+  assert.match((await signInFromPhone()).error, /blocked/);
+});
