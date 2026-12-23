@@ -21,7 +21,7 @@
     "next": "^16.5.3",
     "nodemailer": "^11.1.0",
     "postal-mime": "^4.3.0",
-    "postgres": "^3.4.7",
+    "postgres": "^4.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
