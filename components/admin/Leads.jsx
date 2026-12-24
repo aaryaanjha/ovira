@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  appointmentStatuses, closedLeadStatuses, contactKinds, dateLabel, dateTimeLabel, isoToIstInput, leadStatuses, lostReasons,
+  appointmentStatuses, closedLeadStatuses, contactKinds, dateLabel, dateTimeLabel, isoToIstInput, leadStatuses, lostReasons, notInterestedReasons,
   manualSources,
 } from "../../lib/content.mjs";
 import { request } from "./request";
@@ -120,11 +120,10 @@ function LeadDetail({ id, permissions, options, onChanged }) {
   }
 
   return <div className="admin-record-body">
-    <ContactPanel leadId={lead.id} phone={lead.phone} canReveal={lead.canRevealPhone} onChanged={() => {
+    <ContactPanel leadId={lead.id} phone={lead.phone} onChanged={() => {
       request("leads?id=" + encodeURIComponent(lead.id)).then(data => { setLead(data); setStatus(data.status); }).catch(() => {});
       onChanged();
     }} />
-    {lead.email && <div className="admin-contact-actions"><a className="admin-button quiet" href={"mailto:" + lead.email}>Email</a></div>}
     <dl className="lead-info">
       <div><dt>Reference</dt><dd>{lead.referralId}</dd></div>
       {lead.email && <div><dt>Email</dt><dd>{lead.email}</dd></div>}
@@ -139,19 +138,21 @@ function LeadDetail({ id, permissions, options, onChanged }) {
     <form className="admin-lead-form" onSubmit={event => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget));
-      void act("PATCH", "leads", { ...values, id: lead.id, updatedAt: lead.updatedAt });
+      void act("PATCH", "leads", { ...values, confirm: values.confirm === "on", id: lead.id, updatedAt: lead.updatedAt });
     }}>
       <div className="admin-editor-fields">
         <label>Lead status<select name="status" value={status} onChange={event => setStatus(event.target.value)}>
           {leadStatuses.map(value => <option key={value}>{value}</option>)}</select></label>
         {closedLeadStatuses.includes(status) && <label>Reason<select name="lostReason" defaultValue={lead.lostReason} required>
-          {["", ...lostReasons].map(value => <option key={value} value={value} disabled={!value}>{value || "Choose…"}</option>)}</select></label>}
+          {["", ...(status === "Closed" ? lostReasons : notInterestedReasons)].map(value => <option key={value} value={value} disabled={!value}>{value || "Choose…"}</option>)}</select></label>}
         <label>Appointment<select name="appointmentStatus" defaultValue={lead.appointmentStatus}>
           {appointmentStatuses.map(value => <option key={value}>{value}</option>)}</select></label>
         <label>Next follow-up (India time)<input name="followUpAt" type="datetime-local" defaultValue={isoToIstInput(lead.followUpAt)} /></label>
         {permissions.assign && options && <label>Assigned to<select name="assignedTo" defaultValue={lead.assignedTo}>
-          <option value="">Nobody</option>{options.staff.map(person => <option key={person.id} value={person.id}>{person.label}</option>)}</select></label>}
+          <option value="">Nobody</option>{options.staff.map(person => <option key={person.id} value={person.id}>{person.label}{person.role === "care_executive" ? " (care executive)" : ""}</option>)}</select></label>}
       </div>
+      {permissions.assign && (lead.confirmedAt ? <p className="admin-hint">Confirmed with the client on {dateTimeLabel(lead.confirmedAt)}.</p>
+        : <label className="admin-checkbox"><input type="checkbox" name="confirm" /> I called the client and they confirmed. Needed before a care executive can be assigned.</label>)}
       <button className="admin-button primary" type="submit" disabled={saving}>Save changes</button>
     </form>
     <form className="admin-note-form" onSubmit={event => {

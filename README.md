@@ -33,7 +33,7 @@ page order). Change a section in its block in `handcrafted.css`; do not add "fix
 - Roles (`lib/roles.mjs`): Owner, Manager, Employee, Care executive (Ovira Work only: the Android app, or `/work` in a browser on a device the owner approved), Data entry, Partner. The server checks every request; employees see only enquiries assigned to them, data-entry staff can add enquiries but not list them, partners see only referrals sent to them (phone and message only after accepting). Only the owner can export enquiries, change the public phone/WhatsApp/email (after re-entering the password), manage accounts or read the activity log.
 - Staff phone app (`android/ovira-work`, server side in `lib/staff-app.mjs`): the locked company phones. Staff call, WhatsApp, SMS and email clients by name only; numbers and email addresses never reach the phone. Phones are approved, blocked and unlocked in **Staff phones**. See `android/ovira-work/README.md`.
 - The activity log (`audit_log` table) records sign-ins, list views, opened enquiries, changes, exports, imports, refused actions and partner activity, without storing lead details.
-- Optional email alerts (Resend: `RESEND_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_EMAIL_FROM`) for new enquiries, exports, contact-detail changes and new-device sign-ins. Alerts contain a reference only, never a name or phone number.
+- Optional email alerts (from the connected Titan mailbox, to `ALERT_EMAIL_TO` or the mailbox itself) for new enquiries, exports, contact-detail changes and new-device sign-ins. Alerts contain a reference only, never a name or phone number.
 - Every write checks the request origin; inputs are validated on the server; uploads are checked by file signature and size.
 - Security headers (CSP, HSTS, frame and content-type protection) are set in `next.config.mjs`.
 - Enquiry forms collect contact details only; never add diagnosis or medical-record fields, and never send lead data to analytics.
@@ -44,6 +44,7 @@ page order). Change a section in its block in `handcrafted.css`; do not add "fix
 
 1. `npm run lint`: must report 0 errors (warnings are for tidying later).
 2. `npm test`: checks sign-in, request checks and the enquiry form against a throwaway database.
+   `npm run test:live`: after a build, uses the whole site from outside and in a browser, with test data and no internet.
 3. `npm audit --omit=dev`: must report 0 high or critical issues.
 4. `npm run build`, then `npm run test:e2e`: opens the main pages, the contact form and the admin sign-in in a real browser on desktop and phone (first time only: `npx playwright install chromium`).
 

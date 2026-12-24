@@ -6,7 +6,7 @@ import android.content.Intent;
 
 public final class BootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
-        PhoneLock.apply(context);
+        App.prepare(context);
         ShiftService.update(context);
     }
 }

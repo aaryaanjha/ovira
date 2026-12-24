@@ -82,7 +82,7 @@ async function handle(request, context) {
   const write = method !== "GET";
   const ip = clientIp(request);
   if (write && rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
-  const user = await currentUser(request.cookies.get(sessionName)?.value).catch(() => null);
+  const user = await currentUser(request.cookies.get(sessionName)?.value, { quiet: resource === "alerts" }).catch(() => null);
   if (!user) return json({ error: "Your session has ended. Sign in again." }, 401);
   if (limited(request, "admin:" + user.id, 300, 60000)) return json({ error: "Too many requests. Wait a minute and try again." }, 429);
   if (write && !hasPersistentDatabase()) {

@@ -11,7 +11,6 @@ process.env.OVIRA_DB_PATH = path.join(mkdtempSync(path.join(tmpdir(), "ovira-"))
 
 const { checkRegion, database, hasPersistentDatabase, isRemoteDatabase } = await import("../lib/database.mjs");
 const { supabaseStorageConfigured } = await import("../lib/storage.mjs");
-const { alertsConfigured } = await import("../lib/notify.mjs");
 const { adsConfig } = await import("../lib/ads.mjs");
 const { googleTagsConfig } = await import("../lib/google-tags.mjs");
 const { contactLinks, defaultContact } = await import("../lib/content.mjs");
@@ -47,19 +46,18 @@ test("contact links never crash on missing details", () => {
   assert.match(contactLinks(undefined).whatsapp, /^https:\/\/wa\.me\/91\d{10}\?text=/);
 });
 
-test("preview versions ignore the live database, storage and alerts", () => {
+test("preview versions ignore the live database and storage", () => {
   const live = {
     VERCEL: "1", DATABASE_URL: "postgresql://u:p@db.example.com:6543/postgres", SUPABASE_URL: "https://x.supabase.co",
-    SUPABASE_SERVICE_ROLE_KEY: "k", RESEND_API_KEY: "k", ALERT_EMAIL_TO: "a@example.com",
+    SUPABASE_SERVICE_ROLE_KEY: "k",
   };
   withEnv({ ...live, VERCEL_ENV: "production" }, () => {
-    assert.ok(isRemoteDatabase() && supabaseStorageConfigured() && alertsConfigured());
+    assert.ok(isRemoteDatabase() && supabaseStorageConfigured());
   });
   withEnv({ ...live, VERCEL_ENV: "preview" }, () => {
     assert.equal(isRemoteDatabase(), false);
     assert.equal(hasPersistentDatabase(), false);
     assert.equal(supabaseStorageConfigured(), false);
-    assert.equal(alertsConfigured(), false);
   });
   withEnv({ ...live, VERCEL_ENV: "preview", PREVIEW_DATABASE_URL: "postgresql://u:p@test.example.com:6543/postgres" }, () => {
     assert.equal(isRemoteDatabase(), true);

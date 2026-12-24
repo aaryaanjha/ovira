@@ -1,10 +1,9 @@
 package com.ovirascience.work;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 
-/** Rules for which numbers this phone may ring or be rung by. */
+/** Rules for the numbers this phone deals with. */
 final class Numbers {
     /** India: all services, police, fire, ambulance (two numbers), women's, children's and women in distress lines. */
     static final List<String> EMERGENCY = Arrays.asList("112", "100", "101", "102", "108", "1091", "1098", "181");
@@ -23,10 +22,5 @@ final class Numbers {
 
     static boolean isEmergency(String number) {
         return EMERGENCY.contains(digits(number));
-    }
-
-    static boolean mayRing(String number, Collection<String> allowed) {
-        String key = key(number);
-        return key.length() == 10 && allowed.contains(key);
     }
 }

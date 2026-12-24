@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { portals } from "./portals";
 
-export default function StaffLogin({ configured, problems = [], title = "Staff sign-in", hint = "" }) {
+// `portal` is "admin" or "staff"; other pages with the same sign-in give their own title and hint.
+export default function StaffLogin({ configured, problems = [], portal: key = "", title = "", hint = "" }) {
+  const portal = portals[key];
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
@@ -30,8 +33,8 @@ export default function StaffLogin({ configured, problems = [], title = "Staff s
   return <main className="admin-login">
     <div className="admin-login-card">
       <a className="admin-brand" href="/"><img src="/assets/ovira-logo-192.webp" alt="" width="42" height="42" /> OVIRA</a>
-      <h1>{title}</h1>
-      {hint && <p className="admin-hint">{hint}</p>}
+      <h1>{title || portal.name}</h1>
+      {(hint || portal) && <p className="admin-hint">{hint || portal.hint}</p>}
       {configured ? <form method="post" action="/api/admin/session" onSubmit={submit}>
         <label>Username<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={250} required /></label>
@@ -44,7 +47,8 @@ export default function StaffLogin({ configured, problems = [], title = "Staff s
       </div>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       <p className="admin-hint">Accounts are created by the owner. Ask them if you need access.</p>
-      <p className="admin-hint"><a href="/admin/app">Get the OVIRA Admin app for your phone or computer</a></p>
+      {portal && <p className="admin-hint"><a href={portal.other.path}>{portal.other.text}</a></p>}
+      <p className="admin-hint"><a href="/admin/app">Get the apps for your phone or computer</a></p>
       <a className="admin-back" href="/">← Back to the website</a>
     </div>
   </main>;

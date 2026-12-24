@@ -11,6 +11,8 @@
     "admin:secret": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('hex'))\"",
     "supabase:sql": "node scripts/supabase-sql.mjs",
     "lint": "eslint .",
+    "test:live": "node --test tests/live/*.test.mjs",
+    "test:copy": "node scripts/test-copy.mjs",
     "test:e2e": "playwright test --trace off"
   },
   "engines": {

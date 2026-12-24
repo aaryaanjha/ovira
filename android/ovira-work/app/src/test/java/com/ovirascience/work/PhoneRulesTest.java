@@ -9,9 +9,7 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.UserManager;
-import java.util.Arrays;
-import java.util.Set;
-import org.json.JSONArray;
+import android.telecom.DisconnectCause;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -37,11 +35,104 @@ public class PhoneRulesTest {
         for (String number : new String[] {"", null, "9876543210", "+91 98765 43210", "1121", "*#06#", "11", "112,9876543210"}) assertFalse("" + number, Numbers.isEmergency(number));
     }
 
-    @Test public void onlyOviraNumbersMayRing() throws Exception {
-        Set<String> allowed = Sync.keys(new JSONArray(Arrays.asList("+918045678900", "junk")));
-        for (String number : new String[] {"+918045678900", "08045678900", "8045678900"}) assertTrue(number, Numbers.mayRing(number, allowed));
-        for (String number : new String[] {"9876543210", "", null, "45678900", "Private"}) assertFalse("" + number, Numbers.mayRing(number, allowed));
-        assertFalse("nothing may ring before the server has sent the list", Numbers.mayRing("8045678900", Sync.keys(null)));
+    @Test public void nobodyRingsUntilTheServerAllowsTheSim() {
+        Store store = new Store(context);
+        assertFalse(ScreeningService.mayRing(store));
+        store.openLineUntil(System.currentTimeMillis() + 60000);
+        assertTrue("emergency services may ring back", ScreeningService.mayRing(store));
+        store.openLineUntil(0);
+        store.sim(true);
+        assertTrue(ScreeningService.mayRing(store));
+    }
+
+    @Test public void nothingIsRecordedWithoutTheSwitchAndThePersonsYes() {
+        Store store = new Store(context);
+        DirectCalls.Talk talk = new DirectCalls.Talk(false, "+919876543210");
+        talk.id = "abc";
+        talk.connected = true;
+        store.onShift(true);
+        assertEquals("", Recorder.wanted(store, false, null));
+        store.recording(true, true, false);
+        assertEquals("the person has not agreed", "", Recorder.wanted(store, false, null));
+        store.recording(true, true, true);
+        assertEquals("shift", Recorder.wanted(store, false, null));
+        assertEquals("call_abc", Recorder.wanted(store, true, talk));
+        assertEquals("an emergency call is never recorded", "", Recorder.wanted(store, true, null));
+        talk.refused = true;
+        assertEquals("the client said no", "", Recorder.wanted(store, true, talk));
+        store.paused(true);
+        assertEquals("", Recorder.wanted(store, false, null));
+        store.onShift(false);
+        store.onShift(true);
+        assertEquals("a pause ends with the shift", "shift", Recorder.wanted(store, false, null));
+        store.recording(true, false, true);
+        assertEquals("", Recorder.wanted(store, false, null));
+    }
+
+    @Test public void outsideAShiftNotEvenACallIsRecorded() {
+        Store store = new Store(context);
+        DirectCalls.Talk talk = new DirectCalls.Talk(true, "+919876543210");
+        talk.id = "abc";
+        talk.connected = true;
+        store.recording(true, true, true);
+        assertEquals("", Recorder.wanted(store, true, talk));
+        assertEquals("", Recorder.wanted(store, false, null));
+        store.onShift(true);
+        assertEquals("call_abc", Recorder.wanted(store, true, talk));
+    }
+
+    @Test public void locationNeedsTheYesAndSaysSoOutsideAShift() {
+        Store store = new Store(context);
+        store.token("signed-in");
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        assertEquals("", ShiftService.wanted(context));
+        store.locate(true);
+        assertEquals("+location", ShiftService.wanted(context));
+        store.onShift(true);
+        assertEquals("shift+location", ShiftService.wanted(context));
+        store.addPlace("one");
+        store.addPlace("two");
+        store.removePlaces(java.util.Collections.singletonList("one"));
+        assertEquals(java.util.Collections.singleton("two"), store.places());
+        store.locate(false);
+        assertEquals("shift", ShiftService.wanted(context));
+        assertTrue("taking the yes back deletes what was not sent", store.places().isEmpty());
+        store.locate(true);
+        store.token("");
+        assertFalse(Whereabouts.wanted(context));
+    }
+
+    @Test public void theLocationServiceStartsAndStops() {
+        Store store = new Store(context);
+        store.token("signed-in");
+        store.locate(true);
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        android.location.LocationManager manager = context.getSystemService(android.location.LocationManager.class);
+        org.robolectric.android.controller.ServiceController<ShiftService> service = org.robolectric.Robolectric.buildService(ShiftService.class).create().startCommand(0, 1);
+        assertFalse(shadowOf(manager).getRequestLocationUpdateListeners().isEmpty());
+        store.locate(false);
+        service.startCommand(0, 2);
+        assertTrue(shadowOf(manager).getRequestLocationUpdateListeners().isEmpty());
+    }
+
+    @Test public void onePlaceEveryFewMinutes() {
+        long now = System.currentTimeMillis() + 86400000L;
+        assertTrue(Whereabouts.isNew(now));
+        assertFalse(Whereabouts.isNew(now + 60000));
+        assertTrue(Whereabouts.isNew(now + Whereabouts.EVERY));
+    }
+
+    @Test public void aReceivedSmsWaitsUntilTheServerHasIt() {
+        Store store = new Store(context);
+        store.addSms("one");
+        store.addSms("two");
+        store.removeSms("one");
+        assertEquals(java.util.Collections.singleton("two"), new Store(context).sms());
+    }
+
+    @Test public void onlyCallRecordingFoldersAreCollected() {
+        for (String folder : new String[] {"Recordings/Call/", "MIUI/sound_recorder/call_rec/", "Music/Recordings/Call Recordings/"}) assertTrue(folder, PhoneRecorder.isCallFolder(folder));
+        for (String folder : new String[] {"Music/", "Recordings/Voice Recorder/", null}) assertFalse("" + folder, PhoneRecorder.isCallFolder(folder));
     }
 
     @Test public void thePhoneKeepsOneSecretInTheFormTheServerExpects() {
@@ -70,9 +161,141 @@ public class PhoneRulesTest {
         assertFalse(policy.isLockTaskPermitted(context.getPackageName()));
     }
 
+    @Test public void onlyTheCallThatWasJustStartedMayGoOut() {
+        assertFalse(DirectCalls.expects("9876543210"));
+        DirectCalls.current = new DirectCalls.Talk(false, "+919876543210");
+        assertTrue(DirectCalls.expects("09876543210"));
+        assertFalse(DirectCalls.expects("9876543211"));
+        assertFalse(DirectCalls.expects(""));
+        DirectCalls.current = new DirectCalls.Talk(true, "+919876543210");
+        assertFalse("a client who rings does not open the line for calling out", DirectCalls.expects("9876543210"));
+        DirectCalls.current = null;
+    }
+
+    @Test public void callResultsAreKeptWithoutANumberUntilTheServerHasThem() {
+        Store store = new Store(context);
+        store.addReport("a|completed|65");
+        store.addReport("b|busy|0");
+        store.removeReport("a|completed|65");
+        assertEquals(java.util.Collections.singleton("b|busy|0"), new Store(context).reports());
+        assertEquals("completed", DirectCalls.outcome(1, null));
+        assertEquals("busy", DirectCalls.outcome(0, new DisconnectCause(DisconnectCause.BUSY)));
+        assertEquals("no-answer", DirectCalls.outcome(0, new DisconnectCause(DisconnectCause.MISSED)));
+    }
+
     @Test public void withoutCompanySetupNothingIsRestricted() {
         PhoneLock.apply(context);
         assertFalse(PhoneLock.isOwner(context));
         assertEquals("off", PhoneLock.state(context));
+    }
+
+    @Test public void everyEmergencyLineCanBeDialledHoweverItIsTyped() {
+        for (String number : Numbers.EMERGENCY) for (String typed : new String[] {number, " " + number, number.charAt(0) + "-" + number.substring(1)}) assertTrue(typed, Numbers.isEmergency(typed));
+    }
+
+    @Test public void numbersThatOnlyLookLikeAnEmergencyLineAreRefused() {
+        for (String number : new String[] {"0112", "1120", "112112", "+91112", "198", "139", "1800112112", "99112", "**21*112#9", "10", "1", " ", "abc"}) assertFalse(number, Numbers.isEmergency(number));
+    }
+
+    @Test public void oneClientIsRecognisedInEveryWayANumberIsWritten() {
+        for (String number : new String[] {"9876543210", "09876543210", "+919876543210", "+91 98765-43210", "0091 98765 43210", "(98765) 43210"}) assertEquals(number, "9876543210", Numbers.key(number));
+        assertEquals("", Numbers.key(null));
+        assertEquals("140", Numbers.key("140"));
+    }
+
+    @Test public void noTwoClientsAreMixedUp() {
+        DirectCalls.current = new DirectCalls.Talk(false, "+919876543210");
+        for (String number : new String[] {null, "", "987654321", "98765432100", "8876543210", "112", "*21*9876543210#1"}) assertFalse("" + number, DirectCalls.expects(number));
+        DirectCalls.current = null;
+        assertFalse(DirectCalls.expects("9876543210"));
+    }
+
+    @Test public void everyEndOfACallHasAResult() {
+        assertEquals("completed", DirectCalls.outcome(5, new DisconnectCause(DisconnectCause.ERROR)));
+        assertEquals("failed", DirectCalls.outcome(0, new DisconnectCause(DisconnectCause.ERROR)));
+        assertEquals("failed", DirectCalls.outcome(0, new DisconnectCause(DisconnectCause.RESTRICTED)));
+        for (int cause : new int[] {DisconnectCause.UNKNOWN, DisconnectCause.LOCAL, DisconnectCause.REMOTE, DisconnectCause.CANCELED, DisconnectCause.REJECTED}) assertEquals("no-answer", DirectCalls.outcome(0, new DisconnectCause(cause)));
+        assertEquals("no-answer", DirectCalls.outcome(0, null));
+    }
+
+    @Test public void aLongSmsCountsAsSentOnlyWithAllItsParts() {
+        Texts.expect("long", 3);
+        Texts.partSent(context, "long", true);
+        Texts.partSent(context, "long", true);
+        assertTrue(new Store(context).reports().isEmpty());
+        Texts.partSent(context, "long", true);
+        assertEquals(java.util.Collections.singleton("long|sms|1"), new Store(context).reports());
+    }
+
+    @Test public void anSmsWithOneLostPartIsReportedOnceAsNotSent() {
+        Texts.expect("lost", 3);
+        Texts.partSent(context, "lost", true);
+        Texts.partSent(context, "lost", false);
+        Texts.partSent(context, "lost", true);
+        assertEquals(java.util.Collections.singleton("lost|sms|0"), new Store(context).reports());
+    }
+
+    @Test public void theLineForEmergencyServicesClosesByItself() {
+        Store store = new Store(context);
+        store.openLineUntil(System.currentTimeMillis() - 1);
+        assertFalse(ScreeningService.mayRing(store));
+    }
+
+    @Test public void anUnknownCallerIsNeverRecorded() {
+        Store store = new Store(context);
+        store.onShift(true);
+        store.recording(true, true, true);
+        DirectCalls.Talk stranger = new DirectCalls.Talk(true, "+919876543210");
+        stranger.connected = true;
+        assertEquals("", Recorder.wanted(store, true, stranger));
+    }
+
+    @Test public void aCallIsNotRecordedBeforeSomeonePicksUp() {
+        Store store = new Store(context);
+        store.onShift(true);
+        store.recording(true, false, true);
+        DirectCalls.Talk talk = new DirectCalls.Talk(false, "+919876543210");
+        talk.id = "abc";
+        assertEquals("", Recorder.wanted(store, true, talk));
+        talk.connected = true;
+        assertEquals("call_abc", Recorder.wanted(store, true, talk));
+    }
+
+    @Test public void nothingIsRecordedAfterTheShift() {
+        Store store = new Store(context);
+        store.recording(true, true, true);
+        store.onShift(true);
+        store.onShift(false);
+        assertEquals("", Recorder.wanted(store, false, null));
+    }
+
+    @Test public void waitingWorkSurvivesARestart() {
+        new Store(context).addReport("a|completed|5");
+        new Store(context).addSms("one");
+        assertEquals(1, new Store(context).reports().size());
+        assertEquals(1, new Store(context).sms().size());
+    }
+
+    @Test public void theLockIsAppliedAgainAfterEveryStart() {
+        shadowOf(policy).setDeviceOwner(admin);
+        PhoneLock.apply(context);
+        PhoneLock.apply(context);
+        assertTrue(PhoneLock.isOwner(context));
+        assertTrue(policy.isLockTaskPermitted(context.getPackageName()));
+    }
+
+    @Test public void noOtherAppMayTakeTheScreen() {
+        shadowOf(policy).setDeviceOwner(admin);
+        PhoneLock.apply(context);
+        for (String other : new String[] {"com.whatsapp", "com.android.chrome", "com.google.android.dialer", "com.google.android.apps.messaging", "com.google.android.gm", "com.android.vending"}) assertFalse(other, policy.isLockTaskPermitted(other));
+    }
+
+    @Test public void onlyTheTestBuildCanBeReachedFromAComputer() {
+        shadowOf(policy).setDeviceOwner(admin);
+        context.getApplicationInfo().flags |= android.content.pm.ApplicationInfo.FLAG_TEST_ONLY;
+        PhoneLock.apply(context);
+        UserManager phone = context.getSystemService(UserManager.class);
+        for (String restriction : PhoneLock.RESTRICTIONS)
+            assertEquals(restriction, !restriction.equals(UserManager.DISALLOW_DEBUGGING_FEATURES) && !restriction.equals(UserManager.DISALLOW_FACTORY_RESET), phone.hasUserRestriction(restriction));
     }
 }

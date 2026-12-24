@@ -13,14 +13,82 @@ const workedFor = shift => {
   return Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0") + " min";
 };
 
+// The two recording switches. Only the owner sees them.
+function RecordingSettings({ data, save }) {
+  const [calls, setCalls] = useState(data.calls), [shift, setShift] = useState(data.shift), [confirmed, setConfirmed] = useState(false);
+  const starting = (calls && !data.calls) || (shift && !data.shift);
+  return <form className="admin-panel admin-editor" onSubmit={event => {
+    event.preventDefault();
+    void save("recordings", "PATCH", { calls, shift, confirmed }, "Recording settings saved.");
+  }}>
+    <h2>Recording {data.calls || data.shift ? <span className="admin-tag" data-status="Active">On</span> : <span className="admin-tag">Off</span>}</h2>
+    <p>Works on fully locked company phones, after the executive agrees on the phone, and only during a shift. The phone shows a red “Recording” sign and has a pause button. Files go to private storage, and only you can play or delete shift audio.</p>
+    <label className="admin-checkbox"><input type="checkbox" checked={calls} onChange={event => setCalls(event.target.checked)} /> Record calls with clients</label>
+    <label className="admin-checkbox"><input type="checkbox" checked={shift} onChange={event => setShift(event.target.checked)} /> Keep the microphone on during the whole shift</label>
+    <p className="admin-hint">Shift audio also picks up clients on visits. The app asks the executive to tell the client first, and pauses if the client says no. Eight hours take about 90 MB for each person.</p>
+    {starting && <label className="admin-checkbox"><input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> Everyone who will be recorded at work has signed their consent, and a lawyer has checked this.</label>}
+    <button type="submit" className="admin-button primary" disabled={calls === data.calls && shift === data.shift}>Save recording settings</button>
+  </form>;
+}
+
+const mapLink = place => "https://www.google.com/maps/search/?api=1&query=" + Number(place.lat).toFixed(5) + "%2C" + Number(place.lng).toFixed(5);
+const Place = ({ place }) => <>{dateTimeLabel(place.at)} · <a href={mapLink(place)} target="_blank" rel="noopener noreferrer">Open map</a>{Number(place.accuracy) > 0 && <small> within {place.accuracy} m</small>}</>;
+
+function LocationDay({ person }) {
+  const [day, setDay] = useState(null), [error, setError] = useState("");
+  const load = date => { setError(""); request("locations?" + new URLSearchParams({ userId: person.id, date })).then(setDay).catch(loadError => setError(loadError.message)); };
+  if (error) return <small className="admin-error">{error}</small>;
+  if (!day) return <button type="button" className="admin-button quiet" onClick={() => load("")}>Show a day</button>;
+  return <div>
+    <label>Day<input type="date" value={day.date} onChange={event => event.target.value && load(event.target.value)} /></label>
+    {day.points.length ? <ul className="location-day">{day.points.map(place => <li key={place.at}><Place place={place} /></li>)}</ul> : <p className="admin-hint">No places on this day.</p>}
+  </div>;
+}
+
+// Where the company phones are. Only the owner sees this.
+function Locations({ data, save }) {
+  const [on, setOn] = useState(data.on), [confirmed, setConfirmed] = useState(false);
+  return <section className="admin-panel admin-editor">
+    <h2>Location {data.on ? <span className="admin-tag" data-status="Active">On</span> : <span className="admin-tag">Off</span>}</h2>
+    <p>Company phones with the Android app send their place about every 5 minutes, day and night, also outside a shift. It starts only after the executive agrees on the phone, and the phone always shows that it is on. Only you see it, and each place is deleted after {data.days} days.</p>
+    <form onSubmit={event => { event.preventDefault(); void save("locations", "PATCH", { on, confirmed }, "Location setting saved."); }}>
+      <label className="admin-checkbox"><input type="checkbox" checked={on} onChange={event => setOn(event.target.checked)} /> Location on all the time</label>
+      {on && !data.on && <label className="admin-checkbox"><input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> Everyone who will be located has signed their consent, also for the time outside work, and a lawyer has checked this.</label>}
+      <button type="submit" className="admin-button primary" disabled={on === data.on}>Save location setting</button>
+    </form>
+    {(data.on || data.people.some(person => person.last)) && <div className="admin-table-wrap"><table>
+      <thead><tr><th scope="col">Person</th><th scope="col">Agreed</th><th scope="col">Last place</th><th scope="col">Day</th></tr></thead>
+      <tbody>{data.people.map(person => <tr key={person.id}><td>{person.name}</td><td>{person.agreed ? "Yes" : "Not yet"}</td>
+        <td>{person.last ? <Place place={person.last} /> : "None yet"}</td><td><LocationDay person={person} /></td></tr>)}</tbody>
+    </table></div>}
+  </section>;
+}
+
+function ShiftAudio({ shift, change }) {
+  const [files, setFiles] = useState(null);
+  const [error, setError] = useState("");
+  if (!shift.audio) return "None";
+  if (error) return <small className="admin-error">{error}</small>;
+  if (!files) return <button type="button" className="admin-button quiet" onClick={() => request("recordings?shiftId=" + encodeURIComponent(shift.id)).then(setFiles).catch(loadError => setError(loadError.message))}>Listen</button>;
+  return <div className="shift-audio">
+    {files.map(file => <label key={file.id}><small>{dateTimeLabel(file.startedAt)}</small><audio controls preload="none" src={"/api/admin/recording?shift=" + encodeURIComponent(file.id)} /></label>)}
+    <button type="button" className="admin-button danger" onClick={() => change(shift.id)}>Delete all</button>
+  </div>;
+}
+
+function OwnerLocations({ revision, save }) {
+  const state = useResource("locations", revision);
+  return <Loading state={state} label="location">{data => <Locations key={revision} data={data} save={save} />}</Loading>;
+}
+
 // The phones and tablets that run the Ovira Work app: approve, block and lock them, start or end a
-// shift, and set up the SMS, email and assignment messages that the app sends.
+// shift, and decide about recording.
 export default function StaffPhones({ user }) {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const phones = useResource("staff-phones", revision);
-  const settings = useResource(user.role === "owner" || user.permissions?.includes("settings.manage") ? "client-messages" : "me", revision);
+  const recording = useResource("recordings", revision);
 
   async function save(resource, method, values, message) {
     setError("");
@@ -69,103 +137,27 @@ export default function StaffPhones({ user }) {
 
       <section className="admin-panel admin-editor">
         <h2>Shifts</h2>
-        <p>Staff start and end their shift on the phone. You can also do it here. Clients are only visible in the app during a shift.</p>
+        <p>Staff start and end their shift on the phone. You can also do it here. Outside a shift they still see their clients and clients can call them, but they cannot call or write.</p>
         <div className="admin-table-wrap"><table>
           <thead><tr><th scope="col">Person</th><th scope="col">Now</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{data.people.map(person => <tr key={person.id}>
-            <td>{person.name}{!person.hasWorkPhone && <><br /><small>No work phone number saved, so calls cannot ring them. Add it in Staff.</small></>}</td>
+            <td>{person.name}{!person.hasWorkPhone && <><br /><small>The SIM number of their company phone is not saved. Clients are told this number, so add it in Staff.</small></>}</td>
             <td>{person.onShift ? <span className="admin-tag" data-status="Active">On shift</span> : "Off"}</td>
             <td><button type="button" className="admin-button quiet" onClick={() => change({ userId: person.id, action: person.onShift ? "shift-end" : "shift-start" },
               person.onShift ? "Shift ended." : "Shift started.")}>{person.onShift ? "End shift" : "Start shift"}</button></td>
           </tr>)}</tbody>
         </table></div>
         {data.shifts.length > 0 && <details><summary>Last 7 days ({data.shifts.length})</summary><div className="admin-table-wrap"><table>
-          <thead><tr><th scope="col">Person</th><th scope="col">Started</th><th scope="col">Ended</th><th scope="col">Time</th></tr></thead>
+          <thead><tr><th scope="col">Person</th><th scope="col">Started</th><th scope="col">Ended</th><th scope="col">Time</th>{user.role === "owner" && <th scope="col">Audio</th>}</tr></thead>
           <tbody>{data.shifts.map(shift => <tr key={shift.id}>
             <td>{shift.name}</td><td>{dateTimeLabel(shift.startedAt)}<br /><small>by {shift.startedBy}</small></td>
             <td>{shift.endedAt ? <>{dateTimeLabel(shift.endedAt)}<br /><small>by {shift.endedBy}</small></> : "Still on"}</td><td>{workedFor(shift)}</td>
+            {user.role === "owner" && <td><ShiftAudio key={revision} shift={shift} change={shiftId => { if (window.confirm("Delete all audio of this shift for good? This cannot be undone.")) void save("recordings", "DELETE", { shiftId }, "Shift audio deleted."); }} /></td>}
           </tr>)}</tbody>
         </table></div></details>}
       </section>
     </>}</Loading>
-    <Loading state={settings} label="message settings">{data => data.sms ? <MessageSettings key={revision} data={data} save={save} /> : null}</Loading>
-  </>;
-}
-
-const field = (event, name) => new FormData(event.currentTarget).get(name);
-
-function MessageSettings({ data, save }) {
-  const [templates, setTemplates] = useState(data.sms.templates);
-  const edit = (index, values) => setTemplates(list => list.map((item, at) => at === index ? { ...item, ...values } : item));
-  const tag = ready => ready ? <span className="admin-tag" data-status="Active">Connected</span> : <span className="admin-tag">Not set up</span>;
-  return <>
-    <form className="admin-panel admin-editor" onSubmit={event => {
-      event.preventDefault();
-      void save("client-messages", "PATCH", { sms: { senderId: field(event, "senderId"), entityId: field(event, "entityId"), templates } }, "SMS settings saved.");
-    }}>
-      <h2>SMS {tag(data.smsReady)}</h2>
-      <p>SMS goes out through the same Exotel account as calls. Indian rules allow only DLT-approved texts, so paste each one exactly as it was approved.
-        Write {"{client}"}, {"{executive}"}, {"{number}"}, {"{reference}"} or {"{time}"} where the approved text has a variable. Keep texts neutral: other people may see the client's phone.</p>
-      <div className="admin-editor-fields">
-        <label>Sender name<input name="senderId" defaultValue={data.sms.senderId} maxLength={14} placeholder="OVIRAS" autoComplete="off" /></label>
-        <label>DLT entity ID<input name="entityId" defaultValue={data.sms.entityId} maxLength={40} inputMode="numeric" autoComplete="off" /></label>
-      </div>
-      {templates.map((item, index) => <fieldset key={item.id || index} className="admin-override-group">
-        <legend>SMS {index + 1}</legend>
-        <div className="admin-editor-fields">
-          <label>Name staff see<input value={item.name} required maxLength={80} onChange={event => edit(index, { name: event.target.value })} /></label>
-          <label>DLT template ID<input value={item.dltTemplateId} required maxLength={40} inputMode="numeric" onChange={event => edit(index, { dltTemplateId: event.target.value })} /></label>
-        </div>
-        <label>Approved text<textarea value={item.text} required rows={3} maxLength={1000} onChange={event => edit(index, { text: event.target.value })} /></label>
-        <button type="button" className="admin-button danger" onClick={() => setTemplates(list => list.filter((_, at) => at !== index))}>Remove</button>
-      </fieldset>)}
-      <div className="admin-post-actions">
-        <button type="button" className="admin-button quiet" onClick={() => setTemplates(list => [...list, { name: "", dltTemplateId: "", text: "" }])}>Add an SMS</button>
-        <button type="submit" className="admin-button primary">Save SMS settings</button>
-      </div>
-    </form>
-
-    <form className="admin-panel admin-editor" onSubmit={event => {
-      event.preventDefault();
-      void save("client-messages", "PATCH", { mail: { address: field(event, "address"), password: field(event, "password") } }, "Mailbox saved.");
-    }}>
-      <h2>Titan mailbox {tag(data.mailReady)}</h2>
-      <p>All client email goes out from this one mailbox, and replies from known clients appear in the app without the address.
-        In Titan, turn on access for other apps first. The password is kept on the server and never shown again.</p>
-      <div className="admin-editor-fields">
-        <label>Mailbox address<input name="address" type="email" defaultValue={data.mail.address} maxLength={254} placeholder="care@ovirascience.com" autoComplete="off" /></label>
-        <label>Mailbox password<input name="password" type="password" maxLength={200} autoComplete="new-password" placeholder={data.mail.hasPassword ? "Saved. Leave blank to keep it." : "Password or app password"} /></label>
-      </div>
-      <button type="submit" className="admin-button primary">Save mailbox</button>
-    </form>
-
-    <form className="admin-panel admin-editor" onSubmit={event => {
-      event.preventDefault();
-      const values = Object.fromEntries(new FormData(event.currentTarget));
-      void save("client-messages", "PATCH", { assignment: { ...values, enabled: values.enabled === "on" } }, "Assignment message saved.");
-    }}>
-      <h2>Message when a client is assigned</h2>
-      <p>Tells the client who will look after them and which Ovira number to call. It goes by every channel you fill in below.</p>
-      <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={data.assignment.enabled} /> Send it automatically</label>
-      <div className="admin-editor-fields">
-        <label>WhatsApp template name<input name="whatsappTemplate" defaultValue={data.assignment.whatsappTemplate} maxLength={120} placeholder="contact_person" />
-          <small>An approved template with {"{{1}}"} = client, {"{{2}}"} = executive, {"{{3}}"} = Ovira number.</small></label>
-        <label>SMS<select name="smsTemplateId" defaultValue={data.assignment.smsTemplateId}><option value="">Do not send an SMS</option>
-          {data.sms.templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Email subject<input name="emailSubject" defaultValue={data.assignment.emailSubject} maxLength={200} /></label>
-      </div>
-      <label>Email text<textarea name="emailBody" rows={6} defaultValue={data.assignment.emailBody} maxLength={3000} /></label>
-      <button type="submit" className="admin-button primary">Save assignment message</button>
-    </form>
-
-    <form className="admin-panel admin-editor" onSubmit={event => {
-      event.preventDefault();
-      void save("client-messages", "PATCH", { officeNumbers: field(event, "officeNumbers") }, "Office numbers saved.");
-    }}>
-      <h2>Who else may ring the staff phones</h2>
-      <p>The phones only accept calls from your Ovira numbers. Add office or manager numbers that may also ring them, one per line.</p>
-      <label>Office numbers<textarea name="officeNumbers" rows={3} defaultValue={data.officeNumbers.join("\n")} placeholder="+91 98XXX XXXXX" /></label>
-      <button type="submit" className="admin-button primary">Save office numbers</button>
-    </form>
+    {user.role === "owner" && <OwnerLocations revision={revision} save={save} />}
+    {user.role === "owner" && <Loading state={recording} label="recording settings">{data => <RecordingSettings key={revision} data={data} save={save} />}</Loading>}
   </>;
 }

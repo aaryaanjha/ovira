@@ -13,8 +13,8 @@ const head = `<meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ovira Work">
 <link rel="manifest" href="/work.webmanifest">
-<link rel="icon" href="/admin-app/icon-192.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/admin-app/work-192.png">
+<link rel="apple-touch-icon" href="/admin-app/work-192.png">
 `;
 
 function swap(text, from, to) {

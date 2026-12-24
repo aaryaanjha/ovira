@@ -42,14 +42,15 @@ final class Api {
         catch (Exception error) { return "?"; }
     }
 
-    Reply get(String resource) { return send("GET", resource, null); }
-    Reply post(String resource, JSONObject data) { return send("POST", resource, data); }
+    Reply get(String resource) { return send("GET", resource, null, ""); }
+    Reply post(String resource, JSONObject data) { return send("POST", resource, data.toString().getBytes(StandardCharsets.UTF_8), "application/json"); }
+    Reply audio(String query, byte[] bytes) { return send("POST", "audio?" + query, bytes, "application/octet-stream"); }
 
-    private Reply send(String method, String resource, JSONObject data) {
+    private Reply send(String method, String resource, byte[] bytes, String type) {
         String token = store.token();
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(context.getString(R.string.server) + "/api/staff/" + resource).openConnection();
+            connection = (HttpURLConnection) new URL(Place.server(context) + "/api/staff/" + resource).openConnection();
             connection.setRequestMethod(method);
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
@@ -57,10 +58,9 @@ final class Api {
             connection.setUseCaches(false);
             connection.setRequestProperty("User-Agent", "OviraWork/" + version());
             if (!token.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + token);
-            if (data != null) {
+            if (bytes != null) {
                 connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json");
-                byte[] bytes = data.toString().getBytes(StandardCharsets.UTF_8);
+                connection.setRequestProperty("Content-Type", type);
                 connection.setFixedLengthStreamingMode(bytes.length);
                 try (OutputStream out = connection.getOutputStream()) { out.write(bytes); }
             }
@@ -82,6 +82,9 @@ final class Api {
     private void signedOut() {
         store.token("");
         store.onShift(false);
+        store.recording(false, false, false);
+        store.locate(false);
+        Recorder.update(context);
         ShiftService.update(context);
     }
 
