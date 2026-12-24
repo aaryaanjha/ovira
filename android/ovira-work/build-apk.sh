@@ -10,6 +10,8 @@
 # leaves USB debugging on, and its lock can be removed with
 #   adb shell dpm remove-active-admin com.ovirascience.work/.AdminReceiver
 # Never give that version to staff, and sign it with another key than the real app.
+# LITE=1 makes the real app (live site, real key) without those permissions, so it installs from a download
+# on any phone or tablet. Calls and SMS from the SIM need the full app on a locked company phone.
 #   KEYSTORE_PATH=... KEYSTORE_PASSWORD=... [KEYSTORE_ALIAS=ovira-work] [APP_VERSION_CODE=1] ./build-apk.sh out.apk
 set -euo pipefail
 out=$(realpath -m "${1:?Give the APK file to write}")
@@ -30,9 +32,14 @@ if [ -n "${TEST_BUILD:-}" ]; then
   main="$work/main"
   cp -r "$here/app/src/testing/java" "$main/"
   sed -i 's#android:usesCleartextTraffic="false"#android:usesCleartextTraffic="true"#' "$main/AndroidManifest.xml"
-  if [ "$TEST_BUILD" = calls ]; then
-    name="$name-calls"
-    python3 - "$main/AndroidManifest.xml" <<'PYTHON'
+  [ "$TEST_BUILD" != 1 ] || sed -i 's#android:testOnly="false"#android:testOnly="true"#' "$main/AndroidManifest.xml"
+fi
+# Google Play Protect blocks apps installed from a file that ask to read SMS or for accessibility.
+# This takes those out (and with them SMS, call-recorder files and the lock).
+if [ -n "${LITE:-}" ] || [ "${TEST_BUILD:-}" = calls ]; then
+  [ -n "${TEST_BUILD:-}" ] || { cp -r "$main" "$work/main"; main="$work/main"; }
+  name="$name-$([ -n "${LITE:-}" ] && echo lite || echo calls)"
+  python3 - "$main/AndroidManifest.xml" <<'PYTHON'
 import sys
 import xml.etree.ElementTree as ET
 A = "{http://schemas.android.com/apk/res/android}"
@@ -47,8 +54,6 @@ for parent in list(tree.iter()):
             parent.remove(child)
 tree.write(sys.argv[1], encoding="utf-8", xml_declaration=True)
 PYTHON
-  fi
-  [ "$TEST_BUILD" != 1 ] || sed -i 's#android:testOnly="false"#android:testOnly="true"#' "$main/AndroidManifest.xml"
 fi
 mkdir -p "$work/gen" "$work/classes" "$work/dex"
 # Gradle adds the package, version and SDK levels from build.gradle; here they go in by hand.
