@@ -122,13 +122,33 @@ export function Reports() {
   </>;
 }
 
+// The number, WhatsApp number and mailbox one person uses with clients. Nobody shares them.
+function OwnChannels({ person = {}, role }) {
+  return <fieldset className="own-channels wide">
+    <legend>Their own number, WhatsApp and email</legend>
+    <div className="admin-editor-fields">
+      <label>{role === "care_executive" ? "Mobile number (SIM in their company phone)" : "Mobile number"}<input name="workPhone" type="tel" defaultValue={person.workPhone} maxLength={40} placeholder="+91 98765 43210" />
+        <small>{role === "care_executive" ? "Calls and SMS use this SIM. Clients see it and can call it." : "When this number calls a company phone, the phone shows the person's name."}</small></label>
+      <label>WhatsApp number<input name="waNumber" type="tel" defaultValue={person.waNumber} maxLength={40} placeholder="+91 98765 43210" />
+        <small>Can be the same as the mobile number, but it cannot be used in the normal WhatsApp app at the same time.</small></label>
+      <label>WhatsApp phone number ID<input name="waNumberId" defaultValue={person.waNumberId} maxLength={40} inputMode="numeric" autoComplete="off" />
+        <small>Add the number in Meta → WhatsApp Manager and copy its ID from there.</small></label>
+      <label>Email address<input name="mailAddress" type="email" defaultValue={person.mailAddress} maxLength={254} placeholder="yash@ovirascience.com" autoComplete="off" />
+        <small>Their own Titan mailbox.</small></label>
+      <label>Email password<input name="mailPassword" type="password" maxLength={200} autoComplete="new-password" placeholder={person.hasMailPassword ? "Saved. Leave blank to keep it." : "Titan password or app password"} />
+        <small>Kept on the server and never shown again.</small></label>
+    </div>
+    <p className="admin-hint">Without their own WhatsApp number or email, their messages go out from the office ones in WhatsApp & email.</p>
+  </fieldset>;
+}
+
 export function Users({ me, onOpenAccess }) {
   const [revision, setRevision] = useState(0);
   const state = useResource("users", revision);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [creating, setCreating] = useState(false);
-  const [role, setRole] = useState("employee");
+  const [role, setRole] = useState("backend");
   const [historyFor, setHistoryFor] = useState("");
 
   async function call(method, values, message) {
@@ -156,7 +176,7 @@ export function Users({ me, onOpenAccess }) {
   if (historyFor) return <WorkHistory key={historyFor} id={historyFor} onClose={() => setHistoryFor("")} />;
   return <>
     <div className="admin-toolbar">
-      <p>Create each person's login here: choose their role, set their password and give them their work phone. Never share your own login.
+      <p>Create each person's login here: choose their role, set their password and give them their own number, WhatsApp and email. Never share your own login.
         Then choose exactly what each person can open with <strong>Set access</strong>, in <strong>Access by person</strong>.</p>
       <button className="admin-button primary" type="button" onClick={() => setCreating(value => !value)}>{creating ? "Close" : "Add a person"}</button>
     </div>
@@ -180,10 +200,9 @@ export function Users({ me, onOpenAccess }) {
           {assignableRoles.map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
         <p className="admin-hint wide"><strong>{roleLabels[role]} can use:</strong> {roleAccess[role]}</p>
         {role === "partner" && <label>Clinic or organisation<input name="organization" required maxLength={120} /></label>}
-        {role !== "data_entry" && <label>Work phone (optional)<input name="workPhone" type="tel" maxLength={40} placeholder="+91 98765 43210" />
-          <small>Masked calls ring this phone first. Patients never see it.</small></label>}
         {role !== "partner" && <label className="admin-checkbox wide"><input type="checkbox" name="analyticsAccess" /> Can open website analytics (visitors, sources, clicks) at /analytics</label>}
         <label>Password<input name="password" type="text" required minLength={10} autoComplete="new-password" /><small>At least 10 characters with letters and numbers.</small></label>
+        {role !== "partner" && <OwnChannels role={role} />}
       </div>
       <button className="admin-button primary" type="submit">Create account</button>
     </form>}
@@ -192,19 +211,19 @@ export function Users({ me, onOpenAccess }) {
     <Loading state={state} label="accounts">{users => <div className="admin-list">
       {users.map(person => <details className="admin-record" key={person.id + person.active + person.role + person.analyticsAccess}>
         <summary>
-          <span className="admin-record-name"><strong>{person.name || person.username}</strong><small>{person.username}{person.organization ? " · " + person.organization : ""}</small></span>
+          <span className="admin-record-name"><strong>{person.name || person.username}</strong><small>{person.username}{person.organization ? " · " + person.organization : ""}{person.workPhone ? " · " + person.workPhone : ""}{person.mailAddress ? " · " + person.mailAddress : ""}</small></span>
           <span className="admin-record-date">{person.lastLoginAt ? "Last sign-in " + dateTimeLabel(person.lastLoginAt) : "Never signed in"}</span>
           <span className="admin-tag">{roleLabels[person.role]}{person.analyticsAccess ? " + analytics" : ""}</span>
           <span className="admin-tag" data-status={person.active ? "Active" : "Disabled"}>{person.active ? "Active" : "Disabled"}</span>
         </summary>
         <div className="admin-record-body">
           {person.envManaged ? <><p>This is the owner account. Its password lives in Vercel (ADMIN_PASSWORD_HASH) and cannot be changed or disabled here.</p>
-            {me.role === "owner" && <form className="admin-note-form" onSubmit={event => {
+            {me.role === "owner" && <form className="admin-editor-fields" onSubmit={event => {
               event.preventDefault();
-              void call("PATCH", { id: person.id, workPhone: new FormData(event.currentTarget).get("workPhone") }, "Saved.");
+              void call("PATCH", { ...Object.fromEntries(new FormData(event.currentTarget)), id: person.id }, "Saved.");
             }}>
-              <label className="grow">Your work phone (masked calls ring it first)<input name="workPhone" type="tel" defaultValue={person.workPhone} maxLength={40} placeholder="+91 98765 43210" /></label>
-              <button type="submit" className="admin-button quiet">Save</button>
+              <OwnChannels person={person} role="owner" />
+              <button type="submit" className="admin-button primary">Save</button>
             </form>}
             <button type="button" className="admin-button quiet" onClick={() => setHistoryFor(person.id)}>Open work history</button></> : <>
             <p>{person.openLeads} open enquiries · two-step login {person.totpEnabled ? "on" : "off"}</p>
@@ -216,7 +235,7 @@ export function Users({ me, onOpenAccess }) {
               <label>Full name<input name="name" defaultValue={person.name} required maxLength={100} /></label>
               <label>Role<select name="role" defaultValue={person.role}>{[...assignableRoles, ...(assignableRoles.includes(person.role) ? [] : [person.role])].map(value => <option key={value} value={value}>{roleLabels[value]}</option>)}</select></label>
               <label>Organisation (optional)<input name="organization" defaultValue={person.organization} maxLength={120} /></label>
-              <label>Work phone<input name="workPhone" type="tel" defaultValue={person.workPhone} maxLength={40} placeholder="+91 98765 43210" /></label>
+              {person.role !== "partner" && <OwnChannels person={person} role={person.role} />}
               <button className="admin-button primary" type="submit">Save</button>
             </form>
             {me.role === "owner" && onOpenAccess && <p className="admin-access-summary">
@@ -265,9 +284,8 @@ const actionLabels = {
   "partner.update": "Partner updated referral", "settings.update": "Changed settings", "user.history": "Opened a work history",
   "leads.today": "Opened Today list", "account.password": "Changed own password", "blog.create": "Created blog", "blog.update": "Edited blog",
   "myth.create": "Created myth", "myth.update": "Edited myth", "testimonial.create": "Created testimonial", "testimonial.update": "Edited testimonial",
-  "lead.reveal_phone": "Revealed a full phone number", "call.start": "Started a masked call", "call.recording": "Played a call recording",
-  "whatsapp.send": "Sent a WhatsApp message", "permissions.role": "Changed role permissions", "permissions.user": "Changed a person's permissions",
-  "virtual_number.add": "Added a virtual number", "virtual_number.update": "Changed a virtual number", "virtual_number.delete": "Removed a virtual number",
+  "lead.reveal_phone": "Revealed a full phone number", "call.start": "Started a call", "call.unknown": "An unknown number called a company phone", "sms.unknown": "An unknown number sent an SMS to a company phone", "call.recording": "Played a call recording", "shift.recording": "Played shift audio", "shift.recording_delete": "Deleted shift audio", "phone.mic": "Recording on a company phone",
+  "whatsapp.send": "Sent a WhatsApp message", "mail.send": "Sent an email", "sms.send": "Wrote an SMS", "permissions.role": "Changed role permissions", "permissions.user": "Changed a person's permissions",
   "banner.create": "Created banner", "banner.update": "Edited banner", "social.create": "Added social link", "social.update": "Edited social link",
 };
 
@@ -315,7 +333,7 @@ export function AuditLog() {
         <option value="">Everything</option><option value="login">Sign-ins</option><option value="leads.export">Exports</option>
         <option value="lead">Enquiry views and changes</option><option value="contact">Contact detail changes</option>
         <option value="user">Account changes</option><option value="permissions">Permission changes</option>
-        <option value="lead.reveal_phone">Phone number reveals</option><option value="call">Calls</option><option value="whatsapp">WhatsApp</option><option value="denied">Refused actions</option>
+        <option value="call">Calls</option><option value="whatsapp">WhatsApp</option><option value="denied">Refused actions</option>
       </select></label>
     </div>
     <Loading state={state} label="activity">{data => <>
@@ -361,12 +379,12 @@ export function Settings() {
         setError("");
         try { await request("settings", "PATCH", { autoAssign: event.target.checked }); setMessage("Saved."); setRevision(value => value + 1); }
         catch (saveError) { setError(saveError.message); }
-      }} /> Give each new enquiry to the active employee or care executive with the fewest open enquiries</label>
+      }} /> Give each new enquiry to the active employee with the fewest open enquiries. Care executives only get clients the office has confirmed.</label>
     </section>
     <section className="admin-panel admin-editor">
       <h2>Email alerts</h2>
       <p>{data.alerts ? "On. You are emailed about new enquiries, exports, contact-detail changes and new-device sign-ins. Alerts never include a person's name or phone number."
-        : "Off. Add RESEND_API_KEY, ALERT_EMAIL_TO and ALERT_EMAIL_FROM in Vercel and redeploy to get emails about new enquiries, exports, contact-detail changes and new-device sign-ins."}</p>
+        : "Off. Connect the Titan mailbox under WhatsApp & email to get emails about new enquiries, exports, contact-detail changes and new-device sign-ins."}</p>
     </section>
     <form className="admin-panel admin-editor" onSubmit={async event => {
       event.preventDefault();
@@ -465,7 +483,7 @@ export function PartnerPortal() {
     catch (updateError) { setError(updateError.message); }
   }
   return <>
-    <p className="admin-hint">These are the people OVIRA has referred to you. Accept a referral to call or WhatsApp them through the Ovira number and see their message.
+    <p className="admin-hint">These are the people OVIRA has referred to you. Accept a referral to WhatsApp them and see their message.
       Please keep these details private and use them only to arrange care. Every view is logged.</p>
     {error && <p className="admin-error" role="alert">{error}</p>}
     <Loading state={state} label="referrals">{items => <div className="admin-list">
@@ -477,7 +495,7 @@ export function PartnerPortal() {
           {item.email && <div><dt>Email</dt><dd>{item.email}</dd></div>}
           {item.message && <div className="wide"><dt>Their message</dt><dd>{item.message}</dd></div>}
         </dl>
-        {item.phone && <ContactPanel leadId={item.id} phone={item.phone} canReveal={item.canRevealPhone} />}
+        {item.phone && <ContactPanel leadId={item.id} phone={item.phone} />}
         {item.partnerStatus === "Sent" ? <div className="admin-post-actions">
           <button type="button" className="admin-button primary" onClick={() => void update({ id: item.id, partnerStatus: "Accepted" })}>Accept referral</button>
           <button type="button" className="admin-button quiet" onClick={() => void update({ id: item.id, partnerStatus: "Declined" })}>Decline</button>

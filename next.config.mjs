@@ -81,11 +81,11 @@ const nextConfig = {
       {
         // The analytics pages show the site's own pages in a frame for the click heatmap, so they get
         // their own policy below; everything else keeps frame-src 'none'.
-        source: "/((?!analytics$|admin$|admin/).*)",
+        source: "/((?!analytics$|admin$|admin/|staff$).*)",
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }],
       },
       {
-        source: "/(analytics|admin|admin/.*)",
+        source: "/(analytics|admin|staff|admin/.*)",
         headers: [{ key: "Content-Security-Policy", value: policy(true) }],
       },
       {
@@ -104,6 +104,7 @@ const nextConfig = {
       },
       { source: "/admin/:path*", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/admin", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
+      { source: "/staff", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/analytics", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/api/:path*", headers: [noindex] },
       // Ovira Work in the browser. Checked again on every visit, so fixes reach tablets at once.
@@ -112,6 +113,7 @@ const nextConfig = {
       // The admin app's service worker must be re-checked on every visit so fixes reach installed apps.
       { source: "/admin-sw.js", headers: [noindex, { key: "Cache-Control", value: "no-cache" }] },
       { source: "/admin.webmanifest", headers: [noindex] },
+      { source: "/staff.webmanifest", headers: [noindex] },
       { source: "/admin-app/:path*", headers: [noindex] },
       { source: "/.well-known/assetlinks.json", headers: [{ key: "Content-Type", value: "application/json" }] },
     ];
