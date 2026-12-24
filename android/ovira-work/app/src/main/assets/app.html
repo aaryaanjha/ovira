@@ -98,6 +98,7 @@ textarea { min-height: 96px; resize: none; }
 .tile .k { font-size: 13px; font-weight: 700; color: var(--soft); } .tile b { display: block; font-size: 30px; line-height: 1.15; margin-top: 4px; }
 .tile .sub { font-size: 12px; color: var(--soft); margin-top: 2px; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.get { display: block; text-align: center; padding: 12px; margin-bottom: 8px; border-radius: 10px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; }
 .panel h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: .02em; }
 .chart { display: flex; align-items: flex-end; gap: 10px; height: 132px; padding-top: 6px; }
 .chart .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
@@ -250,6 +251,18 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     el("div", { class: "grow" }, el("strong", {}, title), sub && el("small", {}, sub)), more);
   const sos = () => calls && el("button", { onclick: () => { state.from = state.screen; state.screen = "keypad"; state.dial = ""; state.error = ""; draw(); } }, "SOS");
 
+  // Only in the browser, and not on an iPhone or iPad, which cannot install it.
+  function appDownload() {
+    const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (!web || apple) return null;
+    const link = (file, label) => el("a", { class: "get", href: "/downloads/" + file, download: file }, label);
+    return el("div", { class: "panel" }, el("h2", {}, "Android app"),
+      link("ovira-work.apk", "Download Ovira Work"),
+      el("p", { class: "muted" }, "For the company phone. Google Play Protect may block it on other devices."),
+      link("ovira-work-lite.apk", "Download for tablets and other phones"),
+      el("p", { class: "muted", style: "margin:0" }, "Installs from the file. No SIM calls or SMS."));
+  }
+
   function login() {
     const phone = JSON.parse(Phone.state());
     return [header("Ovira Work", "", null, sos()), el("main", {}, el("div", { class: "center" }, el("p", { class: "brand" }, "OVIRA"), message(),
@@ -269,7 +282,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
             el("label", {}, "Username", el("input", { name: "username", required: true, maxLength: 64, autocapitalize: "none", autocomplete: "off", ...draft("l:name") })),
             el("label", {}, "Password", el("input", { name: "password", type: "password", required: true, maxLength: 200, autocomplete: "off", ...draft("l:pass") })),
             state.needsCode && el("label", {}, "6-digit code", el("input", { name: "code", inputMode: "numeric", maxLength: 6, ...draft("l:code") })),
-            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))))];
+            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))), appDownload())];
   }
 
   function rules() {
@@ -363,7 +376,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
         list.map(clientRow), !list.length && el("p", { class: "muted" }, state.tab === "todo" ? "Nothing to do right now." : "No clients are assigned to you yet."),
         !shift.on ? signOutButton() : el("button", { class: "plain", disabled: state.busy, onclick: () => { state.confirm ? (state.confirm = false, setShift(false)) : (state.confirm = true, setTimeout(() => { state.confirm = false; draw(); }, 5000), draw()); } }, state.confirm ? "Tap again to end your shift" : "End shift"),
         recordingWanted() && !state.home.recording.agreed && el("button", { class: "plain", onclick: () => { state.noRecording = false; draw(); } }, "Read about recording"),
-        location.on && !location.agreed && el("button", { class: "plain", onclick: () => { state.noLocation = false; draw(); } }, "Read about location"))];
+        location.on && !location.agreed && el("button", { class: "plain", onclick: () => { state.noLocation = false; draw(); } }, "Read about location"), appDownload())];
   }
 
   // ---- The person's own dashboard ----
@@ -408,7 +421,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
         data.attendance.length ? el("table", { class: "days" }, el("thead", {}, el("tr", {}, ["Day", "Start", "End", "Worked"].map(name => el("th", { scope: "col" }, name)))),
           el("tbody", {}, data.attendance.map(item => el("tr", {}, el("td", {}, item.day), el("td", {}, item.start), el("td", {}, item.end || "Still on"), el("td", {}, item.worked, item.shifts > 1 && el("div", { class: "muted" }, item.shifts + " shifts")))))) : el("p", { class: "muted", style: "margin:0" }, "No shifts yet.")),
       feed("Deals closed", data.deals, "None yet. Open a client and press Deal closed."),
-      feed("My remarks on clients", data.remarks, "No remarks yet."))];
+      feed("My remarks on clients", data.remarks, "No remarks yet."), appDownload())];
   }
 
   const kinds = { call: "Call", whatsapp: "WhatsApp", sms: "SMS", email: "Email", note: "Note" };
