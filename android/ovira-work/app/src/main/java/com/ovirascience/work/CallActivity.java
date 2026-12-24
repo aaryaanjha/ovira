@@ -18,16 +18,16 @@ import android.widget.Button;
 import android.widget.Chronometer;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import org.json.JSONObject;
 
-/** The call screen: who it is (by name), answer, mute, speaker and end. Never a number. */
+/** The call screen: who it is (by name, or "Unknown"), answer, mute, speaker and end. Never a number. */
 public final class CallActivity extends Activity {
+    private static final String WAITING = "Client call";
     private static CallActivity open;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView name, status;
     private Chronometer clock;
-    private Button answer, decline, mute, speaker, end;
-    private boolean asked;
+    private Button answer, decline, mute, speaker, end, noRecording;
+    private TextView recording;
 
     static void refresh() {
         CallActivity screen = open;
@@ -44,7 +44,7 @@ public final class CallActivity extends Activity {
         page.setBackgroundColor(Color.parseColor("#2c3e42"));
         page.setPadding(dp(24), dp(96), dp(24), dp(48));
         page.addView(text("OVIRA", 14, "#c5a059"));
-        name = text("Ovira call", 32, "#ffffff");
+        name = text(WAITING, 32, "#ffffff");
         page.addView(name);
         status = text("", 18, "#cfdcdf");
         page.addView(status);
@@ -52,6 +52,13 @@ public final class CallActivity extends Activity {
         clock.setTextSize(20);
         clock.setTextColor(Color.WHITE);
         page.addView(clock);
+        recording = text("● Recording. Tell the client.", 18, "#ff9b8a");
+        page.addView(recording);
+        noRecording = button("Client says no: stop and delete", "#4a707a", view -> {
+            if (DirectCalls.current != null) DirectCalls.current.refused = true;
+            Recorder.update(this);
+        });
+        page.addView(noRecording, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)));
         page.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
         LinearLayout tools = row();
         mute = button("Mute", "#4a707a", view -> { PhoneService phone = PhoneService.running; if (phone != null) phone.setMuted(!muted()); });
@@ -74,7 +81,7 @@ public final class CallActivity extends Activity {
         draw();
     }
 
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); asked = false; name.setText("Ovira call"); draw(); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); name.setText(WAITING); draw(); }
     @Override protected void onDestroy() { if (open == this) open = null; handler.removeCallbacksAndMessages(null); super.onDestroy(); }
     @Override public void onBackPressed() { /* The call screen stays until the call ends. */ }
 
@@ -94,8 +101,12 @@ public final class CallActivity extends Activity {
         int state = call.getState();
         boolean incoming = call.getDetails().getCallDirection() == Call.Details.DIRECTION_INCOMING;
         boolean ringing = state == Call.STATE_RINGING, active = state == Call.STATE_ACTIVE;
-        if (!incoming) name.setText("Emergency " + Numbers.digits(ScreeningService.number(call.getDetails())));
-        else if (!asked) { asked = true; askName(0); }
+        DirectCalls.Talk talk = DirectCalls.current;
+        String number = ScreeningService.number(call.getDetails());
+        if (!incoming && Numbers.isEmergency(number)) name.setText("Emergency " + Numbers.digits(number));
+        else if (talk != null) name.setText(!talk.name.isEmpty() ? talk.name : talk.asked || talk.tried ? DirectCalls.UNKNOWN : WAITING);
+        else if (!incoming) name.setText(DirectCalls.UNKNOWN);
+        else name.setText("Incoming call"); // Emergency services ringing back.
         status.setText(ringing ? "Ringing" : active ? "Connected" : state == Call.STATE_DISCONNECTED || state == Call.STATE_DISCONNECTING ? "Call ended" : "Connecting");
         if (active && clock.getVisibility() != View.VISIBLE) { clock.setBase(SystemClock.elapsedRealtime()); clock.start(); }
         clock.setVisibility(active ? View.VISIBLE : View.INVISIBLE);
@@ -104,22 +115,13 @@ public final class CallActivity extends Activity {
         end.setVisibility(ringing ? View.GONE : View.VISIBLE);
         mute.setVisibility(ringing ? View.INVISIBLE : View.VISIBLE);
         speaker.setVisibility(ringing ? View.INVISIBLE : View.VISIBLE);
+        // Said as soon as it may start, so the person can tell the client in the first sentence.
+        boolean records = active && Recorder.allowed(this) && !Recorder.wanted(new Store(this), true, talk).isEmpty();
+        recording.setVisibility(records ? View.VISIBLE : View.INVISIBLE);
+        noRecording.setVisibility(records ? View.VISIBLE : View.INVISIBLE);
         mute.setText(muted() ? "Muted" : "Mute");
         mute.setSelected(muted());
         speaker.setText(onSpeaker() ? "Speaker on" : "Speaker");
-    }
-
-    /** Only the server knows which client is behind the Ovira number. Tries again, since the call can be faster. */
-    private void askName(int attempt) {
-        App.WORK.execute(() -> {
-            JSONObject client = new Api(this).get("ringing").data();
-            handler.post(() -> {
-                if (isDestroyed() || PhoneService.current == null) return;
-                String who = client.optString("name");
-                if (!who.isEmpty()) name.setText(who);
-                else if (attempt < 3) handler.postDelayed(() -> askName(attempt + 1), 2000);
-            });
-        });
     }
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }

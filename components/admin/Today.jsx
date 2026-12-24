@@ -17,15 +17,11 @@ function Stat({ label, value, onClick }) {
   return <button type="button" className="admin-panel admin-metric" onClick={onClick} disabled={!onClick}><span>{label}</span><strong>{value}</strong></button>;
 }
 
-function TaskCard({ task, canTake, canCall, canWhatsApp, onAction, onCall, onOpen }) {
+function TaskCard({ task, canTake, canWhatsApp, onAction, onOpen }) {
   const [busy, setBusy] = useState(false);
   async function act(action) {
     setBusy(true);
     try { await onAction(task.id, action); } finally { setBusy(false); }
-  }
-  async function call() {
-    setBusy(true);
-    try { await onCall(task.id); } finally { setBusy(false); }
   }
   return <article className="admin-panel today-task" data-reason={task.reason}>
     <div className="today-task-head">
@@ -36,14 +32,13 @@ function TaskCard({ task, canTake, canCall, canWhatsApp, onAction, onCall, onOpe
     <p className="today-task-meta">{task.phone && <span className="contact-number"><strong>{task.phone}</strong> · </span>}{task.followUpAt ? "Follow up " + dateTimeLabel(task.followUpAt) : "Came in " + dateLabel(task.createdAt)}
       {!task.assignedTo && " · not assigned yet"}</p>
     <div className="today-actions">
-      {canCall && <button type="button" className="admin-button primary" disabled={busy} onClick={() => void call()}>Call</button>}
+      <button type="button" className="admin-button primary" onClick={() => onOpen(task)}>Open to call</button>
       {canWhatsApp && <button type="button" className="admin-button quiet" onClick={() => onOpen(task)}>WhatsApp</button>}
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("called")}>I called</button>
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("whatsapp")}>I messaged</button>
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("tomorrow")}>Tomorrow</button>
       <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("next-week")}>Next week</button>
       {canTake && !task.assignedTo && <button type="button" className="admin-button quiet" disabled={busy} onClick={() => void act("take")}>Assign to me</button>}
-      <button type="button" className="admin-button quiet" onClick={() => onOpen(task)}>Open</button>
     </div>
   </article>;
 }
@@ -63,16 +58,6 @@ export default function Today({ user, onNavigate, onOpenLead }) {
         : kind === "take" ? "Assigned to you." : "Saved to the enquiry's history.");
       setRevision(value => value + 1);
     } catch (actionError) { setError(actionError.message); }
-  }
-  // Masked call: the provider rings this person's work phone, then the patient.
-  async function call(id) {
-    setError("");
-    setNotice("");
-    try {
-      const result = await request("calls", "POST", { leadId: id });
-      setNotice(result.message + " Open the enquiry afterwards to save how it went.");
-      setRevision(value => value + 1);
-    } catch (callError) { setError(callError.message); }
   }
 
   return <>
@@ -96,7 +81,7 @@ export default function Today({ user, onNavigate, onOpenLead }) {
       {data.tasks && <section className="today-section">
         <h2>{["employee", "care_executive"].includes(user.role) ? "Your calls for today" : "Needs someone today"}</h2>
         {data.tasks.length ? data.tasks.map(task => <TaskCard key={task.id} task={task} canTake={Boolean(data.team)}
-          canCall={can(user, "calls.make")} canWhatsApp={can(user, "whatsapp.send")} onCall={call}
+          canWhatsApp={can(user, "whatsapp.send")}
           onAction={action} onOpen={item => onOpenLead({ q: item.referralId, id: item.id })} />)
           : <p className="admin-panel">You're all caught up. New enquiries and due follow-ups will show up here.</p>}
       </section>}

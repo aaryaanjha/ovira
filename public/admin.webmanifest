@@ -2,7 +2,7 @@
   "id": "/admin",
   "name": "OVIRA Admin",
   "short_name": "OVIRA Admin",
-  "description": "OVIRA staff workspace",
+  "description": "For the owner and managers of OVIRA",
   "start_url": "/admin",
   "scope": "/admin",
   "display": "standalone",

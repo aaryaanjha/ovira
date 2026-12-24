@@ -10,8 +10,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.os.Build;
 import android.os.UserManager;
+import android.provider.Telephony;
 import android.telecom.TelecomManager;
 import android.util.Log;
 import java.util.ArrayList;
@@ -19,7 +21,7 @@ import java.util.List;
 
 /**
  * The lock. On a phone set up as company-owned this app is the device owner: it is the only app that
- * opens, it cannot be removed, and settings, other apps, SMS, USB and resets are switched off. The
+ * opens, it cannot be removed, and settings, other apps, USB and resets are switched off. The
  * owner can lift it from the panel at any time (Unlock, or Give back for good).
  *
  * With another management service in charge (an MDM), the app still pins itself to the screen when
@@ -27,7 +29,6 @@ import java.util.List;
  */
 final class PhoneLock {
     static final String[] RESTRICTIONS = {
-        UserManager.DISALLOW_SMS,
         UserManager.DISALLOW_INSTALL_APPS,
         UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES,
         UserManager.DISALLOW_UNINSTALL_APPS,
@@ -47,10 +48,11 @@ final class PhoneLock {
         UserManager.DISALLOW_OUTGOING_BEAM,
         UserManager.DISALLOW_CREATE_WINDOWS,
     };
-    static final String[] PERMISSIONS = {
+    private static final String[] CALLS = {
         Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG,
     };
+    private static final String[] SMS = {Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS};
 
     private PhoneLock() {}
 
@@ -58,10 +60,42 @@ final class PhoneLock {
     static boolean isOwner(Context context) { return policy(context).isDeviceOwnerApp(context.getPackageName()); }
     static boolean isPhoneApp(Context context) { return context.getSystemService(RoleManager.class).isRoleHeld(RoleManager.ROLE_DIALER); }
 
+    /** False on a tablet that cannot make calls. Client calls then ring the person's work phone. */
+    static boolean canCall(Context context) { return context.getSystemService(RoleManager.class).isRoleAvailable(RoleManager.ROLE_DIALER); }
+    static boolean isSetUp(Context context) { return !canCall(context) || isPhoneApp(context); }
+
+    /** SMS permissions belong to the phone's SMS app, which this one can only become on a company-owned phone. */
+    static String[] permissions() { return CALLS; }
+    /** Asked for only after the person agreed to recording. */
+    static String[] recordingPermissions() {
+        return new String[] {Manifest.permission.RECORD_AUDIO, Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE};
+    }
+    static void allowRecording(Context context) { if (isOwner(context)) grant(context, recordingPermissions()); }
+    /** After the person agreed. On a locked phone nobody can open Android's settings to turn location on. */
+    static void allowLocation(Context context) {
+        if (!isOwner(context)) return;
+        grant(context, new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION});
+        if (Build.VERSION.SDK_INT >= 30) step("location", () -> policy(context).setLocationEnabled(AdminReceiver.name(context), true));
+    }
+    private static void grant(Context context, String[] permissions) {
+        for (String permission : permissions) step(permission, () -> policy(context).setPermissionGrantState(
+            AdminReceiver.name(context), context.getPackageName(), permission, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED));
+    }
+
+    /** Client messages arrive here and nowhere else. The app from before gets its place back when the lock is lifted. */
+    private static void smsApp(Context context, boolean ours) {
+        Store store = new Store(context);
+        String now = Telephony.Sms.getDefaultSmsPackage(context), self = context.getPackageName();
+        if (now == null && ours && !canCall(context) || ours == self.equals(now)) return;
+        if (ours && now != null) store.smsAppBefore(now);
+        String next = ours ? self : store.smsAppBefore();
+        if (!next.isEmpty()) policy(context).setDefaultSmsApplication(AdminReceiver.name(context), next);
+    }
+
     /** What the panel shows: "full", "kiosk" or "off". */
     static String state(Context context) {
         boolean pinned = context.getSystemService(ActivityManager.class).getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_LOCKED;
-        return !pinned ? "off" : isOwner(context) ? "full" : "kiosk";
+        return Place.lock(context, !pinned ? "off" : isOwner(context) ? "full" : "kiosk");
     }
 
     /** Follows the owner's decision from the panel. */
@@ -88,16 +122,17 @@ final class PhoneLock {
         DevicePolicyManager policy = policy(context);
         ComponentName admin = AdminReceiver.name(context);
         // Each step on its own: a phone maker that lacks one must not lose the rest.
-        for (String permission : PERMISSIONS) step(permission, () ->
-            policy.setPermissionGrantState(admin, context.getPackageName(), permission, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED));
+        grant(context, CALLS);
+        step("SMS app", () -> smsApp(context, true));
+        grant(context, SMS);
         if (Build.VERSION.SDK_INT >= 33) step("notifications", () -> policy.setPermissionGrantState(admin, context.getPackageName(),
             Manifest.permission.POST_NOTIFICATIONS, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED));
-        if (Build.VERSION.SDK_INT >= 34 && !isPhoneApp(context)) step("phone app", () -> policy.setDefaultDialerApplication(context.getPackageName()));
+        if (Build.VERSION.SDK_INT >= 34 && !isSetUp(context)) step("phone app", () -> policy.setDefaultDialerApplication(context.getPackageName()));
         step("lock packages", () -> policy.setLockTaskPackages(admin, lockPackages(context)));
         // The clock and battery, the lock screen, and the power menu (restart and emergency) stay.
         step("lock features", () -> policy.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO
             | DevicePolicyManager.LOCK_TASK_FEATURE_KEYGUARD | DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS));
-        for (String restriction : RESTRICTIONS) step(restriction, () -> policy.addUserRestriction(admin, restriction));
+        for (String restriction : RESTRICTIONS) if (!keptOpen(context, restriction)) step(restriction, () -> policy.addUserRestriction(admin, restriction));
         IntentFilter home = new IntentFilter(Intent.ACTION_MAIN);
         home.addCategory(Intent.CATEGORY_HOME);
         home.addCategory(Intent.CATEGORY_DEFAULT);
@@ -117,11 +152,18 @@ final class PhoneLock {
         step("updates", () -> policy.setSystemUpdatePolicy(admin, SystemUpdatePolicy.createWindowedInstallPolicy(60, 300)));
     }
 
+    /** The test build (TEST_BUILD=1 in build-apk.sh) has to stay reachable from the computer, so its lock can always be removed. */
+    private static boolean keptOpen(Context context, String restriction) {
+        return (context.getApplicationInfo().flags & ApplicationInfo.FLAG_TEST_ONLY) != 0
+            && (restriction.equals(UserManager.DISALLOW_DEBUGGING_FEATURES) || restriction.equals(UserManager.DISALLOW_FACTORY_RESET));
+    }
+
     /** Takes back everything close() did. */
     private static void open(Context context) {
         DevicePolicyManager policy = policy(context);
         ComponentName admin = AdminReceiver.name(context);
         step("lock packages", () -> policy.setLockTaskPackages(admin, new String[0]));
+        step("SMS app", () -> smsApp(context, false));
         for (String restriction : RESTRICTIONS) step(restriction, () -> policy.clearUserRestriction(admin, restriction));
         step("home", () -> policy.clearPackagePersistentPreferredActivities(admin, context.getPackageName()));
         step("status bar", () -> policy.setStatusBarDisabled(admin, false));
@@ -133,7 +175,8 @@ final class PhoneLock {
 
     /** This app, plus the phone's built-in dialer, which Android always uses for emergency calls. */
     static String[] lockPackages(Context context) {
-        String builtIn = context.getSystemService(TelecomManager.class).getSystemDialerPackage();
+        TelecomManager telecom = context.getSystemService(TelecomManager.class); // Missing on some tablets.
+        String builtIn = telecom == null ? null : telecom.getSystemDialerPackage();
         return builtIn == null || builtIn.equals(context.getPackageName())
             ? new String[] {context.getPackageName()} : new String[] {context.getPackageName(), builtIn};
     }
@@ -142,7 +185,7 @@ final class PhoneLock {
     static void pin(Activity activity) {
         boolean pinned = activity.getSystemService(ActivityManager.class).getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE;
         boolean may = policy(activity).isLockTaskPermitted(activity.getPackageName());
-        boolean want = may && new Store(activity).locked() && isPhoneApp(activity);
+        boolean want = may && new Store(activity).locked() && isSetUp(activity);
         if (want && !pinned) step("pin", activity::startLockTask);
         if (!want && pinned) step("unpin", activity::stopLockTask);
     }

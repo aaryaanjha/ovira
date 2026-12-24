@@ -11,7 +11,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Fetches the home screen's data and carries out what the owner decided: shift, lock, allowed numbers. */
+/** Fetches the home screen's data and carries out what the owner decided: shift, lock, recording. */
 final class Sync {
     private Sync() {}
 
@@ -28,25 +28,28 @@ final class Sync {
             JSONObject phone = signedIn ? data.optJSONObject("phone") : data;
             if (phone != null) PhoneLock.follow(context, phone.optBoolean("locked", true), phone.optBoolean("released", false));
             if (signedIn) {
-                store.allowed(keys(data.optJSONArray("allowedNumbers")));
+                // Right after a restart the lock needs a moment. Clients must be able to ring during it.
+                boolean locking = store.sim() && store.locked() && PhoneLock.isOwner(context) && !"full".equals(PhoneLock.state(context));
+                store.sim(locking || phone != null && phone.optBoolean("sim"));
+                DirectCalls.sendReports(context);
+                Texts.sendWaiting(context);
+                App.CALLS.execute(() -> Texts.deliver(context));
+                JSONObject recording = data.optJSONObject("recording");
+                if (recording != null) store.recording(recording.optBoolean("calls"), recording.optBoolean("shift"), recording.optBoolean("agreed"));
+                JSONObject location = data.optJSONObject("location");
+                if (location != null) store.locate(location.optBoolean("on") && location.optBoolean("agreed"));
+                Whereabouts.send(context);
                 JSONObject shift = data.optJSONObject("shift");
                 store.onShift(shift != null && shift.optBoolean("on"));
+                Recorder.update(context);
                 ShiftService.update(context);
+                Uploads.run(context);
                 announce(context, store, data.optJSONArray("newClients"));
             }
             return reply;
         } catch (JSONException error) {
             return new Api.Reply(0, Api.error("Something went wrong. Try again."));
         }
-    }
-
-    static Set<String> keys(JSONArray numbers) {
-        Set<String> keys = new HashSet<>();
-        for (int i = 0; numbers != null && i < numbers.length(); i++) {
-            String key = Numbers.key(numbers.optString(i));
-            if (key.length() == 10) keys.add(key);
-        }
-        return keys;
     }
 
     private static void announce(Context context, Store store, JSONArray clients) {

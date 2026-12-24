@@ -1,10 +1,12 @@
 package com.ovirascience.work;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.app.role.RoleManager;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -32,20 +34,23 @@ import org.json.JSONObject;
  */
 public final class MainActivity extends Activity {
     private static final String PAGE = "file:///android_asset/app.html";
-    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "logout"));
-    private static final int ASK_ROLE = 1, ASK_PERMISSIONS = 2;
+    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "mic", "logout", "overview", "remark", "deal-closed", "gps"));
+    private static final int ASK_ROLE = 1, ASK_PERMISSIONS = 2, ASK_MICROPHONE = 3, ASK_LOCATION = 4, ASK_LOCATION_ALWAYS = 5;
     private static MainActivity open;
     private static boolean visible;
     private WebView web;
 
     static boolean visible() { return visible; }
     static void refreshLock() { MainActivity screen = open; if (screen != null) screen.runOnUiThread(() -> PhoneLock.pin(screen)); }
+    static void recordingChanged() { MainActivity screen = open; if (screen != null) screen.tell("recording", ""); }
     static void callEnded() { MainActivity screen = open; if (screen != null) screen.tell("callEnded", ""); }
 
     @SuppressLint("SetJavaScriptEnabled") // The page is part of this app and nothing else can load.
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         open = this;
+        // Phones stay upright; a tablet may be used either way.
+        if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         web = new WebView(this);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -67,6 +72,7 @@ public final class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl(PAGE);
         askSetup();
+        Place.check(this, () -> tell("resumed", ""));
     }
 
     @Override protected void onResume() {
@@ -74,6 +80,7 @@ public final class MainActivity extends Activity {
         visible = true;
         PhoneLock.apply(this);
         PhoneLock.pin(this);
+        Recorder.update(this);
         ShiftService.update(this);
         tell("resumed", "");
         String client = getIntent().getStringExtra("client");
@@ -88,12 +95,13 @@ public final class MainActivity extends Activity {
     // ---- First start: become the phone app and get the permissions (a company-owned phone gets them silently) ----
 
     private void askSetup() {
-        if (!PhoneLock.isPhoneApp(this)) {
+        if (!PhoneLock.isSetUp(this)) {
             startActivityForResult(getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_DIALER), ASK_ROLE);
             return;
         }
+        if (Place.asks(this, ASK_ROLE)) return;
         List<String> missing = new ArrayList<>();
-        for (String permission : PhoneLock.PERMISSIONS) if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+        if (PhoneLock.canCall(this)) for (String permission : PhoneLock.permissions()) if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
         if (Build.VERSION.SDK_INT >= 33 && !getSystemService(NotificationManager.class).areNotificationsEnabled()) missing.add("android.permission.POST_NOTIFICATIONS");
         if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), ASK_PERMISSIONS);
     }
@@ -104,7 +112,18 @@ public final class MainActivity extends Activity {
         PhoneLock.pin(this);
         tell("resumed", "");
     }
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { tell("resumed", ""); }
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        // Android asks for "all the time" on its own, and only after location is allowed.
+        if (request == ASK_LOCATION && Whereabouts.allowed(this) && !Whereabouts.allowedAlways(this)) requestPermissions(new String[] {Manifest.permission.ACCESS_BACKGROUND_LOCATION}, ASK_LOCATION_ALWAYS);
+        Recorder.update(this);
+        ShiftService.update(this);
+        tell("resumed", "");
+    }
+
+    private void askLocation() {
+        PhoneLock.allowLocation(this);
+        if (!Whereabouts.allowed(this)) requestPermissions(new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, ASK_LOCATION);
+    }
 
     // ---- Between the page and the phone ----
 
@@ -122,7 +141,10 @@ public final class MainActivity extends Activity {
         private final Api api = new Api(MainActivity.this);
 
         @JavascriptInterface public String state() throws JSONException {
-            return new JSONObject().put("signedIn", !store.token().isEmpty()).put("phoneApp", PhoneLock.isPhoneApp(MainActivity.this))
+            return new JSONObject().put("signedIn", !store.token().isEmpty()).put("phoneApp", PhoneLock.isSetUp(MainActivity.this))
+                .put("calls", PhoneLock.canCall(MainActivity.this))
+                .put("mic", !Recorder.allowed(MainActivity.this) ? "blocked" : store.paused() ? "paused" : Recorder.recording() ? "on" : "off")
+                .put("gps", !Whereabouts.allowed(MainActivity.this) ? "blocked" : store.locate() ? "on" : "off")
                 .put("lock", PhoneLock.state(MainActivity.this)).toString();
         }
 
@@ -146,18 +168,35 @@ public final class MainActivity extends Activity {
             App.WORK.execute(() -> {
                 if (!RESOURCES.contains(resource)) { reply(id, new Api.Reply(0, Api.error("Not allowed."))); return; }
                 try {
-                    if (resource.equals("call")) store.expectCallUntil(System.currentTimeMillis() + 90000);
+                    if (resource.equals("mic")) microphone(new JSONObject(body).optString("action"));
+                    // Taking the yes back counts at once, also without internet.
                     Api.Reply answer = "GET".equals(method) ? api.get(resource + (query.isEmpty() ? "" : "?id=" + Uri.encode(query)))
                         : api.post(resource, new JSONObject(body));
-                    if (resource.equals("call") && !answer.ok()) store.expectCallUntil(0);
-                    if (resource.equals("logout")) { store.token(""); store.onShift(false); ShiftService.update(MainActivity.this); }
+                    if (resource.equals("gps") && answer.ok() && new JSONObject(body).optString("action").equals("agree")) runOnUiThread(MainActivity.this::askLocation);
+                    if (resource.equals("sms") && answer.ok()) Texts.sendWaiting(MainActivity.this);
+                    if (resource.equals("call") && answer.ok()) {
+                        String problem = DirectCalls.dial(MainActivity.this, answer.data().optString("id"), answer.data().optString("name"));
+                        if (!problem.isEmpty()) answer = new Api.Reply(0, Api.error(problem));
+                    }
+                    if (resource.equals("logout")) { store.token(""); store.onShift(false); store.recording(false, false, false); store.locate(false); Recorder.update(MainActivity.this); ShiftService.update(MainActivity.this); }
                     reply(id, answer);
                 } catch (JSONException error) { reply(id, new Api.Reply(0, Api.error("Something went wrong. Try again."))); }
             });
         }
 
+        /** Agreeing turns the microphone on for the shift. There is no pause or withdraw from here. */
+        private void microphone(String action) {
+            if (action.equals("agree")) runOnUiThread(() -> {
+                PhoneLock.allowRecording(MainActivity.this);
+                if (!Recorder.allowed(MainActivity.this)) requestPermissions(PhoneLock.recordingPermissions(), ASK_MICROPHONE);
+            });
+            Recorder.update(MainActivity.this);
+            ShiftService.update(MainActivity.this);
+        }
+
         /** The keypad. Checked here, not only on the page: nothing but an emergency number can be dialled. */
         @JavascriptInterface public String emergency(String number) {
+            if (!PhoneLock.canCall(MainActivity.this)) return "This tablet cannot make calls. Use a phone.";
             if (!Numbers.isEmergency(number)) return "Only emergency numbers can be dialled here.";
             try {
                 getSystemService(TelecomManager.class).placeCall(Uri.fromParts("tel", Numbers.digits(number), null), new Bundle());

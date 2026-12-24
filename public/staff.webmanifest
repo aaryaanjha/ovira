@@ -1,0 +1,17 @@
+{
+  "id": "/staff",
+  "name": "OVIRA Staff",
+  "short_name": "OVIRA Staff",
+  "description": "For the OVIRA backend team",
+  "start_url": "/staff",
+  "scope": "/staff",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#4A707A",
+  "icons": [
+    { "src": "/admin-app/staff-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-app/staff-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-app/staff-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

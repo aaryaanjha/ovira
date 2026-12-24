@@ -1862,3 +1862,57 @@ button.admin-metric:disabled {
   .admin-access-layout { grid-template-columns: 1fr; }
   .admin-access-people { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
 }
+
+/* The office desk: steps on top, enquiries on the left, the open one on the right. */
+.admin-badge { margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 12px; background: #b3402e; color: #fff; font-size: 12px; text-align: center; }
+.desk-new { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.desk-new .admin-button { margin-left: auto; }
+.desk-alerts { margin-bottom: 14px; font-size: 14px; color: #66555a; }
+.desk-alerts:has(.primary) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 15px; border: 1px solid #c5a059; border-radius: 12px; background: #fdf6e6; color: #2c3e42; }
+.desk-alerts p { margin: 0; }
+.desk-alerts p button { border: 0; padding: 6px; background: none; color: #4a707a; font: inherit; text-decoration: underline; cursor: pointer; }
+.desk-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.desk-stages button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 10px 14px; border: 1px solid #e7dfd3; border-radius: 12px; background: #fff; color: #2c3e42; font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; }
+.desk-stages button strong { font: 500 24px/1 var(--serif,Georgia,serif); }
+.desk-stages button[aria-pressed=true] { background: #2c3e42; border-color: #2c3e42; color: #fff; }
+.desk { display: grid; grid-template-columns: minmax(260px, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.desk-list { display: grid; gap: 8px; }
+.desk-row { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 13px 15px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.desk-row > span { min-width: 0; overflow-wrap: anywhere; }
+.desk-row strong, .desk-row span small { display: block; }
+.desk-row small { color: #66555a; font-size: 13px; }
+.desk-row[aria-current=true] { border-color: #4a707a; box-shadow: inset 4px 0 0 #4a707a; }
+.desk-when { flex: none; text-align: right; }
+.desk-hint { color: #66555a; }
+.desk-lead h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
+.desk-close { display: none; }
+.desk-reach { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.desk-number { font-size: 17px; }
+.desk-form { display: grid; gap: 14px; margin: 18px 0; }
+.desk-form > label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.desk-form > label :is(input, select, textarea) { width: 100%; font-weight: 400; }
+.desk-form > .admin-button { min-height: 50px; }
+.desk-results, .desk-choices { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.desk-results { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.desk-form legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 700; }
+.desk-result, .desk-choice { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border: 1px solid #d9cdbf; border-radius: 10px; background: #fff; cursor: pointer; }
+.desk-result:has(:checked), .desk-choice:has(:checked) { border-color: #4a707a; background: #eaf1f2; }
+.desk-result input, .desk-choice input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #4a707a; }
+.desk-choice small { display: block; color: #66555a; }
+.shift-audio { display: grid; gap: 8px; }
+.shift-audio audio { display: block; width: 240px; }
+
+@media (max-width: 900px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .desk-hint { display: none; }
+  .desk.open .desk-list { display: none; }
+  .desk-close { display: inline-flex; margin-bottom: 14px; }
+  .desk-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.admin-app-choice { display: flex; gap: 16px; align-items: flex-start; }
+.admin-app-choice img { flex: none; border: 1px solid #e7dfd3; border-radius: 12px; }
+
+.own-channels { grid-column: 1 / -1; margin: 6px 0 0; padding: 16px; border: 1px solid #e7dfd3; border-radius: 12px; min-width: 0; }
+.own-channels legend { padding: 0 6px; font-weight: 600; }
+.own-channels .admin-hint { margin: 12px 0 0; }

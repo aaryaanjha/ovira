@@ -2,6 +2,7 @@
 // so other websites cannot make requests in someone's name and no Origin check is needed.
 import { LoginError, authConfigured, signOut } from "../../../../lib/auth.mjs";
 import { appHandlers, appSignIn, appUser, deviceStatus } from "../../../../lib/staff-app.mjs";
+import { maximumPiece } from "../../../../lib/recordings.mjs";
 import { audit } from "../../../../lib/audit.mjs";
 import { ForbiddenError } from "../../../../lib/validation.mjs";
 import { body, clientIp, clientIpKnown, failure, json, limited, sharedLimited } from "../../../../lib/http.mjs";
@@ -38,6 +39,10 @@ async function handle(request, context) {
     const run = Object.hasOwn(appHandlers, resource) ? appHandlers[resource][method] : null;
     if (typeof run !== "function") return json({ error: "Not found." }, 404);
     const query = Object.fromEntries(new URL(request.url).searchParams);
+    if (appHandlers[resource].binary) {
+      if (Number(request.headers.get("content-length")) > maximumPiece) return json({ error: "This recording is too large." }, 413);
+      return json({ data: await run(session, { query, ip, bytes: Buffer.from(await request.arrayBuffer()) }) });
+    }
     return json({ data: await run(session, { query, ip, data: method === "GET" ? {} : await body(request, 32000) }) });
   } catch (error) {
     if (error instanceof LoginError) return json({ error: error.message, needsCode: error.needsCode }, 403);

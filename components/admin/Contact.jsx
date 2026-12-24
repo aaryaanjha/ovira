@@ -8,41 +8,21 @@ const outcomes = ["Interested", "Call back", "Booked", "Not interested", "No ans
 const minutes = seconds => seconds ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : "";
 const callWords = { ringing: "Ringing", completed: "Connected", busy: "Busy", "no-answer": "Not answered", failed: "Failed", canceled: "Cancelled" };
 
-// WhatsApp wants the number with its country code; Indian numbers are often saved without one.
-function whatsappLink(phone) {
-  let digits = String(phone || "").replace(/\D/g, "");
-  if (digits.length === 10) digits = "91" + digits;
-  if (digits.length === 11 && digits.startsWith("0")) digits = "91" + digits.slice(1);
-  return "https://wa.me/" + digits;
-}
-
-// The hidden number, plus "Show number" for people allowed to see it. Each reveal is logged.
-export function MaskedNumber({ leadId, phone, canReveal }) {
-  const [full, setFull] = useState("");
-  const [error, setError] = useState("");
+// The client's number with a Call button. Without "See full phone number" the server sends it masked.
+function ClientNumber({ phone }) {
   if (!phone) return null;
-  if (full) return <span className="contact-number">
-    <strong>{full}</strong>
-    <a className="admin-button quiet" href={"tel:" + full.replace(/[^+\d]/g, "")}>Dial directly</a>
-    <a className="admin-button quiet" href={whatsappLink(full)} target="_blank" rel="noopener noreferrer">Personal WhatsApp</a>
-  </span>;
-  return <span className="contact-number">
-    <strong aria-label={"Phone number hidden: " + phone}>{phone}</strong>
-    {canReveal && <button type="button" className="admin-button quiet" onClick={async () => {
-      setError("");
-      try { setFull((await request("reveal-phone", "POST", { id: leadId })).phone); } catch (revealError) { setError(revealError.message); }
-    }}>Show number</button>}
-    {error && <small className="admin-error" role="alert">{error}</small>}
-  </span>;
+  return <span className="contact-number"><strong>{phone}</strong>
+    {!phone.includes("X") && <a className="admin-button quiet" href={"tel:" + phone.replace(/[^+\d]/g, "")}>Call</a>}</span>;
 }
 
-// Masked Call and WhatsApp for one lead: call history with results and recordings, and the chat.
-export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
+// One lead's number, call history with results and recordings, and the WhatsApp chat.
+export function ContactPanel({ leadId, phone, onChanged }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
   const load = useCallback(() => request("lead-contact?id=" + encodeURIComponent(leadId)).then(setData)
     .catch(loadError => setError(loadError.message)), [leadId]);
   useEffect(() => { void load(); }, [load]);
@@ -65,22 +45,15 @@ export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
     }
   }
 
-  const call = data?.call, whatsapp = data?.whatsapp;
+  const whatsapp = data?.whatsapp;
   const pending = data?.calls.find(item => item.direction === "out" && !item.outcome);
   return <section className="contact-panel" aria-label="Contact this person">
     <div className="admin-contact-actions">
-      <MaskedNumber leadId={leadId} phone={phone} canReveal={canReveal} />
-      {call?.allowed && <button type="button" className="admin-button primary" disabled={busy || !call.ready}
-        title={call.ready ? "Rings your work phone first, then the patient" : "Masked calling is not set up yet"}
-        onClick={() => void act("calls", "POST", { leadId })}>Call</button>}
+      <ClientNumber phone={phone} />
       {whatsapp?.allowed && <button type="button" className="admin-button quiet" disabled={!whatsapp.ready && !whatsapp.canRead}
         aria-expanded={chatOpen} onClick={() => setChatOpen(value => !value)}>WhatsApp</button>}
+      {data?.mail.allowed && <button type="button" className="admin-button quiet" aria-expanded={mailOpen} onClick={() => setMailOpen(value => !value)}>Email</button>}
     </div>
-    {call?.allowed && <p className="admin-hint">
-      {!call.ready ? "Masked calling is not set up yet. The owner adds it in Calling & WhatsApp."
-        : !call.hasWorkPhone ? "Your work phone is not saved, so a masked call cannot ring you. Ask the owner to add it."
-        : "The patient sees only the Ovira number " + (call.virtualNumber || "(none set)") + ". Your own number stays private."}
-    </p>}
     {error && <p className="admin-error" role="alert">{error}</p>}
     {notice && <p className="admin-notice" role="status">{notice}</p>}
 
@@ -96,8 +69,8 @@ export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
     </form>}
 
     {chatOpen && whatsapp && <div className="contact-chat">
-      <h3>WhatsApp from the Ovira number{whatsapp.displayNumber ? " " + whatsapp.displayNumber : ""}</h3>
-      {!whatsapp.ready && <p className="admin-hint">WhatsApp is not set up yet. The owner adds it in Calling & WhatsApp.</p>}
+      <h3>WhatsApp{whatsapp.displayNumber ? " from " + whatsapp.displayNumber : ""}</h3>
+      {!whatsapp.ready && <p className="admin-hint">WhatsApp is not set up yet. The owner adds your WhatsApp number under Staff.</p>}
       {whatsapp.canRead ? <ol className="contact-messages">
         {data.messages.map(message => <li key={message.id} className={message.direction === "in" ? "in" : "out"}>
           <p>{message.body}</p>
@@ -120,6 +93,19 @@ export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
       </div>)}
     </div>}
 
+    {mailOpen && data?.mail.allowed && <div className="contact-chat">
+      <h3>Email{data.mail.ready ? " from " + data.mail.address : ""}</h3>
+      {data.mail.ready ? <form className="admin-editor" onSubmit={async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (await act("mail", "POST", { ...Object.fromEntries(new FormData(form)), leadId }, "Email sent.")) { form.reset(); setMailOpen(false); }
+      }}>
+        <label>Subject<input name="subject" required maxLength={200} /></label>
+        <label>Message<textarea name="text" rows={5} required maxLength={8000} /></label>
+        <button type="submit" className="admin-button primary" disabled={busy}>Send email</button>
+      </form> : <p className="admin-hint">Email is not set up yet. The owner adds your mailbox under Staff.</p>}
+    </div>}
+
     {data?.written.length > 0 && <details className="contact-calls">
       <summary>SMS and email ({data.written.length})</summary>
       <ol className="contact-messages">
@@ -134,7 +120,7 @@ export function ContactPanel({ leadId, phone, canReveal, onChanged }) {
       <summary>Calls ({data.calls.length})</summary>
       <ul>
         {data.calls.map(item => <li key={item.id}>
-          <span>{item.direction === "in" ? "Patient called back" : "Call by " + item.username} · {dateTimeLabel(item.startedAt)}</span>
+          <span>{item.direction === "in" ? "Client called" : "Call by " + item.username} · {dateTimeLabel(item.startedAt)}</span>
           <span>{callWords[item.status] || item.status}{item.durationSec ? " · " + minutes(item.durationSec) : ""}{item.outcome ? " · " + item.outcome : ""}</span>
           {item.hasRecording && <audio controls preload="none" src={"/api/admin/recording?id=" + encodeURIComponent(item.id)} />}
           {item.canDeleteRecording && <button type="button" className="admin-button danger" disabled={busy} onClick={() => {
