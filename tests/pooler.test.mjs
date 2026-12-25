@@ -15,7 +15,7 @@ const message = (type, ...parts) => {
 
 function answer(sql) {
   if (/FROM contact WHERE/.test(sql) && /SELECT 1/.test(sql)) return { ready: "1" };
-  if (/schema_version/.test(sql)) return { value: "9" };
+  if (/schema_version/.test(sql)) return { value: "12" };
   const table = /FROM (\w+)/.exec(sql)?.[1];
   return table ? { origin: table } : null;
 }

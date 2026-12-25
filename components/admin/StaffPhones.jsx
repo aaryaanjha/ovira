@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { dateTimeLabel } from "../../lib/content.mjs";
 import { request } from "./request";
 import { Loading, useResource } from "./People";
@@ -15,19 +15,20 @@ const workedFor = shift => {
 
 // The two recording switches. Only the owner sees them.
 function RecordingSettings({ data, save }) {
-  const [calls, setCalls] = useState(data.calls), [shift, setShift] = useState(data.shift), [confirmed, setConfirmed] = useState(false);
-  const starting = (calls && !data.calls) || (shift && !data.shift);
+  const [calls, setCalls] = useState(data.calls), [shift, setShift] = useState(data.shift), [screen, setScreen] = useState(data.screen), [confirmed, setConfirmed] = useState(false);
+  const starting = (calls && !data.calls) || (shift && !data.shift) || (screen && !data.screen);
   return <form className="admin-panel admin-editor" onSubmit={event => {
     event.preventDefault();
-    void save("recordings", "PATCH", { calls, shift, confirmed }, "Recording settings saved.");
+    void save("recordings", "PATCH", { calls, shift, screen, confirmed }, "Settings saved.");
   }}>
-    <h2>Recording {data.calls || data.shift ? <span className="admin-tag" data-status="Active">On</span> : <span className="admin-tag">Off</span>}</h2>
-    <p>Works on fully locked company phones, after the executive agrees on the phone, and only during a shift. The phone shows a red “Recording” sign and has a pause button. Files go to private storage, and only you can play or delete shift audio.</p>
+    <h2>Recording and screen viewing {data.calls || data.shift || data.screen ? <span className="admin-tag" data-status="Active">On</span> : <span className="admin-tag">Off</span>}</h2>
+    <p>Works on fully locked company phones, after the executive agrees on the phone, and only during a shift. The phone shows a red “Recording” sign the whole time, and the person cannot switch it off. Files go to private storage, and only you can play or delete shift audio.</p>
     <label className="admin-checkbox"><input type="checkbox" checked={calls} onChange={event => setCalls(event.target.checked)} /> Record calls with clients</label>
     <label className="admin-checkbox"><input type="checkbox" checked={shift} onChange={event => setShift(event.target.checked)} /> Keep the microphone on during the whole shift</label>
+    <label className="admin-checkbox"><input type="checkbox" checked={screen} onChange={event => setScreen(event.target.checked)} /> Let me view the screen of a locked company device during a shift</label>
     <p className="admin-hint">Shift audio also picks up clients on visits. The app asks the executive to tell the client first, and pauses if the client says no. Eight hours take about 90 MB for each person.</p>
     {starting && <label className="admin-checkbox"><input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> Everyone who will be recorded at work has signed their consent, and a lawyer has checked this.</label>}
-    <button type="submit" className="admin-button primary" disabled={calls === data.calls && shift === data.shift}>Save recording settings</button>
+    <button type="submit" className="admin-button primary" disabled={calls === data.calls && shift === data.shift && screen === data.screen}>Save settings</button>
   </form>;
 }
 
@@ -78,7 +79,50 @@ function ShiftAudio({ shift, change }) {
 
 function OwnerLocations({ revision, save }) {
   const state = useResource("locations", revision);
-  return <Loading state={state} label="location">{data => <Locations key={revision} data={data} save={save} />}</Loading>;
+  return <Loading state={state} label="location">{data => <Locations key={String(data.on)} data={data} save={save} />}</Loading>;
+}
+
+// The live view of one locked company device. Asks again every two seconds while it is open.
+function ScreenView({ device, close }) {
+  const [view, setView] = useState({ image: "", problem: "" });
+  useEffect(() => {
+    let open = true, timer;
+    const ask = () => request("screen?id=" + encodeURIComponent(device.id))
+      .then(data => open && setView(data)).catch(error => open && setView({ image: "", problem: error.message }))
+      .finally(() => { if (open) timer = setTimeout(ask, 2000); });
+    ask();
+    return () => { open = false; clearTimeout(timer); request("screen", "DELETE", { id: device.id }).catch(() => {}); };
+  }, [device.id]);
+  return <section className="admin-panel admin-editor">
+    <h2>Screen of {device.person || device.model}</h2>
+    {view.problem ? <p className="admin-error">{view.problem}</p> : view.image
+      ? <img src={"data:image/jpeg;base64," + view.image} alt={"The screen of " + (device.person || device.model)} style={{ maxWidth: 360, width: "100%" }} />
+      : <p className="admin-hint">Waiting for the device. This takes up to 30 seconds.</p>}
+    <p className="admin-hint">The device shows that you are viewing it. Each viewing is written to the activity log.</p>
+    <button type="button" className="admin-button quiet" onClick={close}>Close</button>
+  </section>;
+}
+
+const readBase64 = file => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(",")[1]);
+  reader.onerror = reject;
+  reader.readAsDataURL(file);
+});
+
+// What the care team finds under "Ovira Files".
+function SharedFiles({ files, save }) {
+  return <section className="admin-panel admin-editor">
+    <h2>Files for the care team</h2>
+    <p>PDFs and pictures (up to 2 MB) that every care executive can read in the app. Do not put client details here.</p>
+    <label>Add a file<input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" onChange={async event => {
+      const file = event.target.files[0], input = event.target;
+      if (!file) return;
+      await save("staff-files", "POST", { name: file.name, type: file.type, data: await readBase64(file) }, "File added.");
+      input.value = "";
+    }} /></label>
+    {files.length > 0 && <ul>{files.map(file => <li key={file.id}>{file.name} <small>{dateTimeLabel(file.createdAt)}</small> <button type="button" className="admin-button danger" onClick={() => { if (window.confirm("Remove " + file.name + "?")) void save("staff-files", "DELETE", { id: file.id }, "File removed."); }}>Remove</button></li>)}</ul>}
+  </section>;
 }
 
 // The phones and tablets that run the Ovira Work app: approve, block and lock them, start or end a
@@ -89,6 +133,8 @@ export default function StaffPhones({ user }) {
   const [notice, setNotice] = useState("");
   const phones = useResource("staff-phones", revision);
   const recording = useResource("recordings", revision);
+  const files = useResource("staff-files", revision);
+  const [viewing, setViewing] = useState(null);
 
   async function save(resource, method, values, message) {
     setError("");
@@ -123,6 +169,7 @@ export default function StaffPhones({ user }) {
                 ? <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "unlock" }, "The phone unlocks within a minute.",
                   "Unlock this phone? The person can open other apps until you lock it again.")}>Unlock</button>
                 : <button type="button" className="admin-button primary" onClick={() => change({ id: device.id, action: "lock" }, "The phone locks within a minute.")}>Lock</button>)}
+              {device.status === "approved" && user.role === "owner" && !isWeb(device) && device.reportedLock === "full" && <button type="button" className="admin-button quiet" onClick={() => setViewing(device)}>View screen</button>}
               {device.status !== "blocked" && <button type="button" className="admin-button danger" onClick={() => change({ id: device.id, action: "block" }, "Blocked and signed out.",
                 "Block this device? It is signed out at once.")}>Block</button>}
               {user.role === "owner" && !isWeb(device) && (device.released
@@ -134,6 +181,8 @@ export default function StaffPhones({ user }) {
           </tr>)}</tbody>
         </table></div>}
       </section>
+
+      {viewing && <ScreenView key={viewing.id} device={viewing} close={() => setViewing(null)} />}
 
       <section className="admin-panel admin-editor">
         <h2>Shifts</h2>
@@ -157,7 +206,8 @@ export default function StaffPhones({ user }) {
         </table></div></details>}
       </section>
     </>}</Loading>
+    <Loading state={files} label="shared files">{data => <SharedFiles files={data} save={save} />}</Loading>
     {user.role === "owner" && <OwnerLocations revision={revision} save={save} />}
-    {user.role === "owner" && <Loading state={recording} label="recording settings">{data => <RecordingSettings key={revision} data={data} save={save} />}</Loading>}
+    {user.role === "owner" && <Loading state={recording} label="recording settings">{data => <RecordingSettings key={[data.calls, data.shift, data.screen].join()} data={data} save={save} />}</Loading>}
   </>;
 }

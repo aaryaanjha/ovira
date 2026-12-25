@@ -46,6 +46,8 @@ final class Api {
     Reply post(String resource, JSONObject data) { return send("POST", resource, data.toString().getBytes(StandardCharsets.UTF_8), "application/json"); }
     Reply audio(String query, byte[] bytes) { return send("POST", "audio?" + query, bytes, "application/octet-stream"); }
 
+    Reply upload(String resource, byte[] bytes) { return send("POST", resource, bytes, "application/octet-stream"); }
+
     private Reply send(String method, String resource, byte[] bytes, String type) {
         String token = store.token();
         HttpURLConnection connection = null;

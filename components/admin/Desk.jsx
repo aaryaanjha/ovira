@@ -6,10 +6,10 @@ import { AlertSwitch } from "./Alerts";
 import { Loading, useResource } from "./People";
 import { request } from "./request";
 
-const stages = [["call", "To call"], ["later", "Call later"], ["assign", "Confirmed, to assign"], ["field", "With care executives"]];
+const stages = [["call", "To call"], ["later", "Call later"], ["assign", "Confirmed, to assign"], ["field", "With care executives"], ["check", "To check"]];
 const empty = {
   call: "No enquiry is waiting for a call.", later: "Nobody asked to be called later.",
-  assign: "Every confirmed client has a care executive.", field: "No client is with a care executive yet.",
+  assign: "Every confirmed client has a care executive.", field: "No client is with a care executive yet.", check: "No report from a care executive is waiting to be checked.",
 };
 const results = [["confirmed", "Confirmed"], ["later", "Call later"], ["no-answer", "No answer"], ["not-interested", "Not interested"]];
 
@@ -27,6 +27,34 @@ function Executives({ people, value, onChange }) {
       <span><strong>{person.name}</strong><small>{person.open} {person.open === 1 ? "client" : "clients"} · {person.onShift ? "on shift" : "not on shift"}{person.hasSim ? "" : " · no SIM number saved"}</small></span>
     </label>)}
   </fieldset>;
+}
+
+// The feedback call or message after a care executive's report.
+function Check({ lead, onDone }) {
+  const [verified, setVerified] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setSaving(true);
+    setError("");
+    try {
+      const saved = await request("desk", "POST", { ...values, verified, id: lead.id, updatedAt: lead.updatedAt });
+      onDone(saved.verified ? lead.name + " is checked and verified." : lead.name + " goes back to the care executive.");
+    } catch (saveError) { setError(saveError.message); setSaving(false); }
+  }
+  return <form className="desk-form" onSubmit={event => void submit(event)}>
+    <p className="admin-hint">Call or message the client and ask about the care executive’s latest report, shown in the history below.</p>
+    <fieldset className="desk-results"><legend>Does the client agree with it?</legend>
+      {[["yes", "Yes, verified"], ["no", "No"]].map(([value, label]) => <label key={value} className="desk-result">
+        <input type="radio" name="answer" required checked={verified === value} onChange={() => setVerified(value)} /><span>{label}</span></label>)}
+    </fieldset>
+    <label>Checked by<select name="method" defaultValue="call"><option value="call">Feedback call</option><option value="message">Message</option></select></label>
+    <label>{verified === "no" ? "What the client said (goes to the care executive)" : "Note (no medical details)"}<textarea name="note" rows={2} maxLength={1000} required={verified === "no"} /></label>
+    {error && <p className="admin-error" role="alert">{error}</p>}
+    <button type="submit" className="admin-button primary" disabled={saving || !verified}>{saving ? "Saving…" : "Save the check"}</button>
+  </form>;
 }
 
 function DeskLead({ id, stage, executives, lostReasons, onDone, onOpenLead, onClose }) {
@@ -67,7 +95,8 @@ function DeskLead({ id, stage, executives, lostReasons, onDone, onOpenLead, onCl
         {lead.duplicateOf && <div><dt>Same number as</dt><dd>{lead.duplicateOf}</dd></div>}
         {lead.message && <div className="wide"><dt>Their message</dt><dd>{lead.message}</dd></div>}
       </dl>
-      {stage !== "field" && <form className="desk-form" onSubmit={event => void submit(event, lead)}>
+      {stage === "check" && <Check lead={lead} onDone={onDone} />}
+      {stage !== "field" && stage !== "check" && <form className="desk-form" onSubmit={event => void submit(event, lead)}>
         {!confirmed && <fieldset className="desk-results">
           <legend>How did the call go?</legend>
           {results.map(([value, label]) => <label key={value} className="desk-result">
@@ -113,6 +142,7 @@ export default function Desk({ path, waiting, onOpenLead }) {
           {data.items.map(item => <button type="button" key={item.id} className="admin-panel desk-row" aria-current={open === item.id ? "true" : undefined} onClick={() => { setNotice(""); setOpen(item.id); }}>
             <span><strong>{item.name}</strong><small>{[item.referralId, item.address, "prefers " + item.contact.toLowerCase()].filter(Boolean).join(" · ")}</small></span>
             <small className="desk-when">{data.stage === "field" ? <>{item.executive}<br />{item.assignSeenAt ? "Opened" : "Not opened yet"}</>
+              : data.stage === "check" ? <>{item.executive}<br />{waited(item.reportedAt)} ago</>
               : data.stage === "later" ? dateTimeLabel(item.followUpAt) : "Waiting " + waited(item.createdAt)}</small>
           </button>)}
           {!data.items.length && <p className="admin-panel">{empty[data.stage]}</p>}

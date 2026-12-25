@@ -81,11 +81,11 @@ const nextConfig = {
       {
         // The analytics pages show the site's own pages in a frame for the click heatmap, so they get
         // their own policy below; everything else keeps frame-src 'none'.
-        source: "/((?!analytics$|admin$|admin/|staff$).*)",
+        source: "/((?!analytics$|admin$|admin/|staff$|staff/).*)",
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }],
       },
       {
-        source: "/(analytics|admin|staff|admin/.*)",
+        source: "/(analytics|admin|staff|admin/.*|staff/.*)",
         headers: [{ key: "Content-Security-Policy", value: policy(true) }],
       },
       {
@@ -105,6 +105,7 @@ const nextConfig = {
       { source: "/admin/:path*", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/admin", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/staff", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
+      { source: "/staff/:path*", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/analytics", headers: [noindex, { key: "Cache-Control", value: "no-store" }] },
       { source: "/api/:path*", headers: [noindex] },
       // Ovira Work in the browser. Checked again on every visit, so fixes reach tablets at once.

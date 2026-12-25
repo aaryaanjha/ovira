@@ -34,7 +34,7 @@ import org.json.JSONObject;
  */
 public final class MainActivity extends Activity {
     private static final String PAGE = "file:///android_asset/app.html";
-    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "mic", "logout", "overview", "remark", "deal-closed", "gps"));
+    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "mic", "logout", "overview", "remark", "deal-closed", "gps", "files", "file", "remarks", "visits", "tasks", "socials", "office", "history"));
     private static final int ASK_ROLE = 1, ASK_PERMISSIONS = 2, ASK_MICROPHONE = 3, ASK_LOCATION = 4, ASK_LOCATION_ALWAYS = 5;
     private static MainActivity open;
     private static boolean visible;
@@ -146,6 +146,36 @@ public final class MainActivity extends Activity {
                 .put("mic", !Recorder.allowed(MainActivity.this) ? "blocked" : store.paused() ? "paused" : Recorder.recording() ? "on" : "off")
                 .put("gps", !Whereabouts.allowed(MainActivity.this) ? "blocked" : store.locate() ? "on" : "off")
                 .put("lock", PhoneLock.state(MainActivity.this)).toString();
+        }
+
+        @JavascriptInterface public String networks() throws JSONException { return Device.networks(MainActivity.this); }
+        @JavascriptInterface public String join(String name, String password) { return Device.join(MainActivity.this, name, password); }
+        @JavascriptInterface public void brightness(int percent) { runOnUiThread(() -> Device.brightness(MainActivity.this, percent)); }
+        @JavascriptInterface public void map(String place) {
+            if (!place.trim().isEmpty()) startActivity(new Intent(MainActivity.this, SearchActivity.class).putExtra("place", place.trim()));
+        }
+        @JavascriptInterface public void social(String url) {
+            startActivity(new Intent(MainActivity.this, SearchActivity.class).putExtra("url", url));
+        }
+        @JavascriptInterface public String history() { return History.waiting(MainActivity.this); }
+        @JavascriptInterface public void historySent(int count) { History.sent(MainActivity.this, count); }
+        @JavascriptInterface public void search(String words) {
+            if (!words.trim().isEmpty()) startActivity(new Intent(MainActivity.this, SearchActivity.class).putExtra("words", words.trim()));
+        }
+
+        /** Fetches a shared file and shows it. The page never holds its bytes. */
+        @JavascriptInterface public void open(int id, String file) {
+            App.WORK.execute(() -> {
+                Api.Reply answer = api.get("file?id=" + Uri.encode(file));
+                if (answer.ok()) {
+                    FileActivity.content = answer.data().optString("data");
+                    FileActivity.title = answer.data().optString("name");
+                    FileActivity.type = answer.data().optString("type");
+                    startActivity(new Intent(MainActivity.this, FileActivity.class));
+                    answer = new Api.Reply(200, new JSONObject());
+                }
+                reply(id, answer);
+            });
         }
 
         @JavascriptInterface public void setup() { runOnUiThread(MainActivity.this::askSetup); }

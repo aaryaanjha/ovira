@@ -24,7 +24,7 @@ export async function POST(request) {
   if (await sharedLimited(request, "admin-login", clientIpKnown() ? 20 : 60, 15 * 60000)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
   try {
     const data = await body(request, 2000);
-    const token = await signIn(data, { ip: clientIp(request), userAgent: request.headers.get("user-agent") || "" });
+    const token = await signIn(data, { ip: clientIp(request), userAgent: request.headers.get("user-agent") || "", space: data.space === true });
     const response = json({ ok: true });
     response.cookies.set(sessionName, token, { ...cookie(), maxAge: sessionLifetime });
     return response;
@@ -37,7 +37,7 @@ export async function POST(request) {
 export async function DELETE(request) {
   if (rejectOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   const token = (await cookies()).get(sessionName)?.value;
-  const user = await currentUser(token).catch(() => null);
+  const user = await currentUser(token, { space: true }).catch(() => null);
   await signOut(token).catch(() => {});
   if (user) await audit(user, "logout", user.username, "", clientIp(request));
   const response = json({ ok: true });
