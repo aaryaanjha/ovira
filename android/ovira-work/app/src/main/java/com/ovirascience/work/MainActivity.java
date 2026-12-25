@@ -34,7 +34,7 @@ import org.json.JSONObject;
  */
 public final class MainActivity extends Activity {
     private static final String PAGE = "file:///android_asset/app.html";
-    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "mic", "logout", "overview", "remark", "deal-closed", "gps", "files", "file"));
+    private static final Set<String> RESOURCES = new HashSet<>(Arrays.asList("policy", "shift", "client", "call", "result", "whatsapp", "sms", "mail", "mic", "logout", "overview", "remark", "deal-closed", "gps", "files", "file", "remarks", "visits", "tasks", "socials", "office", "history"));
     private static final int ASK_ROLE = 1, ASK_PERMISSIONS = 2, ASK_MICROPHONE = 3, ASK_LOCATION = 4, ASK_LOCATION_ALWAYS = 5;
     private static MainActivity open;
     private static boolean visible;
