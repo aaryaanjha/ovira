@@ -43,7 +43,7 @@ function questions(contact) {
     { question: "What happens on an OVIRA home visit?", answer: "Someone from OVIRA's care team sits with you at home, explains fertility and IVF options through a short presentation, answers your questions in person and helps you plan the next step." },
     { question: "Is a home visit a medical examination?", answer: "No. It is an information visit. The care team does not diagnose, prescribe or carry out tests or treatment at home. Advice about your own tests and treatment comes from a qualified fertility specialist who reviews your history." },
     { question: "Do you stay in touch after the visit?", answer: "Yes. If you decide to go ahead, OVIRA's care team guides you through the procedure and, if treatment leads to a pregnancy, up to delivery and afterwards. The team gives information and support; your medical care always comes from your own doctors." },
-    { question: "Which areas do you visit?", answer: `The care team visits couples in every town and village of ${areaSentence} districts, across Delhi NCR, Haryana and western Uttar Pradesh. You can check your town, village or PIN code on the contact page.` },
+    { question: "Which areas do you visit?", answer: `The care team visits couples in every town and village of ${areaSentence} districts, across Delhi NCR, Uttar Pradesh, Haryana and Uttarakhand. You can check your town, village or PIN code on the contact page.` },
     { question: "How do I ask for a home visit?", answer: `Send the form on this page with your name, phone number and area, or call or WhatsApp ${contact.phone}. The team calls you back to agree the day, the time and anything else you would like to know before the visit.` },
     { question: "Will you be discreet?", answer: "Tell us on the call how you would like us to reach you and what suits your household, and we will plan around it. Your details are kept private and used only to respond to your request." },
     { question: "Do we have to start treatment after a visit?", answer: "No. A visit does not commit you to anything. Take the time you need, and ask as many questions as you like before deciding." },
@@ -73,7 +73,7 @@ export default async function Page() {
       <section className="contact-section local-hero">
         <div className="wrap appointment-layout">
           <div className="local-hero-copy">
-            <p className="eyebrow">Home visits · Delhi NCR, Haryana and UP</p>
+            <p className="eyebrow">Home visits · Delhi NCR, UP, Haryana and Uttarakhand</p>
             <h1>Fertility &amp; IVF guidance, <br /><em>in your own home.</em></h1>
             <p className="local-lead">Some conversations are easier on your own sofa. OVIRA’s care team comes to you, explains fertility and IVF options in plain language and answers your questions face to face.</p>
             <div className="local-actions">
