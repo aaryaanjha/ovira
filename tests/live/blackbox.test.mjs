@@ -47,7 +47,25 @@ describe("who may change what", () => {
     test("a stranger is refused at " + method + " " + resource, async () => assert.equal((await site.ask("/api/admin/" + resource, { method, body: data() })).status, 401));
     test("another website is refused at " + method + " " + resource, async () => assert.equal((await site.ask("/api/admin/" + resource, { method, body: data(), cookie: site.cookies.owner, origin: "https://evil.test" })).status, 403));
   }
-  test("and nothing was changed by all that", async () => { assert.ok(!(await site.admin("GET", "users")).some(u => u.username === "intruder")); assert.equal((await site.admin("GET", "settings")).autoAssign, false); assert.deepEqual(await site.admin("GET", "recordings"), { calls: false, shift: false }); assert.ok((await site.admin("GET", "leads", undefined)).items.some(x => x.id === lead.id)); });
+  test("and nothing was changed by all that", async () => { assert.ok(!(await site.admin("GET", "users")).some(u => u.username === "intruder")); assert.equal((await site.admin("GET", "settings")).autoAssign, false); assert.deepEqual(await site.admin("GET", "recordings"), { calls: false, shift: false, screen: false }); assert.ok((await site.admin("GET", "leads", undefined)).items.some(x => x.id === lead.id)); });
+});
+
+describe("a care executive signed in on their own page", () => {
+  let cookie;
+  before(async () => { const answer = await site.ask("/api/admin/session", { method: "POST", body: { username: "yash", password: staffPassword, space: true } }); assert.equal(answer.status, 200, answer.text); cookie = answer.headers.get("set-cookie").split(";")[0]; });
+  test("reads their own page", async () => assert.equal((await site.ask("/api/admin/my-space", { cookie })).status, 200));
+  test("reaches no other part of the system", async () => {
+    for (const resource of [...Object.keys(reading), "me", "account", "session", "my-space/x", "media", "leads", "users", "staff-files", "screen", "recording?id=x", "blog-import"]) {
+      const { status, text } = await site.ask("/api/admin/" + resource, { cookie });
+      assert.ok([401, 404, 405].includes(status), resource + " " + status); assert.doesNotMatch(text, leak);
+    }
+    for (const [method, resource, body] of writing) assert.equal((await site.ask("/api/admin/" + resource, { method, body, cookie })).status, 401, method + " " + resource);
+  });
+  test("not another person's page", async () => assert.equal((await site.ask("/api/admin/my-space?person=manager", { cookie })).status, 403));
+  test("is sent away from the portals", async () => {
+    for (const address of ["/admin", "/staff"]) { const answer = await site.ask(address, { cookie }); assert.ok(answer.status === 200); assert.doesNotMatch(answer.text, /All enquiries|Sign out/); }
+  });
+  test("another website cannot write with it", async () => assert.equal((await site.ask("/api/admin/my-space", { method: "POST", body: { action: "add", title: "x" }, cookie, origin: "https://evil.test" })).status, 403));
 });
 
 describe("signing in to the portals", () => {

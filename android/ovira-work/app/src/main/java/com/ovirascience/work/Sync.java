@@ -27,6 +27,7 @@ final class Sync {
             JSONObject data = reply.data();
             JSONObject phone = signedIn ? data.optJSONObject("phone") : data;
             if (phone != null) PhoneLock.follow(context, phone.optBoolean("locked", true), phone.optBoolean("released", false));
+            ScreenShare.set(signedIn && data.optBoolean("watch"));
             if (signedIn) {
                 // Right after a restart the lock needs a moment. Clients must be able to ring during it.
                 boolean locking = store.sim() && store.locked() && PhoneLock.isOwner(context) && !"full".equals(PhoneLock.state(context));

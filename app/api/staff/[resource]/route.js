@@ -43,7 +43,7 @@ async function handle(request, context) {
       if (Number(request.headers.get("content-length")) > maximumPiece) return json({ error: "This recording is too large." }, 413);
       return json({ data: await run(session, { query, ip, bytes: Buffer.from(await request.arrayBuffer()) }) });
     }
-    return json({ data: await run(session, { query, ip, data: method === "GET" ? {} : await body(request, 32000) }) });
+    return json({ data: await run(session, { query, ip, data: method === "GET" ? {} : await body(request, resource === "history" ? 120000 : 32000) }) });
   } catch (error) {
     if (error instanceof LoginError) return json({ error: error.message, needsCode: error.needsCode }, 403);
     if (error instanceof ForbiddenError) {

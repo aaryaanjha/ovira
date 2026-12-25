@@ -114,7 +114,8 @@ reset phone). Connect to the office Wi-Fi before step 3, because settings are lo
 
 1. In **Staff**, give the person an account with the Care executive role, and enter this phone's SIM number
    as the work phone.
-2. Turn on USB debugging, connect the phone to a computer and run:
+2. Turn on USB debugging and connect the phone to a computer. On Windows, put `setup/setup-tablet.bat`,
+   `ovira-work.apk` and Google's platform-tools in one folder and double-click the .bat. By hand instead:
 
    ```
    adb install ovira-work.apk
@@ -139,6 +140,21 @@ the SHA-256 of the signing certificate in URL-safe base64.
 
 If another management service (MDM) owns the phone, it has to allow `com.ovirascience.work` in lock
 task mode and block other apps itself. The app then keeps itself on the screen.
+
+## What the locked device shows
+
+One screen: a clock, a Google search bar, Ovira Profile, Attendance, Calendar, Files, My Clients, My Dashboard and
+Ovira Remarks, Today's Task, Ovira Office, My Ovira and Settings (Wi-Fi and brightness), and Call, SMS, WhatsApp
+and Mail along the bottom. Search opens inside the app and can reach the general web. Every page opened from it is
+saved for the owner (**Search history**, 90 days) and cannot be cleared on the device. Files are the PDFs and pictures shared from **Staff phones**.
+
+The lock keeps location on, switches Bluetooth off, blocks flight mode and keeps staff out of the settings. Volume and emergency
+calls stay available.
+
+**View screen** (owner only, off until switched on under **Recording and screen viewing**) shows a picture of
+Ovira Work every few seconds. It works only on a fully locked device, during a shift, after the person has
+accepted the current rules, and the device shows a red bar while it happens. Only the latest picture is kept,
+and it is deleted when the view is closed.
 
 ## Unlock or give back
 

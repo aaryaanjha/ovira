@@ -98,6 +98,7 @@ textarea { min-height: 96px; resize: none; }
 .tile .k { font-size: 13px; font-weight: 700; color: var(--soft); } .tile b { display: block; font-size: 30px; line-height: 1.15; margin-top: 4px; }
 .tile .sub { font-size: 12px; color: var(--soft); margin-top: 2px; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.get { display: block; text-align: center; padding: 12px; margin-bottom: 8px; border-radius: 10px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; }
 .panel h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: .02em; }
 .chart { display: flex; align-items: flex-end; gap: 10px; height: 132px; padding-top: 6px; }
 .chart .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
@@ -120,6 +121,76 @@ textarea { min-height: 96px; resize: none; }
 .pane > div { flex: 1; min-width: 0; }
 .pane h1 { margin: 0; overflow-wrap: anywhere; }
 .pane button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: #fff; color: var(--ink); font: inherit; }
+/* The home screen and the dock. */
+.launcher { padding: 14px 14px 24px; background: radial-gradient(420px 300px at 100% 38%, #c5a0591f, transparent), radial-gradient(420px 340px at 0 78%, #4a707a1f, transparent), var(--paper); }
+.hero-home { position: relative; overflow: hidden; border-radius: 28px; padding: 14px 16px 16px; margin-bottom: 12px; color: #fff; background: linear-gradient(150deg, #1d2d31 0, #2f4a52 55%, #4a707a 100%); box-shadow: 0 14px 30px #2c3e4240; }
+.hero-home::before, .hero-home::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid #c5a05955; width: 230px; height: 230px; right: -80px; top: -90px; }
+.hero-home::after { width: 320px; height: 320px; right: -125px; top: -135px; border-color: #c5a0592e; }
+.hero-home > * { position: relative; z-index: 1; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top .who { display: flex; align-items: center; gap: 10px; } .top .brand { display: block; margin: 0; font-size: 13px; letter-spacing: .32em; }
+.top .initial { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 20px; border: 2px solid var(--gold); color: var(--gold); font-weight: 800; }
+.top button { flex: none; min-height: 46px; min-width: 64px; border: 0; border-radius: 23px; background: var(--rose); color: #fff; font: inherit; font-weight: 800; letter-spacing: .06em; }
+.clock { display: block; font-size: 42px; line-height: 1.1; font-weight: 300; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.hero-home .date { margin: 0 0 2px; color: var(--gold); font-size: 14px; font-weight: 600; }
+.hero-home h1 { margin: 0 0 10px; color: #fff; font-size: 20px; }
+.search { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 30px; padding: 0 20px; box-shadow: 0 8px 20px #0000003d; }
+.search svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--teal); stroke-width: 2.2; stroke-linecap: round; }
+.search input { border: 0; margin: 0; min-height: 52px; padding: 0; background: transparent; outline: 0; font-size: 17px; }
+.search:focus-within { outline: 3px solid var(--gold); }
+.duty { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 10px 14px; margin-bottom: 12px; }
+.duty.on { background: linear-gradient(135deg, #2f7d4f, #1f5a3a); border-color: transparent; color: #fff; box-shadow: 0 8px 18px #2f7d4f40; }
+.duty .grow { flex: 1; } .duty strong { display: block; } .duty .grow span { color: var(--soft); font-size: 14px; } .duty.on .grow span { color: #d5ecdd; }
+.duty .dot { flex: none; width: 12px; height: 12px; border-radius: 6px; background: #b9c2c4; } .duty.on .dot { background: #8ff0b4; box-shadow: 0 0 0 5px #8ff0b433; }
+.duty.on button.end { background: #ffffff1f; color: #fff; border: 1px solid #ffffff77; }
+.duty button { flex: none; max-width: 46%; min-height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: var(--green); color: #fff; font: inherit; font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.stats div { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 10px 6px; text-align: center; }
+.stats b { display: block; font-size: 28px; line-height: 1.2; color: var(--teal); } .stats div:nth-child(2) b { color: var(--rose); } .stats div:nth-child(3) b { color: #9a7831; }
+.stats span { font-size: 12px; font-weight: 600; color: var(--soft); }
+.next { display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; font: inherit; color: #fff; background: linear-gradient(135deg, #2c3e42, #46626a); border: 0; border-left: 6px solid var(--gold); border-radius: 20px; padding: 14px 16px; margin-bottom: 14px; }
+.next .grow { flex: 1; min-width: 0; } .next small { display: block; color: var(--gold); font-weight: 800; letter-spacing: .12em; font-size: 11px; } .next strong { display: block; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next .go { flex: none; background: var(--gold); color: var(--ink); border-radius: 20px; padding: 9px 16px; font-weight: 800; font-size: 14px; }
+.apps { margin-bottom: 8px; }
+.shortcuts .disc { width: 52px; height: 52px; border-radius: 18px; }
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.app { position: relative; display: flex; flex-direction: column; border: 0; font: inherit; color: var(--ink); line-height: 1.3; }
+.bento .app { align-items: flex-start; text-align: left; min-height: 98px; padding: 12px 14px; border-radius: 22px; color: #fff; overflow: hidden; }
+.bento .app > svg { position: absolute; right: -16px; bottom: -18px; width: 104px; height: 104px; fill: none; stroke: #ffffff30; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.bento .app strong { font-size: 16px; margin-top: auto; } .bento .app span { font-size: 13px; color: #ffffffd9; }
+.bento .app b { font-size: 26px; line-height: 1; margin-bottom: 4px; }
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; margin-bottom: 6px; }
+.shortcuts .app { align-items: center; text-align: center; gap: 8px; padding: 10px 4px 8px; background: #fff; border: 1px solid var(--line); border-radius: 22px; font-size: 13px; font-weight: 700; }
+.bento .profile { background: linear-gradient(145deg, #5d8791, #2c4a52); } .bento .attendance { background: linear-gradient(145deg, #3d9a63, #1d5436); }
+.bento .calendar { background: linear-gradient(145deg, #d0684f, #8a2b19); } .bento .files { background: linear-gradient(145deg, #c9a352, #7d5f1f); }
+.badge { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--rose); color: #fff; font-size: 12px; line-height: 22px; border: 2px solid #fff; box-sizing: content-box; }
+.disc { position: relative; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; color: #fff; background: var(--teal); box-shadow: 0 4px 10px #2c3e4233; }
+.disc svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.disc.small { flex: none; width: 44px; height: 44px; border-radius: 14px; box-shadow: none; } .disc.small svg { width: 22px; height: 22px; }
+.disc.profile { background: linear-gradient(145deg, #5d8791, #35545c); } .disc.attendance, .disc.call { background: linear-gradient(145deg, #3d9a63, #226340); }
+.disc.calendar { background: linear-gradient(145deg, #d0684f, #97331f); } .disc.files { background: linear-gradient(145deg, #d2af66, #9a7831); }
+.disc.clients { background: linear-gradient(145deg, #5b6fb0, #384877); } .disc.chart { background: linear-gradient(145deg, #8b6aa8, #5a3f74); }
+.disc.settings, .disc.sms { background: linear-gradient(145deg, #4c93b5, #2a6280); } .disc.whatsapp { background: linear-gradient(145deg, #35b56a, #167a45); } .disc.mail { background: linear-gradient(145deg, #56696d, #2c3e42); }
+.slider { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px 16px; }
+.slider input { padding: 0; border: 0; accent-color: var(--teal); }
+.dock { display: flex; justify-content: center; gap: 4px; background: #fff; border-top: 1px solid var(--line); padding: 8px 8px 10px; flex: none; }
+.dock button { flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); border-radius: 14px; padding: 4px 0; }
+.dock button[aria-pressed=true] { background: #eef1f2; }
+.dock .disc { width: 52px; height: 52px; border-radius: 26px; box-shadow: none; } .dock .disc svg { width: 25px; height: 25px; }
+.me { text-align: center; padding: 8px 0 4px; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 48px; background: var(--ink); color: var(--gold); font-size: 42px; font-weight: 700; border: 3px solid var(--gold); }
+.month-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.month-bar button { min-width: 48px; min-height: 48px; border: 1px solid var(--line); border-radius: 24px; background: #fff; font: inherit; font-size: 22px; color: var(--ink); }
+.task { display: flex; gap: 12px; align-items: center; } .task input { width: 24px; height: 24px; flex: none; } .task span span { display: block; } .preview { overflow: auto; overflow-wrap: anywhere; }
+#find { width: 100%; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.month-grid .head { font-size: 12px; font-weight: 700; color: var(--soft); padding: 4px 0; }
+.month-grid button { min-height: 44px; border: 0; border-radius: 12px; background: none; font: inherit; color: var(--ink); position: relative; }
+.month-grid button.today { box-shadow: inset 0 0 0 2px var(--gold); } .month-grid button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.month-grid button.visit { background: #b3261e; color: #fff; font-weight: 700; } .month-grid button.visit[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 1px; }
+.month-grid button.booked::after { content: ""; position: absolute; bottom: 5px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 3px; background: var(--rose); }
+button.row { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: none; padding: 4px 0; font: inherit; color: inherit; text-align: left; }
+@media (min-width: 600px) { .launcher { padding-top: 24px; } .clock { font-size: 68px; margin-top: 14px; } .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bento .app { min-height: 168px; } .shortcuts .disc, .dock .disc { width: 56px; height: 56px; } .shortcuts .disc svg { width: 28px; height: 28px; } .app { font-size: 15px; } }
 ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
 </style>
 </head>
@@ -164,6 +235,15 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     return add(node, children);
   }
   const icons = {
+    search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+    profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6",
+    attendance: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6",
+    calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+    files: "M3 6h6l2 3h10v11H3z",
+    clients: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M17 14c3 0 4 3 4 6",
+    chart: "M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6",
+    settings: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1",
+    wifi: "M2 8.5a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01",
     call: "M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z",
     whatsapp: "M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z",
     sms: "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h10M7 13h6",
@@ -203,9 +283,21 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
       state.home = answer.data;
       if (["loading", "login"].includes(state.screen)) state.screen = "home";
     } else state.offline = answer.error;
+    void sendHistory();
     if (chatOpen() && state.screen === "client") return void await refreshChat();
     // Do not redraw while someone is typing or choosing.
     if (!quiet || !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) draw();
+  }
+
+  // Pages opened from the search bar go to the office with the next check-in, and leave the device's list once received.
+  let sending = false;
+  async function sendHistory() {
+    if (sending || !Phone.history || !state.home?.policyAccepted) return;
+    const pages = JSON.parse(Phone.history()).slice(0, 40);
+    if (!pages.length) return;
+    sending = true;
+    if ((await send("POST", "history", "", { pages })).ok) Phone.historySent(pages.length);
+    sending = false;
   }
 
   const chatOpen = () => Boolean(state.client) && ["whatsapp", "sms"].includes(state.panel);
@@ -250,6 +342,18 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     el("div", { class: "grow" }, el("strong", {}, title), sub && el("small", {}, sub)), more);
   const sos = () => calls && el("button", { onclick: () => { state.from = state.screen; state.screen = "keypad"; state.dial = ""; state.error = ""; draw(); } }, "SOS");
 
+  // Only in the browser, and not on an iPhone or iPad, which cannot install it.
+  function appDownload() {
+    const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (!web || apple) return null;
+    const link = (file, label) => el("a", { class: "get", href: "/downloads/" + file, download: file }, label);
+    return el("div", { class: "panel" }, el("h2", {}, "Android app"),
+      link("ovira-work.apk", "Download Ovira Work"),
+      el("p", { class: "muted" }, "For the company phone. Google Play Protect may block it on other devices."),
+      link("ovira-work-lite.apk", "Download for tablets and other phones"),
+      el("p", { class: "muted", style: "margin:0" }, "Installs from the file. No SIM calls or SMS."));
+  }
+
   function login() {
     const phone = JSON.parse(Phone.state());
     return [header("Ovira Work", "", null, sos()), el("main", {}, el("div", { class: "center" }, el("p", { class: "brand" }, "OVIRA"), message(),
@@ -269,25 +373,28 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
             el("label", {}, "Username", el("input", { name: "username", required: true, maxLength: 64, autocapitalize: "none", autocomplete: "off", ...draft("l:name") })),
             el("label", {}, "Password", el("input", { name: "password", type: "password", required: true, maxLength: 200, autocomplete: "off", ...draft("l:pass") })),
             state.needsCode && el("label", {}, "6-digit code", el("input", { name: "code", inputMode: "numeric", maxLength: 6, ...draft("l:code") })),
-            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))))];
+            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))), appDownload())];
   }
 
+  const ruleTexts = () => ["All client calls, WhatsApp messages, SMS and emails go through this app and Ovira keeps a record of them.",
+    "You see a client's name, not their phone number or email address. Do not ask for them or share your own.",
+    calls ? "Other apps, normal calls and settings are switched off. Emergency numbers always work, with the SOS button."
+      : "Calls and SMS work only on your company phone. For an emergency, call 112 from any phone.",
+    calls && "Nothing is recorded with the microphone unless Ovira switches recording on. Then this app asks you first.",
+    calls && "If Ovira switches screen viewing on, the owner can see this app's screen during your shift. A red bar says so while it happens. Never outside a shift.",
+    web && "Do not take screenshots or photos of this app, and do not let anyone else use it. Sign out when you finish.",
+    "Your shift start and end times are saved. You see your clients at any time, but calling and writing to them needs a shift.",
+    !web && "Every page you open from the search bar is saved. Ovira can see the list and you cannot clear it.",
+    calls && "Clients can call you at any time, also at night and outside your shift.",
+    !web && "Your location is not shared unless Ovira switches this on. Then this app asks you first.",
+    !web && "Please do not use this " + it + " for private matters."].filter(Boolean);
   function rules() {
     return [header(calls ? "Phone rules" : "Work rules", state.home.user.name, null, sos()), el("main", {}, message(), el("div", { class: "card" }, el("p", {}, web ? "Ovira Work is only for work with Ovira's clients." : "This " + it + " belongs to Ovira and is only for work."),
-      el("ul", { class: "rules" }, ["All client calls, WhatsApp messages, SMS and emails go through this app and Ovira keeps a record of them.",
-        "You see a client's name, not their phone number or email address. Do not ask for them or share your own.",
-        calls ? "Other apps, normal calls and settings are switched off. Emergency numbers always work, with the SOS button."
-          : "Calls and SMS work only on your company phone. For an emergency, call 112 from any phone.",
-        calls && "Nothing is recorded with the microphone unless Ovira switches recording on. Then this app asks you first.",
-        web && "Do not take screenshots or photos of this app, and do not let anyone else use it. Sign out when you finish.",
-        "Your shift start and end times are saved. You see your clients at any time, but calling and writing to them needs a shift.",
-        calls && "Clients can call you at any time, also at night and outside your shift.",
-        !web && "Your location is not shared unless Ovira switches this on. Then this app asks you first.",
-        !web && "Please do not use this " + it + " for private matters."].filter(Boolean).map(text => el("li", {}, text)))),
+      el("ul", { class: "rules" }, ruleTexts().map(text => el("li", {}, text)))),
       el("button", { class: "main", disabled: state.busy, onclick: () => act(async () => { const answer = await send("POST", "policy"); if (!answer.ok) state.error = answer.error; await refresh(); }) }, "I have read this and I agree"),
       signOutButton())];
   }
-  const signOutButton = () => el("button", { class: "plain", onclick: () => act(async () => { await send("POST", "logout"); clearDrafts(""); await refresh(); }) }, "Sign out");
+  const signOutButton = () => el("button", { class: "plain", onclick: () => act(async () => { await sendHistory(); await send("POST", "logout"); clearDrafts(""); await refresh(); }) }, "Sign out");
   const setShift = on => act(async () => { const answer = await send("POST", "shift", "", { on }); if (!answer.ok) state.error = answer.error; await refresh(); });
 
   const shiftBar = () => state.home.shift.on
@@ -350,28 +457,265 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     return el("button", { class: "card client", "aria-current": state.screen === "client" && state.client?.id === item.id ? "true" : undefined, onclick: () => openClient(item.id) }, el("span", { class: "grow" }, el("strong", {}, item.name), el("span", { class: "muted" }, [item.city, item.when || item.status].filter(Boolean).join(" · "))),
       tag && el("span", { class: "tag " + tag[0] }, tag[1]));
   }
+  // A follow-up's day in India. The server sends the moment in UTC, which is still the day before until 5:30 in the morning.
+  const indiaDay = moment => new Date(moment).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  // ---- The home screen: the one screen of a company device. Search on top, apps below, the four ways to reach a client at the bottom. ----
+
+  const channels = { call: "Call", sms: "SMS", whatsapp: "WhatsApp", mail: "Mail" };
+  const show = screen => { state.screen = screen; state.base = "home"; state.client = null; state.panel = ""; state.error = ""; state.notice = ""; draw(); };
+  const dock = () => el("nav", { class: "dock", "aria-label": "Reach a client" }, Object.entries(channels).map(([key, label]) =>
+    el("button", { "aria-pressed": String(state.screen === "pick" && state.channel === key), onclick: () => { state.channel = key; show("pick"); } }, el("span", { class: "disc " + key }, icon(key)), label)));
+  const page = (title, sub, ...body) => [header(title, sub, () => show("home"), sos()), shiftBar(), micBar(), gpsBar(), el("main", {}, message(), ...body), dock()];
+  // A second tap within five seconds, so a shift is not ended by accident.
+  function endShift() {
+    if (state.confirm) { state.confirm = false; return void setShift(false); }
+    state.confirm = true; setTimeout(() => { state.confirm = false; draw(); }, 5000); draw();
+  }
+  const todoList = () => state.home.clients.filter(item => item.waitingSince || item.missed || item.unread || item.due);
+  const tile = (name, label, open, badge) => el("button", { class: "app", onclick: open }, el("span", { class: "disc " + name }, icon(name), badge > 0 && el("b", { class: "badge" }, String(badge))), label);
+  // The four Ovira apps: large cards that already say something about today.
+  const card = (name, label, line, open, figure) => el("button", { class: "app " + name, onclick: open }, figure !== undefined && el("b", {}, String(figure)), icon(name), el("strong", {}, label), el("span", {}, line));
+  const clockText = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  setInterval(() => { const clock = document.getElementById("clock"); if (clock) clock.textContent = clockText(); }, 10000);
+  const why = item => item.waitingSince ? "New, waiting " + waited(item.waitingSince) : item.missed ? "Missed call" : item.unread ? "Replied to you" : item.overdue ? "Follow-up is overdue" : "Follow-up today";
+
+  function launcher() {
+    const { user, shift, results, clients, doneToday } = state.home, todo = todoList(), now = new Date(), next = todo[0];
+    const hour = now.getHours(), greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    const today = indiaDay(now), followUps = clients.filter(item => item.followUpAt && indiaDay(item.followUpAt) === today).length;
+    const stat = (value, label) => el("div", {}, el("b", {}, String(value)), el("span", {}, label));
+    return [micBar(), gpsBar(), el("main", { class: "launcher" }, message(),
+      el("div", { class: "hero-home" },
+        el("div", { class: "top" }, el("div", { class: "who" }, el("span", { class: "initial" }, user.name.slice(0, 1).toUpperCase()), el("span", { class: "brand" }, "OVIRA")), sos()),
+        el("span", { class: "clock", id: "clock" }, clockText()),
+        el("p", { class: "date" }, now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })),
+        el("h1", {}, greeting + ", " + user.name),
+        el("form", { class: "search", role: "search", onsubmit: event => { event.preventDefault(); Phone.search(state.drafts["h:search"] || ""); state.drafts["h:search"] = ""; draw(); } },
+          icon("search"), el("input", { type: "search", "aria-label": "Search Google", placeholder: "Search Google", enterKeyHint: "search", autocomplete: "off", ...draft("h:search") }))),
+      el("div", { class: "duty" + (shift.on ? " on" : "") }, el("span", { class: "dot" }), el("div", { class: "grow" }, el("strong", {}, shift.on ? "Shift on since " + new Date(shift.since).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "Shift is off"),
+        el("span", {}, shift.on ? "You can call and write" : "Start it to call and write")),
+        !shift.on ? el("button", { disabled: state.busy, onclick: () => setShift(true) }, "Start shift")
+          : el("button", { class: "end", disabled: state.busy, onclick: endShift }, state.confirm ? "Tap again to end your shift" : "End shift")),
+      results.map(item => el("div", { class: "card" }, el("p", {}, "How did the call with " + item.name + " go?"), el("button", { class: "main", onclick: () => { state.result = item.id; void openClient(item.clientId, "result"); } }, "Save the result"))),
+      el("div", { class: "apps" },
+        el("div", { class: "bento" },
+          card("profile", "Ovira Profile", "You and the rules", () => show("profile")),
+          card("attendance", "Ovira Attendance", shift.on ? "On duty now" : "Not on duty", () => openOverview("attendance")),
+          card("calendar", "Ovira Calendar", followUps ? followUps + (followUps === 1 ? " follow-up today" : " follow-ups today") : "No follow-ups today", openCalendar, now.getDate()),
+          card("files", "Ovira Files", "From the office", openFiles)),
+        el("div", { class: "shortcuts" },
+          tile("clients", "My Clients", () => { state.base = "clients"; state.screen = "clients"; draw(); }, todo.length),
+          tile("sms", "Ovira Remarks", () => openRemarks()),
+          tile("attendance", "Today's Task", () => openList("tasks", "tasks")),
+          tile("files", "Ovira Office", () => openList("office", "office")),
+          tile("profile", "My Ovira", () => openList("socials", "ovira")),
+          tile("chart", "My Dashboard", () => openOverview("overview")),
+          (Phone.networks || Phone.brightness) && tile("settings", "Settings", openSettings))),
+      el("div", { class: "stats" }, stat(doneToday, "Contacted today"), stat(todo.length, "Need you"), stat(followUps, "Follow-ups today")),
+      next && el("button", { class: "next", onclick: () => openClient(next.id) }, el("span", { class: "grow" }, el("small", {}, "NEXT UP"), el("strong", {}, next.name), el("span", {}, why(next))), el("span", { class: "go" }, "View")),
+      recordingWanted() && !state.home.recording.agreed && el("button", { class: "plain", onclick: () => { state.noRecording = false; draw(); } }, "Read about recording"),
+      state.home.location.on && !state.home.location.agreed && el("button", { class: "plain", onclick: () => { state.noLocation = false; draw(); } }, "Read about location"),
+      appDownload()), dock()];
+  }
+
+  function pick() {
+    const key = state.channel, todo = new Set(todoList().map(item => item.id));
+    const list = [...state.home.clients].sort((a, b) => todo.has(b.id) - todo.has(a.id));
+    return page(channels[key], "Choose a client", list.map(item => el("button", { class: "card client", onclick: () => reach(item.id, key) },
+      el("span", { class: "grow" }, el("strong", {}, item.name), el("span", { class: "muted" }, item.status)), el("span", { class: "disc small " + key }, icon(key)))),
+      !list.length && el("p", { class: "muted" }, "No clients are assigned to you yet."));
+  }
+  // Opens the client with that way of writing ready. A call starts at once when it is possible now.
+  async function reach(id, key) {
+    await openClient(id, key === "call" ? "" : key);
+    const client = state.client;
+    if (client?.id !== id) return;
+    const ready = { call: client.call && calls, sms: client.sms.on && calls, whatsapp: client.whatsapp.on, mail: client.mail.on }[key] && state.home.shift.on;
+    if (!ready) { state.panel = ""; draw(); } else if (key === "call") await call(id);
+  }
+
+  function profile() {
+    const { user, shift } = state.home;
+    const row = (label, value) => el("p", {}, el("span", { class: "muted" }, label), el("br"), value);
+    return page("Ovira Profile", "", el("div", { class: "me" }, el("span", { class: "avatar" }, user.name.slice(0, 1).toUpperCase()), el("h1", {}, user.name), el("p", { class: "muted" }, "Care executive, Ovira")),
+      el("div", { class: "card" }, row("Today", state.home.doneToday + (state.home.doneToday === 1 ? " client contacted" : " clients contacted")),
+        row("Shift", shift.on ? "On" : "Off"), row("This " + it, state.home.phone.locked ? "Company device" : "Managed by the owner")),
+      el("h2", {}, "Work rules"), el("div", { class: "card" }, el("ul", { class: "rules" }, ruleTexts().map(text => el("li", {}, text)))),
+      !shift.on && signOutButton());
+  }
+
+  function attendance() {
+    const data = state.overview;
+    return page("Ovira Attendance", data.month,
+      el("div", { class: "tiles" }, el("div", { class: "tile", "data-accent": "green" }, el("span", { class: "k" }, "Days present"), el("b", {}, String(data.daysPresent)), el("span", { class: "sub" }, "this month")),
+        el("div", { class: "tile", "data-accent": "teal" }, el("span", { class: "k" }, "Today"), el("b", {}, state.home.shift.on ? "On" : "Off"), el("span", { class: "sub" }, "shift"))),
+      !state.home.shift.on && el("button", { class: "main", disabled: state.busy, onclick: () => setShift(true) }, "Start shift"),
+      attendanceTable(data));
+  }
+  const attendanceTable = data => el("div", { class: "panel" }, el("h2", {}, "Attendance, last 30 days"),
+    data.attendance.length ? el("table", { class: "days" }, el("thead", {}, el("tr", {}, ["Day", "Start", "End", "Worked"].map(name => el("th", { scope: "col" }, name)))),
+      el("tbody", {}, data.attendance.map(item => el("tr", {}, el("td", {}, item.day), el("td", {}, item.start), el("td", {}, item.end || "Still on"), el("td", {}, item.worked, item.shifts > 1 && el("div", { class: "muted" }, item.shifts + " shifts")))))) : el("p", { class: "muted", style: "margin:0" }, "No shifts yet."));
+
+  // The next dates the person set with their clients, on a month.
+  function calendar() {
+    const today = new Date(), first = new Date(today.getFullYear(), today.getMonth() + (state.month || 0), 1);
+    const key = date => date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    const booked = new Map();
+    for (const item of state.home.clients) if (item.followUpAt) { const day = indiaDay(item.followUpAt); booked.set(day, [...(booked.get(day) || []), item]); }
+    const todayKey = indiaDay(today), chosen = state.day || todayKey, length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const cells = [...Array((first.getDay() + 6) % 7).fill(null), ...Array.from({ length }, (_, index) => new Date(first.getFullYear(), first.getMonth(), index + 1))];
+    const move = step => () => { state.month = (state.month || 0) + step; draw(); };
+    return page("Ovira Calendar", "", el("div", { class: "panel" },
+      el("div", { class: "month-bar" }, el("button", { "aria-label": "Month before", onclick: move(-1) }, "‹"), el("strong", {}, first.toLocaleDateString("en-IN", { month: "long", year: "numeric" })), el("button", { "aria-label": "Next month", onclick: move(1) }, "›")),
+      el("div", { class: "month-grid" }, ["M", "T", "W", "T", "F", "S", "S"].map(name => el("span", { class: "head" }, name)),
+        cells.map(date => date ? el("button", { class: [key(date) === todayKey && "today", booked.has(key(date)) && "booked", (state.visits || []).some(item => item.day === key(date)) && "visit"].filter(Boolean).join(" "), "aria-pressed": String(key(date) === chosen), onclick: () => { state.day = key(date); draw(); } }, String(date.getDate())) : el("span")))),
+      (state.visits || []).filter(item => item.day === chosen).map(item => el("div", { class: "card" }, el("p", {}, el("strong", {}, item.name), el("br"), "Visit at " + item.when, item.place && [el("br"), item.place]),
+        el("button", { class: "main", onclick: () => openClient(item.id) }, "Open client"), item.place && Phone.map && el("button", { class: "plain", onclick: () => Phone.map(item.place) }, "Travel time and map"))),
+      (booked.get(chosen) || []).map(item => el("button", { class: "card client", onclick: () => openClient(item.id) }, el("span", { class: "grow" }, el("strong", {}, item.name), el("span", { class: "muted" }, item.when)))),
+      !booked.has(chosen) && !(state.visits || []).some(item => item.day === chosen) && el("p", { class: "muted" }, "Nothing set for this day."));
+  }
+
+  async function openList(resource, screen) {
+    await act(async () => {
+      const answer = await send("GET", resource);
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.list = answer.data; state.office = null; state.screen = screen; state.base = "home"; state.client = null;
+    });
+  }
+  async function openCalendar() {
+    state.month = 0; state.day = "";
+    await act(async () => {
+      const answer = await send("GET", "visits");
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.visits = answer.data; state.screen = "calendar"; state.base = "home"; state.client = null;
+    });
+  }
+
+  // ---- Ovira Remarks: pick one of your own clients, everything about them is already saved. ----
+  function openRemarks(id) {
+    clearDrafts("m:");
+    state.about = id || ""; state.screen = "remarks"; state.base = "home"; state.client = null; state.panel = ""; state.error = ""; state.notice = ""; draw();
+  }
+  function saveRemark(item) {
+    const appointment = state.drafts["m:kind"] === "appointment";
+    void act(async () => {
+      const answer = await send("POST", "remarks", "", { leadId: item.id, kind: appointment ? "appointment" : "call", note: state.drafts["m:note"],
+        ...(appointment ? { at: state.drafts["m:at"], place: state.drafts["m:place"] ?? item.city } : {}) });
+      if (!answer.ok) { state.error = answer.error; return; }
+      clearDrafts("m:"); state.about = ""; state.notice = (appointment ? "Visit booked for " : "Remark saved for ") + item.name + ". The office will check it with the client.";
+      await refresh(true);
+    });
+  }
+  function remarks() {
+    const item = state.home.clients.find(client => client.id === state.about), find = (state.drafts["m:find"] || "").trim().toLowerCase();
+    const found = find ? state.home.clients.filter(client => (client.name + " " + client.ref).toLowerCase().includes(find)) : state.home.clients;
+    if (!item) return page("Ovira Remarks", "Type a client's name or ID",
+      el("input", { type: "search", id: "find", "aria-label": "Client name or ID", placeholder: "Client name or ID", autocomplete: "off", value: state.drafts["m:find"] || "",
+        oninput: event => { state.drafts["m:find"] = event.target.value; draw(); const box = document.getElementById("find"); box.focus(); box.setSelectionRange(box.value.length, box.value.length); } }),
+      found.slice(0, 30).map(client => el("button", { class: "card client", onclick: () => { state.about = client.id; draw(); } }, el("span", { class: "grow" }, el("strong", {}, client.name), el("span", { class: "muted" }, client.ref)))),
+      !found.length && el("p", { class: "muted" }, "None of your clients has that name or ID."));
+    const appointment = state.drafts["m:kind"] === "appointment";
+    return page("Ovira Remarks", item.name,
+      el("div", { class: "card" }, el("p", {}, el("strong", {}, item.name), el("br"), item.ref, item.city && [el("br"), item.city], el("br"), "Phone number: saved and hidden. Date and time: saved for you.")),
+      el("form", { class: "card", onsubmit: event => { event.preventDefault(); saveRemark(item); } },
+        el("div", { class: "tabs" }, [["call", "Call"], ["appointment", "Appointment"]].map(([key, label]) =>
+          el("button", { type: "button", "aria-pressed": String((key === "appointment") === appointment), onclick: () => { state.drafts["m:kind"] = key; draw(); } }, label))),
+        appointment && [el("label", {}, "Visit date and time", el("input", { type: "datetime-local", required: true, ...draft("m:at") })),
+          el("label", {}, "Address", el("input", { maxLength: 300, value: state.drafts["m:place"] ?? item.city ?? "", oninput: event => { state.drafts["m:place"] = event.target.value; } }))],
+        el("label", {}, "Remark (no medical details)", el("textarea", { required: true, maxLength: 1000, ...draft("m:note") })),
+        el("button", { class: "main", disabled: state.busy }, appointment ? "Book the visit" : "Save remark"),
+        el("button", { class: "plain", type: "button", onclick: () => openRemarks() }, "Choose another client")));
+  }
+
+  // ---- Today's Task ----
+  function changeTask(data) {
+    void act(async () => {
+      const answer = await send("POST", "tasks", "", data);
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.list = answer.data; clearDrafts("t:");
+    });
+  }
+  function tasks() {
+    const { items, today } = state.list;
+    const shown = items.filter(item => item.kind === "task" && (!item.done || item.day === today));
+    return page("Today's Task", "", shown.map(item => el("label", { class: "card task" },
+      el("input", { type: "checkbox", checked: item.done, onchange: event => changeTask({ action: "done", id: item.id, done: event.target.checked }) }),
+      el("span", { class: "grow" }, el("strong", {}, item.title), el("span", { class: "muted" }, [item.when, item.from && "from " + item.from].filter(Boolean).join(" · "))))),
+      !shown.length && el("p", { class: "muted" }, "No tasks."),
+      el("form", { class: "card", onsubmit: event => { event.preventDefault(); changeTask({ action: "add", kind: "task", title: state.drafts["t:title"] }); } },
+        el("label", {}, "New task", el("input", { required: true, maxLength: 200, ...draft("t:title") })), el("button", { class: "main", disabled: state.busy }, "Add task")));
+  }
+
+  // ---- My Ovira and Ovira Office ----
+  const ovira = () => page("My Ovira", "Ovira IVF & Fertility", state.list.map(social => el("button", { class: "card client", onclick: () => Phone.social(social.url) }, el("span", { class: "grow" }, el("strong", {}, social.platform)))),
+    !state.list.length && el("p", { class: "muted" }, "The office has not added its social media links yet."));
+  function openOffice(id) {
+    void act(async () => {
+      const answer = await send("GET", "office?id=" + encodeURIComponent(id));
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.office = answer.data;
+    });
+  }
+  function office() {
+    const file = state.office;
+    if (file) return page("Ovira Office", file.name,
+      el("div", { class: "card preview" }, (file.paragraphs || []).map(text => el("p", {}, text)),
+        (file.slides || []).map((slide, index) => [el("h2", {}, "Slide " + (index + 1)), slide.map(text => el("p", {}, text))]),
+        file.rows && el("table", { class: "days" }, el("tbody", {}, file.rows.map(row => el("tr", {}, row.map(value => el("td", {}, value))))))),
+      el("button", { class: "plain", onclick: () => { state.office = null; draw(); } }, "Back to the files"));
+    return page("Ovira Office", "Your Word, Excel and PowerPoint files", state.list.map(item => el("button", { class: "card client", onclick: () => openOffice(item.id) },
+      el("span", { class: "disc small files" }, icon("files")), el("span", { class: "grow" }, el("strong", {}, item.name), el("span", { class: "muted" }, item.kind)))),
+      !state.list.length && el("p", { class: "muted" }, "No files yet. Add them on your staff page on a computer."));
+  }
+
+  async function openFiles() {
+    await act(async () => {
+      const answer = await send("GET", "files");
+      if (!answer.ok) { state.error = answer.error; return; }
+      state.files = answer.data; state.screen = "files"; state.base = "home";
+    });
+  }
+  const viewFile = id => act(async () => { const answer = await ask(number => Phone.open(number, id)); if (!answer.ok) state.error = answer.error; });
+  const files = () => page("Ovira Files", "Shared by the office", state.files.map(file => el("button", { class: "card client", onclick: () => viewFile(file.id) },
+    el("span", { class: "disc small files" }, icon("files")), el("span", { class: "grow" }, el("strong", {}, file.name), el("span", { class: "muted" }, file.type === "application/pdf" ? "PDF" : "Picture")))),
+    !state.files.length && el("p", { class: "muted" }, "The office has not shared any files yet."));
+
+  // ---- Settings: all that can be changed on a company device. Android's own settings stay closed. ----
+  const readNetworks = () => { state.networks = Phone.networks ? JSON.parse(Phone.networks()) : []; };
+  const openSettings = () => { readNetworks(); state.network = ""; show("settings"); };
+  function settings() {
+    const level = state.drafts["h:light"] || 70;
+    return page("Settings", "Wi-Fi and brightness",
+      Phone.brightness && [el("h2", {}, "Screen brightness"), el("label", { class: "slider card" }, el("span", { class: "muted" }, "Slide to make the screen dimmer or brighter"),
+        el("input", { type: "range", min: 10, max: 100, value: level, "aria-label": "Screen brightness", oninput: event => { state.drafts["h:light"] = event.target.value; Phone.brightness(Number(event.target.value)); } }))],
+      Phone.networks && [el("h2", {}, "Wi-Fi"), state.networks.map(item => el("div", { class: "card" },
+        el("button", { class: "row", onclick: () => { state.network = item.name; state.drafts["w:pass"] = ""; draw(); } }, el("strong", {}, item.name), el("span", { class: "muted" }, item.joined ? "Connected" : item.secure ? "Password needed" : "Open")),
+        state.network === item.name && !item.joined && el("form", { onsubmit: event => { event.preventDefault(); const problem = Phone.join(item.name, state.drafts["w:pass"] || ""); state.network = ""; if (problem) fail(problem); else { state.notice = "Joining " + item.name + "…"; draw(); } } },
+          item.secure && el("input", { type: "password", "aria-label": "Wi-Fi password", placeholder: "Wi-Fi password", required: true, minLength: 8, ...draft("w:pass") }), el("button", { class: "main" }, "Join")))),
+        !state.networks.length && el("p", { class: "muted" }, "No networks found yet. Press Search again."),
+        el("button", { class: "plain", onclick: () => { readNetworks(); draw(); } }, "Search again")],
+      el("p", { class: "muted", style: "margin-top:16px" }, "Change the volume with the buttons on the side."));
+  }
+
   function home() {
-    const { clients, results, doneToday, shift, user, location } = state.home;
+    const { clients, results, doneToday } = state.home;
     const todo = clients.filter(item => item.waitingSince || item.missed || item.unread || item.due);
     const list = state.tab === "todo" ? todo : clients;
-    return [header("Hello " + user.name, doneToday + (doneToday === 1 ? " client" : " clients") + " contacted today", null, sos()),
+    return [header("My Clients", doneToday + (doneToday === 1 ? " client" : " clients") + " contacted today", () => show("home"), sos()),
       shiftBar(), micBar(), gpsBar(),
-      el("main", {}, message(), el("button", { class: "plain", style: "margin: 0 0 12px", disabled: state.busy, onclick: openOverview }, "My dashboard"),
+      el("main", {}, message(),
         results.map(item => el("div", { class: "card" }, el("p", {}, "How did the call with " + item.name + " go?"), el("button", { class: "main", onclick: () => { state.result = item.id; void openClient(item.clientId, "result"); } }, "Save the result"))),
         el("div", { class: "tabs" }, [["todo", "To do (" + todo.length + ")"], ["all", "All clients (" + clients.length + ")"]].map(([key, label]) =>
           el("button", { "aria-pressed": String(state.tab === key), onclick: () => { state.tab = key; draw(); } }, label))),
-        list.map(clientRow), !list.length && el("p", { class: "muted" }, state.tab === "todo" ? "Nothing to do right now." : "No clients are assigned to you yet."),
-        !shift.on ? signOutButton() : el("button", { class: "plain", disabled: state.busy, onclick: () => { state.confirm ? (state.confirm = false, setShift(false)) : (state.confirm = true, setTimeout(() => { state.confirm = false; draw(); }, 5000), draw()); } }, state.confirm ? "Tap again to end your shift" : "End shift"),
-        recordingWanted() && !state.home.recording.agreed && el("button", { class: "plain", onclick: () => { state.noRecording = false; draw(); } }, "Read about recording"),
-        location.on && !location.agreed && el("button", { class: "plain", onclick: () => { state.noLocation = false; draw(); } }, "Read about location"))];
+        list.map(clientRow), !list.length && el("p", { class: "muted" }, state.tab === "todo" ? "Nothing to do right now." : "No clients are assigned to you yet.")), dock()];
   }
 
   // ---- The person's own dashboard ----
-  async function openOverview() {
+  async function openOverview(screen) {
     await act(async () => {
       const answer = await send("GET", "overview");
       if (!answer.ok) { state.error = answer.error; return; }
-      state.overview = answer.data; state.client = null; state.panel = ""; state.screen = "overview";
+      state.overview = answer.data; state.client = null; state.panel = ""; state.screen = screen; state.base = "home";
     });
   }
   // A doughnut showing the share of leads that became deals, drawn with the SVG namespace like icon().
@@ -392,7 +736,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     const trend = Array.isArray(data.trend) ? data.trend : [];
     const top = Math.max(1, ...trend.flatMap(month => [month.received, month.closed]));
     const bar = (value, cls) => el("div", { class: "bar " + cls, style: "height:" + Math.round((value / top) * 100) + "%", title: value + "" });
-    return [header("My dashboard", data.month, goHome, sos()), shiftBar(), micBar(), gpsBar(), el("main", {}, message(),
+    return [header("My dashboard", data.month, () => show("home"), sos()), shiftBar(), micBar(), gpsBar(), el("main", {}, message(),
       el("div", { class: "hero" }, el("div", { class: "grow" }, el("div", { class: "brand" }, "OVIRA WORK"), el("h1", {}, "Hello " + (data.user || "there")), el("div", { class: "month" }, data.month)), ring(data.closeRate || 0)),
       el("div", { class: "tiles" },
         tile("teal", "Leads received", data.received.month, data.received.total + " in total"),
@@ -404,17 +748,16 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
           el("div", { class: "bars" }, bar(month.received, ""), bar(month.closed, "closed")),
           el("span", { class: "lab" }, month.name)))),
         el("div", { class: "legend" }, el("span", {}, el("i", { class: "t" }), "Received"), el("span", {}, el("i", { class: "g" }), "Closed"))) : null,
-      el("div", { class: "panel" }, el("h2", {}, "Attendance, last 30 days"),
-        data.attendance.length ? el("table", { class: "days" }, el("thead", {}, el("tr", {}, ["Day", "Start", "End", "Worked"].map(name => el("th", { scope: "col" }, name)))),
-          el("tbody", {}, data.attendance.map(item => el("tr", {}, el("td", {}, item.day), el("td", {}, item.start), el("td", {}, item.end || "Still on"), el("td", {}, item.worked, item.shifts > 1 && el("div", { class: "muted" }, item.shifts + " shifts")))))) : el("p", { class: "muted", style: "margin:0" }, "No shifts yet.")),
+      attendanceTable(data),
       feed("Deals closed", data.deals, "None yet. Open a client and press Deal closed."),
-      feed("My remarks on clients", data.remarks, "No remarks yet."))];
+      feed("My remarks on clients", data.remarks, "No remarks yet.")), dock()];
   }
 
   const kinds = { call: "Call", whatsapp: "WhatsApp", sms: "SMS", email: "Email", note: "Note" };
   // Wide screens: the list stays on the left while a client is open on the right.
   function split() {
-    const parts = home(), list = parts.pop();
+    const parts = home(); parts.pop(); // The dock goes under both columns.
+    const list = parts.pop();
     list.className = "list";
     let side = el("main", {}, el("p", { class: "muted center" }, "Choose a client from the list."));
     if (state.screen === "client" && state.client) {
@@ -422,7 +765,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
       side.prepend(el("div", { class: "pane" }, el("div", {}, el("h1", {}, state.client.name), el("span", { class: "muted" }, state.client.ref)), el("button", { onclick: chatOpen() ? closeChat : goHome }, chatOpen() ? "Back" : "Close")));
       list.querySelectorAll(".error, .notice").forEach(node => node.remove()); // Shown once, beside the client.
     }
-    return [...parts, el("div", { class: "split" }, list, side)];
+    return [...parts, el("div", { class: "split" }, list, side), dock()];
   }
   const openPage = () => chatOpen() ? chatPage(state.client, state.panel) : clientPage();
   function closeChat() { state.panel = ""; state.error = ""; state.notice = ""; draw(); }
@@ -459,7 +802,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
       state.panel === "result" && pending && resultPanel(pending),
       el("div", { class: "card" }, [["Status", client.status], ["Next date", client.followUp || "Not set"], ["City", client.city], ["Prefers", client.prefers], ["Asked for", client.preferred], ["Their message", client.message]]
         .filter(([, value]) => value).map(([label, value]) => el("p", {}, el("span", { class: "muted" }, label), el("br"), value))),
-      ["remark", "deal-closed"].includes(state.panel) ? remarkPanel(client, state.panel) : [el("button", { class: "plain", onclick: open("remark") }, "Add a remark"), !client.closed && el("button", { class: "plain", onclick: open("deal-closed") }, "Deal closed")],
+      ["remark", "deal-closed"].includes(state.panel) ? remarkPanel(client, state.panel) : [el("button", { class: "plain", onclick: open("remark") }, "Add a remark"), !client.closed && el("button", { class: "plain", onclick: () => { openRemarks(client.id); state.drafts["m:kind"] = "appointment"; draw(); } }, "Book a visit"), !client.closed && el("button", { class: "plain", onclick: open("deal-closed") }, "Deal closed")],
       el("h2", {}, "History"), el("ul", { class: "talk" }, client.history.map(item => el("li", { class: item.kind === "note" ? "note" : item.mine ? "mine" : "" },
         item.subject && el("strong", {}, item.subject + "\n"), item.text, el("small", {}, [kinds[item.kind], item.who, item.when, item.kind === "note" || item.kind === "call" ? "" : item.status].filter(Boolean).join(" · "))))),
       !client.history.length && el("p", { class: "muted" }, "Nothing yet. Press Call to start."))];
@@ -500,7 +843,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
       el("button", { class: "main red", disabled: !state.dial, onclick: () => dial(state.dial) }, "Call"))];
   }
 
-  function goHome() { state.screen = "home"; state.client = null; state.panel = ""; state.error = ""; state.notice = ""; state.result = ""; clearDrafts("c:"); draw(); void refresh(true); }
+  function goHome() { state.screen = state.base || "home"; state.client = null; state.panel = ""; state.error = ""; state.notice = ""; state.result = ""; clearDrafts("c:"); draw(); void refresh(true); }
   function goBack() { state.error = ""; state.screen = state.from && state.from !== "keypad" ? state.from : "loading"; draw(); void refresh(true); }
 
   function draw() {
@@ -513,6 +856,17 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     else if (recordingWanted() && !state.home.recording.agreed && !state.noRecording) page = recordingRules();
     else if (state.home.location.on && !state.home.location.agreed && !state.noLocation) page = locationRules();
     else if (state.screen === "overview" && state.overview) page = overview();
+    else if (state.screen === "attendance" && state.overview) page = attendance();
+    else if (state.screen === "home") page = launcher();
+    else if (state.screen === "pick") page = pick();
+    else if (state.screen === "profile") page = profile();
+    else if (state.screen === "calendar") page = calendar();
+    else if (state.screen === "files" && state.files) page = files();
+    else if (state.screen === "remarks") page = remarks();
+    else if (state.screen === "tasks" && state.list) page = tasks();
+    else if (state.screen === "ovira" && state.list) page = ovira();
+    else if (state.screen === "office" && state.list) page = office();
+    else if (state.screen === "settings" && state.networks) page = settings();
     else if (wide.matches) page = split();
     else if (state.screen === "client" && state.client) { page = openPage(); page.splice(1, 0, micBar(), gpsBar()); }
     else page = home();
@@ -532,7 +886,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
 
   // Called by the phone's own code.
   window.fromPhone = (event, value) => {
-    if (event === "back") { if (state.screen === "keypad") goBack(); else if (state.panel) { state.panel = ""; draw(); } else if (["client", "overview"].includes(state.screen)) goHome(); }
+    if (event === "back") { if (state.screen === "keypad") goBack(); else if (state.panel) { state.panel = ""; draw(); } else if (state.screen === "client") goHome(); else if (state.screen !== "home" && state.home) show("home"); }
     if (event === "keypad") { state.from = state.screen; state.screen = "keypad"; state.dial = ""; draw(); }
     if (event === "resumed") void refresh(true);
     if (event === "openClient" && state.home) void openClient(value);

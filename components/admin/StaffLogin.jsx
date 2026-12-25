@@ -4,7 +4,7 @@ import { useState } from "react";
 import { portals } from "./portals";
 
 // `portal` is "admin" or "staff"; other pages with the same sign-in give their own title and hint.
-export default function StaffLogin({ configured, problems = [], portal: key = "", title = "", hint = "" }) {
+export default function StaffLogin({ configured, problems = [], portal: key = "", title = "", hint = "", space = false }) {
   const portal = portals[key];
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -17,7 +17,7 @@ export default function StaffLogin({ configured, problems = [], portal: key = ""
     try {
       const response = await fetch("/api/admin/session", {
         method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-        body: JSON.stringify({ username, password, code }),
+        body: JSON.stringify({ username, password, code, space }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {

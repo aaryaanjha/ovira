@@ -121,6 +121,12 @@ test("the care team's app opens in the browser, loads nothing else, and hides de
   expect(response.headers()["x-robots-tag"]).toContain("noindex");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "SOS" })).toHaveCount(0);
+  // Both Android app files are offered and really are served.
+  for (const name of ["Download Ovira Work", "Download for tablets and other phones"]) {
+    const file = await page.request.get(await page.getByRole("link", { name }).getAttribute("href"));
+    expect(file.status()).toBe(200);
+    expect((await file.body()).subarray(0, 2).toString()).toBe("PK");
+  }
   await page.getByLabel("Username").fill("nobody");
   await page.getByLabel("Password").fill("wrong-password");
   await page.getByRole("button", { name: "Sign in" }).click();

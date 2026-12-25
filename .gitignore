@@ -12,5 +12,7 @@ android/ovira-work/build/
 android/ovira-work/app/build/
 *.jks
 *.apk
+# The two app files the Ovira Work page offers for download. They hold no keys.
+!public/downloads/ovira-work*.apk
 test-results/
 playwright-report/

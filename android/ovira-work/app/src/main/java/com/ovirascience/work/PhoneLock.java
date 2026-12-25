@@ -45,8 +45,14 @@ final class PhoneLock {
         UserManager.DISALLOW_CONFIG_DATE_TIME,
         UserManager.DISALLOW_CONFIG_DEFAULT_APPS,
         UserManager.DISALLOW_BLUETOOTH_SHARING,
+        UserManager.DISALLOW_BLUETOOTH,
+        UserManager.DISALLOW_CONFIG_BLUETOOTH,
         UserManager.DISALLOW_OUTGOING_BEAM,
         UserManager.DISALLOW_CREATE_WINDOWS,
+        // Staff cannot go offline or hide where the device is.
+        UserManager.DISALLOW_AIRPLANE_MODE,
+        UserManager.DISALLOW_CONFIG_MOBILE_NETWORKS,
+        UserManager.DISALLOW_CONFIG_LOCATION,
     };
     private static final String[] CALLS = {
         Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE,
@@ -125,6 +131,9 @@ final class PhoneLock {
         grant(context, CALLS);
         step("SMS app", () -> smsApp(context, true));
         grant(context, SMS);
+        // Android lists nearby Wi-Fi only to apps allowed to use location. This shares nothing: places are
+        // recorded and sent only after the owner switched location on and the person agreed (Whereabouts).
+        grant(context, new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
         if (Build.VERSION.SDK_INT >= 33) step("notifications", () -> policy.setPermissionGrantState(admin, context.getPackageName(),
             Manifest.permission.POST_NOTIFICATIONS, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED));
         if (Build.VERSION.SDK_INT >= 34 && !isSetUp(context)) step("phone app", () -> policy.setDefaultDialerApplication(context.getPackageName()));
@@ -148,6 +157,7 @@ final class PhoneLock {
             self.add(context.getPackageName());
             policy.setUserControlDisabledPackages(admin, self);
         });
+        if (Build.VERSION.SDK_INT >= 30) step("location on", () -> policy.setLocationEnabled(admin, true));
         // Android updates install at night instead of interrupting a shift.
         step("updates", () -> policy.setSystemUpdatePolicy(admin, SystemUpdatePolicy.createWindowedInstallPolicy(60, 300)));
     }

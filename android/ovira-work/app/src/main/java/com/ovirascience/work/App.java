@@ -22,6 +22,7 @@ public final class App extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        ScreenShare.attach(this);
         NotificationManager manager = getSystemService(NotificationManager.class);
         NotificationChannel calls = new NotificationChannel(CHANNEL_CALLS, "Calls", NotificationManager.IMPORTANCE_HIGH);
         calls.setSound(null, null); // Android itself plays the ringtone.

@@ -134,6 +134,7 @@ function LeadDetail({ id, permissions, options, onChanged }) {
       <div><dt>Received</dt><dd>{dateTimeLabel(lead.createdAt)}</dd></div>
       {lead.duplicateOf && <div><dt>Same number as</dt><dd>{lead.duplicateOf}</dd></div>}
       {lead.message && <div className="wide"><dt>Their message</dt><dd>{lead.message}</dd></div>}
+      {lead.visitAt && <div className="wide"><dt>Visit</dt><dd>{[dateTimeLabel(lead.visitAt), lead.visitPlace].filter(Boolean).join(" · ")}</dd></div>}
     </dl>
     <form className="admin-lead-form" onSubmit={event => {
       event.preventDefault();
@@ -166,6 +167,10 @@ function LeadDetail({ id, permissions, options, onChanged }) {
       <button className="admin-button quiet" type="submit" disabled={saving}>Add to history</button>
     </form>
     {error && <p className="admin-error" role="alert">{error}</p>}
+    {lead.messages?.length > 0 && <>
+      <h3 className="admin-history-title">Messages to the client (not sent: no messaging service is set up)</h3>
+      <ol className="admin-history">{lead.messages.map(item => <li key={item.id}><small>{item.kind} · {item.channel} · due {dateTimeLabel(item.sendAt)}</small><p>{item.body}</p></li>)}</ol>
+    </>}
     <h3 className="admin-history-title">History</h3>
     <ol className="admin-history">
       {lead.events.map(item => <li key={item.id}><small>{dateTimeLabel(item.at)} · {item.username} · {contactKinds[item.kind] || (item.kind === "change" ? "Change" : item.kind === "partner" ? "Partner" : "Note")}</small><p>{item.text}</p></li>)}
