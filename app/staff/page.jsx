@@ -1,21 +1,18 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { authConfigured, authSetupProblems, currentUser, sessionName } from "../../lib/auth.mjs";
-import Dashboard from "../../components/admin/Dashboard";
+import { slugFor } from "../../lib/my-space.mjs";
 import StaffLogin from "../../components/admin/StaffLogin";
+import { staffMetadata } from "../../components/admin/portals";
 import "../admin/admin.css";
 
-export const metadata = {
-  title: "Staff portal",
-  robots: { index: false, follow: false },
-  manifest: "/staff.webmanifest",
-  appleWebApp: { capable: true, title: "OVIRA Staff", statusBarStyle: "default" },
-  icons: { apple: "/admin-app/staff-192.png" },
-};
+export const metadata = staffMetadata;
 export const dynamic = "force-dynamic";
 
-// The backend team's application. The owner and managers may look in too.
+// The front door of the staff portal: everyone is sent on to their own page, the owner to the admin portal.
 export default async function Staff() {
   const user = authConfigured() ? await currentUser((await cookies()).get(sessionName)?.value).catch(() => null) : null;
   if (!user) return <StaffLogin portal="staff" configured={authConfigured()} problems={authConfigured() ? [] : authSetupProblems()} />;
-  return <Dashboard user={user} portal="staff" />;
+  const slug = await slugFor(user.id);
+  redirect(slug ? "/staff/" + slug : "/admin");
 }

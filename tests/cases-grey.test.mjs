@@ -166,17 +166,17 @@ describe("one executive cannot reach another's client", () => {
   test("a wrong, empty or hostile client ID", async () => { for (const id of ["", "x", randomUUID(), "' OR '1'='1", "%"]) assert.ok([400, 403].includes((await a.client(encodeURIComponent(id))).status), id); });
   test("after the client moves to someone else", async () => {
     const c = await addClient({ to: yash.id }); assert.equal((await a.client(c.id)).status, 200);
-    await leads.updateLead(backend, { id: c.id, updatedAt: (await row(c.id)).updatedAt, assignedTo: ravi.id });
+    await leads.updateLead(manager, { id: c.id, updatedAt: (await row(c.id)).updatedAt, assignedTo: ravi.id });
     assert.equal((await a.client(c.id)).status, 403); assert.equal((await b.client(c.id)).status, 200);
   });
   test("a call started before the client moved gives no number afterwards", async () => {
     const c = await addClient({ to: yash.id }); const { data } = await callClient(a, c.id);
-    await leads.updateLead(backend, { id: c.id, updatedAt: (await row(c.id)).updatedAt, assignedTo: ravi.id });
+    await leads.updateLead(manager, { id: c.id, updatedAt: (await row(c.id)).updatedAt, assignedTo: ravi.id });
     assert.equal((await a.ask("dial", { id: data.id })).data?.number, undefined);
   });
   test("an SMS written before the client moved is not handed out", async () => {
     const c = await addClient({ to: yash.id }); await a.ask("sms-take"); await a.ask("sms", { leadId: c.id, text: "late words" });
-    await leads.updateLead(backend, { id: c.id, updatedAt: (await row(c.id)).updatedAt, assignedTo: ravi.id });
+    await leads.updateLead(manager, { id: c.id, updatedAt: (await row(c.id)).updatedAt, assignedTo: ravi.id });
     for (const p of [a, b]) assert.ok(!(await p.ask("sms-take")).data.some(m => m.text === "late words"));
   });
 });
@@ -283,7 +283,7 @@ describe("WhatsApp", () => {
 
 describe("recording", () => {
   const id = () => randomUUID();
-  test("is off from the start", async () => assert.deepEqual(await recordings.recordingSettings(), { calls: false, shift: false }));
+  test("is off from the start", async () => assert.deepEqual(await recordings.recordingSettings(), { calls: false, shift: false, screen: false }));
   test("nothing is accepted while it is off", async () => { await a.ask("mic", { action: "agree" }); assert.equal((await a.audio("shift", id())).status, 400); });
   for (const who of ["manager", "backend", "employee", "yash"]) test(who + " cannot switch it on", async () => assert.equal((await panel(people[who], "recordings", "PATCH", { calls: true, shift: true, confirmed: true })).refused, "ForbiddenError"));
   test("the owner must confirm the checks", async () => assert.equal((await panel(owner, "recordings", "PATCH", { calls: true, shift: true })).refused, "InputError"));
@@ -453,7 +453,7 @@ describe("everyone's own number, WhatsApp and mailbox", () => {
   test("someone without their own uses the office's", async () => { await panel(people.manager, "whatsapp", "POST", { leadId: mine.id, template: true }); assert.match(sentUrls.at(-1), /\/900900\//); mails.length = 0; await panel(people.manager, "mail", "POST", { leadId: mine.id, subject: "Hi", text: "Hi" }); assert.equal(mails[0].login, "office@ovira.test:office-pass"); });
   test("free typing opens only on the number the client wrote to", async () => { assert.equal((await telephony.contactOptions(await person(people.yash.id), mine.id)).whatsapp.windowOpen, true); assert.equal((await telephony.contactOptions(await person(people.backend.id), mine.id)).whatsapp.windowOpen, false); });
   test("after a handover the new executive sees the chat and writes from their own number", async () => {
-    await leads.updateLead(people.backend, { id: mine.id, updatedAt: (await row(mine.id)).updatedAt, assignedTo: people.ravi.id });
+    await leads.updateLead(people.owner, { id: mine.id, updatedAt: (await row(mine.id)).updatedAt, assignedTo: people.ravi.id });
     const r = await phone().ready("ravi"), page = (await r.client(mine.id)).data;
     assert.ok(page.history.some(x => x.kind === "whatsapp" && x.text === "Hello")); assert.equal(page.whatsapp.canType, false);
     await r.ask("whatsapp", { leadId: mine.id, template: true }); assert.match(sentUrls.at(-1), new RegExp("/" + numbers.ravi + "/"));

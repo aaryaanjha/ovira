@@ -147,6 +147,8 @@ public class PhoneRulesTest {
         UserManager phone = context.getSystemService(UserManager.class);
         for (String restriction : PhoneLock.RESTRICTIONS) assertTrue(restriction, phone.hasUserRestriction(restriction));
         assertTrue(policy.isLockTaskPermitted(context.getPackageName()));
+        // Location is granted here for the Wi-Fi list (checked on a device; this test phone cannot grant). It shares nothing.
+        assertFalse(new Store(context).locate());
 
         PhoneLock.follow(context, false, false);
         for (String restriction : PhoneLock.RESTRICTIONS) assertFalse(restriction, phone.hasUserRestriction(restriction));
@@ -297,5 +299,36 @@ public class PhoneRulesTest {
         UserManager phone = context.getSystemService(UserManager.class);
         for (String restriction : PhoneLock.RESTRICTIONS)
             assertEquals(restriction, !restriction.equals(UserManager.DISALLOW_DEBUGGING_FEATURES) && !restriction.equals(UserManager.DISALLOW_FACTORY_RESET), phone.hasUserRestriction(restriction));
+    }
+
+    @Test public void bluetoothIsOffOnACompanyDevice() {
+        shadowOf(policy).setDeviceOwner(admin);
+        PhoneLock.apply(context);
+        UserManager phone = context.getSystemService(UserManager.class);
+        assertTrue(phone.hasUserRestriction(UserManager.DISALLOW_BLUETOOTH));
+        assertTrue(phone.hasUserRestriction(UserManager.DISALLOW_CONFIG_BLUETOOTH));
+    }
+
+    @Test public void searchedPagesWaitUntilTheOfficeHasThem() throws org.json.JSONException {
+        History.add(context, 1000, "http://not-secure.example", "no");
+        History.add(context, 2000, "https://example.org/a", null);
+        History.add(context, 3000, "https://example.org/" + new String(new char[900]).replace('\0', 'x'), "long");
+        History.title(context, "https://example.org/a", "not the last page");
+        org.json.JSONArray pages = new org.json.JSONArray(History.waiting(context));
+        assertEquals(2, pages.length());
+        assertEquals("", pages.getJSONObject(0).getString("title"));
+        assertEquals(600, pages.getJSONObject(1).getString("url").length());
+        History.sent(context, 1);
+        assertEquals(1, new org.json.JSONArray(History.waiting(context)).length());
+        History.sent(context, 5);
+        for (int i = 0; i < 520; i++) History.add(context, i, "https://example.org/" + i, "");
+        assertEquals(500, new org.json.JSONArray(History.waiting(context)).length());
+    }
+
+    @Test public void theSearchPageKeepsAwayFromAccountsAndMyActivity() {
+        for (String no : new String[] {"https://myactivity.google.com/", "https://accounts.google.com/", "http://example.org/", "file:///sdcard/a", "javascript:alert(1)", "https://web.whatsapp.com/"})
+            assertFalse(no, SearchActivity.allowed(android.net.Uri.parse(no)));
+        assertTrue(SearchActivity.allowed(android.net.Uri.parse("https://www.ovirascience.com/")));
+        assertEquals("https://www.google.com/maps/dir/?api=1&destination=Sector%2062%2C%20Noida%26x%3D1", SearchActivity.directions("Sector 62, Noida&x=1"));
     }
 }

@@ -45,6 +45,21 @@
   window.Phone = {
     state: () => JSON.stringify({ signedIn: Boolean(read(tokenKey)), phoneApp: true, calls: false, web: true }),
     setup() {},
+    search(words) { if (words.trim()) window.open("https://www.google.com/search?q=" + encodeURIComponent(words.trim()), "_blank", "noopener"); },
+    map(place) { if (place.trim()) window.open("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(place.trim()), "_blank", "noopener"); },
+    social(url) { if (url.startsWith("https://")) window.open(url, "_blank", "noopener"); },
+    async open(id, file) {
+      const answer = await send("GET", "file?id=" + encodeURIComponent(file));
+      if (answer[0] === 200) {
+        const { name, type, data } = JSON.parse(answer[1]).data;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), letter => letter.charCodeAt(0))], { type }));
+        link.download = name;
+        link.click();
+        answer[1] = "{}";
+      }
+      reply(id, answer);
+    },
     emergency: () => "",
     async sync(id) {
       const answer = read(tokenKey) ? await send("POST", "sync", { lock: "off" }) : await send("POST", "device", withDevice({}));
