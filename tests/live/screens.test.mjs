@@ -77,6 +77,28 @@ describe("staff login from the website", () => {
   });
 });
 
+describe("removing in Admin", () => {
+  const confirm = view => view.on("dialog", dialog => dialog.accept());
+  test("the owner removes a person", async () => {
+    await site.admin("POST", "users", { username: "short-stay", name: "Short Stay", role: "employee", password: staffPassword });
+    const view = await page("computer", site.cookies.owner); confirm(view); await view.goto(site.base + "/admin");
+    await unfold(view); await view.click(".admin-side-nav button:text-is('Staff')");
+    await view.click(".admin-record summary:has-text('Short Stay')"); await view.click(".admin-record[open] button:text-is('Remove')");
+    await view.waitForSelector("[role=status]:has-text('Removed.')"); await view.waitForSelector(".admin-record summary:has-text('Short Stay')", { state: "detached" });
+    await view.context().close();
+  });
+  test("the owner removes an approved device in one step", async () => {
+    await site.ask("/api/admin/session", { method: "POST", body: { username: "yash", password: staffPassword, space: true } });
+    const made = await site.ask("/api/staff/login", { method: "POST", body: { username: "yash", password: staffPassword, device: "k".repeat(43), appVersion: "web", model: "Spare tablet" } });
+    assert.ok(made.status < 500, made.text);
+    const view = await page("computer", site.cookies.owner); confirm(view); await view.goto(site.base + "/admin");
+    await unfold(view); await view.click(".admin-side-nav button:text-is('Staff phones')");
+    const line = view.locator("tr", { hasText: "Spare tablet" }); await line.locator("button:text-is('Approve')").click(); await view.waitForSelector("[role=status]:has-text('Approved')");
+    await line.locator("button:text-is('Remove')").click(); await view.waitForSelector("[role=status]:has-text('Removed.')"); await line.waitFor({ state: "detached" });
+    await view.context().close();
+  });
+});
+
 describe("every page of the portals", () => {
   for (const [who, address] of [["owner", "/admin"], ["manager", "/admin"], ["backend", "/staff"], ["employee", "/staff"], ["typist", "/staff"]]) for (const size of ["phone", "computer"]) {
     test(who + " on a " + size, async () => {
