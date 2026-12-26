@@ -3,6 +3,40 @@
 import { useState } from "react";
 import { portals } from "./portals";
 
+// How each kind of device gets the app, shown on the staff sign-in page.
+function GetTheApp() {
+  return <section className="staff-get-app" aria-labelledby="get-app">
+    <h2 id="get-app">Get the app</h2>
+    <details>
+      <summary>Company Android phone or tablet (care executives)</summary>
+      <p><strong>Company devices only.</strong> This app clears the call history, so never put it on your own phone.</p>
+      <ol>
+        <li><a href="/downloads/ovira-work.apk" download>Download Ovira Work</a> on the company device.</li>
+        <li>Open the downloaded file. If Android asks, allow your browser to install apps, then tap Install.</li>
+        <li>Open Ovira Work. If it asks, set it as the phone and SMS app.</li>
+        <li>Ask the owner to approve the device, then sign in.</li>
+      </ol>
+      <p>To lock a device, the owner sets it up from a computer before any Google account is added to it.</p>
+    </details>
+    <details>
+      <summary>Your own phone, iPhone, iPad or computer (care executives)</summary>
+      <ol>
+        <li>Open <a href="/work">Ovira Work in the browser</a>.</li>
+        <li>iPhone or iPad: in Safari, tap Share, then Add to Home Screen. Android or computer: in Chrome, open the menu and choose Install app or Add to Home screen.</li>
+        <li>Open it from the new icon and sign in.</li>
+        <li>Ask the owner to approve the device, then sign in again.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Office staff</summary>
+      <ol>
+        <li>Sign in above.</li>
+        <li>iPhone or iPad: in Safari, tap Share, then Add to Home Screen. Android or computer: in Chrome, open the menu and choose Install app or Add to Home screen.</li>
+      </ol>
+    </details>
+  </section>;
+}
+
 // `portal` is "admin" or "staff"; other pages with the same sign-in give their own title and hint.
 export default function StaffLogin({ configured, problems = [], portal: key = "", title = "", hint = "", space = false }) {
   const portal = portals[key];
@@ -48,7 +82,7 @@ export default function StaffLogin({ configured, problems = [], portal: key = ""
       {error && <p className="admin-error" role="alert">{error}</p>}
       <p className="admin-hint">Accounts are created by the owner. Ask them if you need access.</p>
       {portal && <p className="admin-hint"><a href={portal.other.path}>{portal.other.text}</a></p>}
-      <p className="admin-hint"><a href="/admin/app">Get the apps for your phone or computer</a></p>
+      {key === "staff" ? <GetTheApp /> : <p className="admin-hint"><a href="/admin/app">Get the apps for your phone or computer</a></p>}
       <a className="admin-back" href="/">← Back to the website</a>
     </div>
   </main>;

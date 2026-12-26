@@ -1976,3 +1976,11 @@ button.admin-metric:disabled {
 .visits-day p { overflow-wrap: anywhere; }
 .visits-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 900px) { .visits { grid-template-columns: minmax(0, 1fr); } }
+
+/* App downloads on the staff sign-in page */
+.staff-get-app { margin-top: 18px; text-align: left; border-top: 1px solid #e7dfd3; padding-top: 14px; }
+.staff-get-app h2 { font-size: 17px; margin: 0 0 6px; }
+.staff-get-app summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.staff-get-app ol { padding-left: 20px; margin: 6px 0; }
+.staff-get-app li, .staff-get-app p { margin: 6px 0; line-height: 1.5; }
+.staff-get-app a { text-decoration: underline; font-weight: 600; }

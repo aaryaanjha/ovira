@@ -55,6 +55,28 @@ describe("sign-in screens", () => {
   test("the backend team at the admin address is sent to the staff portal", async () => { const view = await page("computer", site.cookies.backend); await view.goto(site.base + "/admin"); await view.waitForURL(/\/staff\/[a-z0-9-]+$/); await view.context().close(); });
 });
 
+describe("staff login from the website", () => {
+  for (const size of Object.keys(sizes)) test("the app steps open on a " + size, async () => {
+    const view = await page(size); await view.goto(site.base + "/staff");
+    for (const summary of await view.locator(".staff-get-app summary").all()) await summary.click();
+    assert.equal(await view.locator(".staff-get-app a[href='/downloads/ovira-work.apk']").count(), 1);
+    if (process.env.SHOTS) await view.screenshot({ path: process.env.SHOTS + "/staff-app-" + size + ".png", fullPage: true });
+    await sound(view); await view.context().close();
+  });
+  test("a newly added person of every role signs in at /staff and reaches their own page", async () => {
+    for (const [i, role] of ["manager", "backend", "employee", "care_executive", "data_entry"].entries()) {
+      const username = "newstaff" + i;
+      await site.admin("POST", "users", { username, name: "New " + i, role, password: staffPassword, ...(role === "care_executive" ? { workPhone: "+91 90000 0001" + i } : {}) });
+      const view = await page("phone"); await view.goto(site.base + "/");
+      await view.click("button:has-text('Only essential')");
+      await view.click(".site-footer a:has-text('Staff login')"); await view.waitForURL("**/staff");
+      await view.fill("[name=username]", username); await view.fill("[name=password]", staffPassword); await view.click("button[type=submit]");
+      await view.waitForURL("**/staff/new-" + i); await view.waitForSelector(".admin-side-nav", { state: "attached" });
+      await sound(view); await view.context().close();
+    }
+  });
+});
+
 describe("every page of the portals", () => {
   for (const [who, address] of [["owner", "/admin"], ["manager", "/admin"], ["backend", "/staff"], ["employee", "/staff"], ["typist", "/staff"]]) for (const size of ["phone", "computer"]) {
     test(who + " on a " + size, async () => {
