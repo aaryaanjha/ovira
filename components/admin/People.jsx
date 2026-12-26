@@ -245,6 +245,9 @@ export function Users({ me, onOpenAccess }) {
               <button type="button" className={"admin-button " + (person.active ? "danger" : "quiet")} onClick={() =>
                 void call("PATCH", { id: person.id, active: !person.active }, person.active ? "Disabled and signed out everywhere." : "Enabled.")}>
                 {person.active ? "Disable and sign out" : "Enable"}</button>
+              <button type="button" className="admin-button danger" disabled={person.openLeads > 0} onClick={() => {
+                if (window.confirm("Remove " + (person.name || person.username) + " for good? They are signed out and can never sign in with this account again. Past records keep their name.")) void call("POST", { action: "remove", id: person.id }, "Removed.");
+              }}>Remove</button>
               {person.totpEnabled && <button type="button" className="admin-button quiet" onClick={() => void call("PATCH", { id: person.id, resetTotp: true }, "Two-step login reset.")}>Reset two-step login</button>}
             </div>
             <form className="admin-note-form" onSubmit={event => {
@@ -255,6 +258,7 @@ export function Users({ me, onOpenAccess }) {
               <label className="grow">New password<input name="password" type="text" required minLength={10} autoComplete="new-password" /></label>
               <button type="submit" className="admin-button quiet">Set password</button>
             </form>
+            {person.openLeads > 0 && <p className="admin-hint">To remove this person, first move their open enquiries.</p>}
             {person.openLeads > 0 && person.role !== "partner" && <form className="admin-note-form" onSubmit={event => {
               event.preventDefault();
               void reassign(person.id, new FormData(event.currentTarget).get("to"));

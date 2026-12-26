@@ -146,6 +146,14 @@ export default function StaffPhones({ user }) {
     if (!question || window.confirm(question)) void save("staff-phones", "POST", values, message);
   };
 
+  // An approved device is blocked first, which signs it out.
+  async function removeDevice(device) {
+    const locked = !isWeb(device) && !device.released && ["full", "kiosk"].includes(device.reportedLock);
+    if (!window.confirm((locked ? "This device was last seen locked. Press Give back first, or it may stay locked.\n\n" : "") + "Remove this device? It is signed out and leaves the list.")) return;
+    if (device.status === "approved" && !await save("staff-phones", "POST", { id: device.id, action: "block" }, "Blocked.")) return;
+    await save("staff-phones", "POST", { id: device.id, action: "remove" }, "Removed.");
+  }
+
   return <>
     {error && <p className="admin-error" role="alert">{error}</p>}
     {notice && <p className="admin-notice" role="status">{notice}</p>}
@@ -176,7 +184,7 @@ export default function StaffPhones({ user }) {
                 ? <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "keep" }, "Saved.")}>Do not give back</button>
                 : <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "release" }, "The app gives up control of the phone within a minute.",
                   "Give this phone back for normal use? The app removes its lock and all restrictions. To lock it again the phone has to be reset.")}>Give back</button>)}
-              {device.status !== "approved" && <button type="button" className="admin-button quiet" onClick={() => change({ id: device.id, action: "remove" }, "Removed.")}>Remove</button>}
+              <button type="button" className="admin-button danger" onClick={() => void removeDevice(device)}>Remove</button>
             </div></td>
           </tr>)}</tbody>
         </table></div>}
