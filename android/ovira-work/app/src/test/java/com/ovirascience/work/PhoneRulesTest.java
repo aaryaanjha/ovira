@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Looper;
+import android.os.Process;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.telecom.DisconnectCause;
@@ -66,6 +67,20 @@ public class PhoneRulesTest {
         assertTrue(store.releasing());
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
         assertFalse("then ownership is dropped without another check-in", store.releasing());
+    }
+
+    @Test public void aRestrictionStillInForceKeepsOwnershipUntilItIsGone() {
+        shadowOf(policy).setDeviceOwner(admin);
+        Store store = new Store(context);
+        PhoneLock.follow(context, false, true);
+        // As after a power cut: the restriction is on again although the app had lifted it.
+        UserManager phone = context.getSystemService(UserManager.class);
+        shadowOf(phone).setUserRestriction(Process.myUserHandle(), UserManager.DISALLOW_BLUETOOTH, true);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
+        assertTrue("not let go with one still on", store.releasing());
+        assertFalse("and it was lifted again", phone.hasUserRestriction(UserManager.DISALLOW_BLUETOOTH));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
+        assertFalse(store.releasing());
     }
 
     @Test public void theOwnerCanKeepADeviceBeforeItIsLetGo() {

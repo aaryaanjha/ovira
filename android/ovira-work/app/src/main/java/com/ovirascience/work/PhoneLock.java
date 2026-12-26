@@ -15,7 +15,6 @@ import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -25,6 +24,7 @@ import android.provider.Telephony;
 import android.telecom.TelecomManager;
 import android.util.Log;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -168,8 +168,8 @@ final class PhoneLock {
         // A restart or a lost process does not end this: the time is saved, and after a restart it starts again.
         long now = SystemClock.elapsedRealtime(), since = store.releaseAt(boot);
         if (since != 0 && now - since < RELEASE_WAIT) return;
-        Bundle left = policy(context).getUserRestrictions(AdminReceiver.name(context));
-        boolean clear = left == null || left.keySet().stream().noneMatch(left::getBoolean);
+        // What is in force, not what this app remembers asking for: letting go with one still on keeps it for good.
+        boolean clear = Arrays.stream(RESTRICTIONS).noneMatch(restriction -> inForce(context, restriction));
         if (since == 0 || !clear) {
             open(context);
             offer(context, false);
@@ -236,13 +236,31 @@ final class PhoneLock {
             && (restriction.equals(UserManager.DISALLOW_DEBUGGING_FEATURES) || restriction.equals(UserManager.DISALLOW_FACTORY_RESET));
     }
 
+    /**
+     * Android keeps two records of a restriction: what this app asked for, and what is in force. If the power
+     * goes off just after lifting one, they can differ afterwards: our record says it is gone, so clearing it
+     * again does nothing, while it is still in force. Asking for it once more and clearing it puts them in step.
+     */
+    private static void lift(Context context, String restriction) {
+        DevicePolicyManager policy = policy(context);
+        ComponentName admin = AdminReceiver.name(context);
+        policy.clearUserRestriction(admin, restriction);
+        if (!inForce(context, restriction)) return;
+        policy.addUserRestriction(admin, restriction);
+        policy.clearUserRestriction(admin, restriction);
+    }
+
+    private static boolean inForce(Context context, String restriction) {
+        return context.getSystemService(UserManager.class).hasUserRestriction(restriction);
+    }
+
     /** Takes back everything close() did. */
     private static void open(Context context) {
         DevicePolicyManager policy = policy(context);
         ComponentName admin = AdminReceiver.name(context);
         step("lock packages", () -> policy.setLockTaskPackages(admin, new String[0]));
         step("SMS app", () -> smsApp(context, false));
-        for (String restriction : RESTRICTIONS) step(restriction, () -> policy.clearUserRestriction(admin, restriction));
+        for (String restriction : RESTRICTIONS) step(restriction, () -> lift(context, restriction));
         step("home", () -> policy.clearPackagePersistentPreferredActivities(admin, context.getPackageName()));
         step("status bar", () -> policy.setStatusBarDisabled(admin, false));
         step("camera", () -> policy.setCameraDisabled(admin, false));
