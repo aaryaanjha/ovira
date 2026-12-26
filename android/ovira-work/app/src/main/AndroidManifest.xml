@@ -60,11 +60,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- The home screen and the phone and SMS app are offered under names of their own, so that giving a
+             device back can withdraw them and Android goes back to its own apps (PhoneLock.offer). -->
+        <activity-alias
+            android:name=".Home"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Calls"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <!-- Android only lets an app become the phone app if it can open a dial pad. -->
             <intent-filter>
                 <action android:name="android.intent.action.DIAL" />
@@ -84,7 +97,7 @@
                 <data android:scheme="mms" />
                 <data android:scheme="mmsto" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <activity
             android:name=".CallActivity"

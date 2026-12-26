@@ -63,6 +63,27 @@ describe("staff login from the website", () => {
     if (process.env.SHOTS) await view.screenshot({ path: process.env.SHOTS + "/staff-app-" + size + ".png", fullPage: true });
     await sound(view); await view.context().close();
   });
+  // Care executives land on the field dashboard in the browser, with calling switched off.
+  async function executive(view, i) {
+    await view.waitForURL("**/work"); await view.waitForSelector("text=Waiting for approval"); await sound(view);
+    // A locked device that is offline or waiting still has a way to join a network.
+    await view.evaluate(() => { window.Phone.networks = () => JSON.stringify([{ name: "Office", secure: true }]); window.Phone.join = () => ""; });
+    await view.click("button:has-text('Check again')"); await view.click("button:text-is('Wi-Fi')");
+    await view.waitForSelector("header strong:text-is('Wi-Fi')");
+    await view.click("button:has-text('Office')"); await view.fill("[aria-label='Wi-Fi password']", "password1");
+    await view.evaluate(() => window.fromPhone("resumed", "")); await view.waitForTimeout(500);
+    assert.equal(await view.inputValue("[aria-label='Wi-Fi password']"), "password1", "the check-in must not close the Wi-Fi page");
+    await view.click("button:has-text('Join')"); await view.waitForSelector("[role=status]:has-text('Joining')"); await sound(view);
+    await view.evaluate(() => window.fromPhone("back", "")); await view.waitForSelector("text=Waiting for approval");
+    // Approved, the same dashboard opens, without the tabs that need the company SIM.
+    const phones = await site.admin("GET", "staff-phones");
+    await site.admin("POST", "staff-phones", { action: "approve", id: phones.devices.find(device => device.status === "pending").id });
+    await view.click("button:has-text('Check again')");
+    await view.fill("[name=username]", "newstaff" + i); await view.fill("[name=password]", staffPassword); await view.click("button:text-is('Sign in')");
+    await view.click("button:has-text('I have read this and I agree')"); await view.waitForSelector(".dock");
+    assert.deepEqual(await view.locator(".dock button").allTextContents(), ["WhatsApp", "Mail"]); await sound(view);
+    await view.goto(site.base + "/staff/new-" + i); await view.waitForSelector("a:has-text('dashboard')", { state: "attached" }); await sound(view);
+  }
   test("a newly added person of every role signs in at /staff and reaches their own page", async () => {
     for (const [i, role] of ["manager", "backend", "employee", "care_executive", "data_entry"].entries()) {
       const username = "newstaff" + i;
@@ -71,8 +92,9 @@ describe("staff login from the website", () => {
       await view.click("button:has-text('Only essential')");
       await view.click(".site-footer a:has-text('Staff login')"); await view.waitForURL("**/staff");
       await view.fill("[name=username]", username); await view.fill("[name=password]", staffPassword); await view.click("button[type=submit]");
-      await view.waitForURL("**/staff/new-" + i); await view.waitForSelector(".admin-side-nav", { state: "attached" });
-      await sound(view); await view.context().close();
+      if (role === "care_executive") await executive(view, i);
+      else { await view.waitForURL("**/staff/new-" + i); await view.waitForSelector(".admin-side-nav", { state: "attached" }); await sound(view); }
+      await view.context().close();
     }
   });
 });

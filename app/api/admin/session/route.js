@@ -25,7 +25,9 @@ export async function POST(request) {
   try {
     const data = await body(request, 2000);
     const token = await signIn(data, { ip: clientIp(request), userAgent: request.headers.get("user-agent") || "", space: data.space === true });
-    const response = json({ ok: true });
+    // Care executives work in the Ovira Work dashboard; the sign-in page sends them there.
+    const user = data.space === true ? await currentUser(token, { space: true }) : null;
+    const response = json({ ok: true, app: Boolean(user?.permissions.includes("app.only")) });
     response.cookies.set(sessionName, token, { ...cookie(), maxAge: sessionLifetime });
     return response;
   } catch (error) {

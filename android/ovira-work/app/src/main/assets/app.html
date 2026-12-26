@@ -43,7 +43,7 @@ textarea { min-height: 96px; resize: none; }
 .tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
 .tabs button { flex: 1; min-height: 46px; border-radius: 23px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; padding: 0 12px; }
 .tabs button[aria-pressed=true] { background: var(--ink); color: #fff; }
-.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 12px 0; }
 .actions button { min-height: 76px; border: 0; border-radius: 16px; background: var(--teal); color: #fff; font: inherit; font-size: 14px; font-weight: 600; padding: 6px 2px; }
 .actions button:first-child { background: var(--green); }
 .actions svg { display: block; margin: 0 auto 4px; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -277,11 +277,11 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
       state.home = null; state.client = null; state.panel = "";
       state.offline = answer.ok ? "" : answer.error;
       state.pending = answer.ok ? answer.data.status : "";
-      if (state.screen !== "keypad") state.screen = "login";
+      if (!["keypad", "wifi"].includes(state.screen)) state.screen = "login";
     } else if (answer.ok) {
       state.offline = "";
       state.home = answer.data;
-      if (["loading", "login"].includes(state.screen)) state.screen = "home";
+      if (["loading", "login", "wifi"].includes(state.screen)) state.screen = "home";
     } else state.offline = answer.error;
     void sendHistory();
     if (chatOpen() && state.screen === "client") return void await refreshChat();
@@ -373,7 +373,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
             el("label", {}, "Username", el("input", { name: "username", required: true, maxLength: 64, autocapitalize: "none", autocomplete: "off", ...draft("l:name") })),
             el("label", {}, "Password", el("input", { name: "password", type: "password", required: true, maxLength: 200, autocomplete: "off", ...draft("l:pass") })),
             state.needsCode && el("label", {}, "6-digit code", el("input", { name: "code", inputMode: "numeric", maxLength: 6, ...draft("l:code") })),
-            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))), appDownload())];
+            el("button", { class: "main", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"))), wifiButton(), appDownload())];
   }
 
   const ruleTexts = () => ["All client calls, WhatsApp messages, SMS and emails go through this app and Ovira keeps a record of them.",
@@ -392,7 +392,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     return [header(calls ? "Phone rules" : "Work rules", state.home.user.name, null, sos()), el("main", {}, message(), el("div", { class: "card" }, el("p", {}, web ? "Ovira Work is only for work with Ovira's clients." : "This " + it + " belongs to Ovira and is only for work."),
       el("ul", { class: "rules" }, ruleTexts().map(text => el("li", {}, text)))),
       el("button", { class: "main", disabled: state.busy, onclick: () => act(async () => { const answer = await send("POST", "policy"); if (!answer.ok) state.error = answer.error; await refresh(); }) }, "I have read this and I agree"),
-      signOutButton())];
+      wifiButton(), signOutButton())];
   }
   const signOutButton = () => el("button", { class: "plain", onclick: () => act(async () => { await sendHistory(); await send("POST", "logout"); clearDrafts(""); await refresh(); }) }, "Sign out");
   const setShift = on => act(async () => { const answer = await send("POST", "shift", "", { on }); if (!answer.ok) state.error = answer.error; await refresh(); });
@@ -462,8 +462,9 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
   // ---- The home screen: the one screen of a company device. Search on top, apps below, the four ways to reach a client at the bottom. ----
 
   const channels = { call: "Call", sms: "SMS", whatsapp: "WhatsApp", mail: "Mail" };
+  const simOnly = ["call", "sms"]; // These need the company SIM, so the browser does not show them at all.
   const show = screen => { state.screen = screen; state.base = "home"; state.client = null; state.panel = ""; state.error = ""; state.notice = ""; draw(); };
-  const dock = () => el("nav", { class: "dock", "aria-label": "Reach a client" }, Object.entries(channels).map(([key, label]) =>
+  const dock = () => el("nav", { class: "dock", "aria-label": "Reach a client" }, Object.entries(channels).filter(([key]) => !web || !simOnly.includes(key)).map(([key, label]) =>
     el("button", { "aria-pressed": String(state.screen === "pick" && state.channel === key), onclick: () => { state.channel = key; show("pick"); } }, el("span", { class: "disc " + key }, icon(key)), label)));
   const page = (title, sub, ...body) => [header(title, sub, () => show("home"), sos()), shiftBar(), micBar(), gpsBar(), el("main", {}, message(), ...body), dock()];
   // A second tap within five seconds, so a shift is not ended by accident.
@@ -683,17 +684,23 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
   // ---- Settings: all that can be changed on a company device. Android's own settings stay closed. ----
   const readNetworks = () => { state.networks = Phone.networks ? JSON.parse(Phone.networks()) : []; };
   const openSettings = () => { readNetworks(); state.network = ""; show("settings"); };
+  // A locked device that is offline must still be able to join a network: before sign-in, while loading and
+  // on the pages that have to be agreed to. Without this nothing from the office could reach it again.
+  const wifiButton = () => Phone.networks && el("button", { class: "plain", onclick: () => { readNetworks(); state.network = ""; state.screen = "wifi"; draw(); } }, "Wi-Fi");
+  const leaveWifi = () => { state.screen = "loading"; state.error = ""; state.notice = ""; draw(); void refresh(true); };
+  const wifiList = () => [el("h2", {}, "Wi-Fi"), state.networks.map(item => el("div", { class: "card" },
+    el("button", { class: "row", onclick: () => { state.network = item.name; state.drafts["w:pass"] = ""; draw(); } }, el("strong", {}, item.name), el("span", { class: "muted" }, item.joined ? "Connected" : item.secure ? "Password needed" : "Open")),
+    state.network === item.name && !item.joined && el("form", { onsubmit: event => { event.preventDefault(); const problem = Phone.join(item.name, state.drafts["w:pass"] || ""); state.network = ""; if (problem) fail(problem); else { state.notice = "Joining " + item.name + "…"; draw(); } } },
+      item.secure && el("input", { type: "password", "aria-label": "Wi-Fi password", placeholder: "Wi-Fi password", required: true, minLength: 8, ...draft("w:pass") }), el("button", { class: "main" }, "Join")))),
+    !state.networks.length && el("p", { class: "muted" }, "No networks found yet. Press Search again."),
+    el("button", { class: "plain", onclick: () => { readNetworks(); draw(); } }, "Search again")];
+  const wifiPage = () => [header("Wi-Fi", "", leaveWifi, sos()), el("main", {}, message(), wifiList())];
   function settings() {
     const level = state.drafts["h:light"] || 70;
     return page("Settings", "Wi-Fi and brightness",
       Phone.brightness && [el("h2", {}, "Screen brightness"), el("label", { class: "slider card" }, el("span", { class: "muted" }, "Slide to make the screen dimmer or brighter"),
         el("input", { type: "range", min: 10, max: 100, value: level, "aria-label": "Screen brightness", oninput: event => { state.drafts["h:light"] = event.target.value; Phone.brightness(Number(event.target.value)); } }))],
-      Phone.networks && [el("h2", {}, "Wi-Fi"), state.networks.map(item => el("div", { class: "card" },
-        el("button", { class: "row", onclick: () => { state.network = item.name; state.drafts["w:pass"] = ""; draw(); } }, el("strong", {}, item.name), el("span", { class: "muted" }, item.joined ? "Connected" : item.secure ? "Password needed" : "Open")),
-        state.network === item.name && !item.joined && el("form", { onsubmit: event => { event.preventDefault(); const problem = Phone.join(item.name, state.drafts["w:pass"] || ""); state.network = ""; if (problem) fail(problem); else { state.notice = "Joining " + item.name + "…"; draw(); } } },
-          item.secure && el("input", { type: "password", "aria-label": "Wi-Fi password", placeholder: "Wi-Fi password", required: true, minLength: 8, ...draft("w:pass") }), el("button", { class: "main" }, "Join")))),
-        !state.networks.length && el("p", { class: "muted" }, "No networks found yet. Press Search again."),
-        el("button", { class: "plain", onclick: () => { readNetworks(); draw(); } }, "Search again")],
+      Phone.networks && wifiList(),
       el("p", { class: "muted", style: "margin-top:16px" }, "Change the volume with the buttons on the side."));
   }
 
@@ -791,12 +798,12 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     const pending = state.home?.results.find(item => item.id === state.result) || state.home?.results.find(item => item.clientId === client.id);
     return [header(client.name, client.ref, goHome, sos()), el("main", {}, message(),
       el("div", { class: "actions" },
-        el("button", { disabled: state.busy || !on || !client.call || !calls, onclick: () => call(client.id) }, icon("call"), "Call"),
+        !web && el("button", { disabled: state.busy || !on || !client.call || !calls, onclick: () => call(client.id) }, icon("call"), "Call"),
         el("button", { disabled: !on || !client.whatsapp.on, onclick: open("whatsapp") }, icon("whatsapp"), "WhatsApp"),
-        el("button", { disabled: !on || !client.sms.on || !calls, onclick: open("sms") }, icon("sms"), "SMS"),
+        !web && el("button", { disabled: !on || !client.sms.on || !calls, onclick: open("sms") }, icon("sms"), "SMS"),
         el("button", { disabled: !on || !client.mail.on, onclick: open("mail") }, icon("mail"), "Mail")),
       !on && el("p", { class: "muted" }, "Start your shift to call or write to " + client.name + "."),
-      (client.simNote || !calls) && el("p", { class: "muted" }, client.simNote || "Calls and SMS work only on your company phone."), tellClient(client),
+      (client.simNote || !calls) && el("p", { class: "muted" }, client.simNote || "Calls and SMS work only on your company " + (web ? "tablet" : "phone") + "."), tellClient(client),
       pending && state.panel !== "result" && el("button", { class: "main", onclick: open("result") }, "Save the result of your call"),
       state.panel === "mail" && on && mailPanel(client),
       state.panel === "result" && pending && resultPanel(pending),
@@ -850,7 +857,8 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     const scroll = [...document.querySelectorAll("main")].map(node => node.scrollTop), before = drawn;
     let page;
     if (state.screen === "keypad") page = keypad();
-    else if (state.screen === "loading" && !state.home) page = [header("Ovira Work", "", null, sos()), el("main", {}, message(), el("p", { class: "muted" }, "Loading…"))];
+    else if (state.screen === "wifi") page = wifiPage();
+    else if (state.screen === "loading" && !state.home) page = [header("Ovira Work", "", null, sos()), el("main", {}, message(), el("p", { class: "muted" }, "Loading…"), wifiButton())];
     else if (state.screen === "login" || !state.home) page = login();
     else if (!state.home.policyAccepted) page = rules();
     else if (recordingWanted() && !state.home.recording.agreed && !state.noRecording) page = recordingRules();
@@ -874,7 +882,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
     const box = document.activeElement?.id === "compose" ? document.activeElement : null, caret = box && [box.selectionStart, box.selectionEnd];
     const fresh = state.home?.shift.on && state.screen !== "keypad" && state.home.newClients[0];
     document.body.replaceChildren(...page.flat(9).filter(Boolean),
-      ...(fresh ? [el("div", { class: "alarm", role: "alertdialog" }, el("p", { class: "brand" }, "NEW CLIENT"), el("h1", {}, fresh.name), el("p", {}, "This client is now yours. Please call within 10 minutes."), el("button", { class: "main", disabled: state.busy, onclick: () => openClient(fresh.id) }, "Open"))] : []));
+      ...(fresh ? [el("div", { class: "alarm", role: "alertdialog" }, el("p", { class: "brand" }, "NEW CLIENT"), el("h1", {}, fresh.name), el("p", {}, "This client is now yours. Please call within 10 minutes" + (web ? " from your company tablet." : ".")), el("button", { class: "main", disabled: state.busy, onclick: () => openClient(fresh.id) }, "Open"))] : []));
     // The list keeps its place when a client opens beside it; everything else only when the page is the same.
     document.querySelectorAll("main").forEach((node, index, all) => { if (drawn === before || (index === 0 && all.length > 1 && scroll.length > 1)) node.scrollTo(0, scroll[index] || 0); });
     const chat = document.querySelector("main.chat");
@@ -886,7 +894,7 @@ ul.rules { padding-left: 20px; } ul.rules li { margin-bottom: 8px; }
 
   // Called by the phone's own code.
   window.fromPhone = (event, value) => {
-    if (event === "back") { if (state.screen === "keypad") goBack(); else if (state.panel) { state.panel = ""; draw(); } else if (state.screen === "client") goHome(); else if (state.screen !== "home" && state.home) show("home"); }
+    if (event === "back") { if (state.screen === "keypad") goBack(); else if (state.screen === "wifi") leaveWifi(); else if (state.panel) { state.panel = ""; draw(); } else if (state.screen === "client") goHome(); else if (state.screen !== "home" && state.home) show("home"); }
     if (event === "keypad") { state.from = state.screen; state.screen = "keypad"; state.dial = ""; draw(); }
     if (event === "resumed") void refresh(true);
     if (event === "openClient" && state.home) void openClient(value);

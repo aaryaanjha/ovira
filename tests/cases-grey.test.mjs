@@ -152,6 +152,7 @@ describe("location", () => {
   });
   test("places older than 30 days are deleted", async () => { await change("INSERT INTO staff_locations (id, userId, deviceId, at, lat, lng) VALUES ('old', ?, 'x', ?, 1, 1)", yash.id, new Date(Date.now() - 31 * 86400000).toISOString()); await a.ask("location", { points: [] }); assert.equal(await count("staff_locations WHERE id = 'old'"), 0); });
   test("the phone cannot withdraw, only the owner's switch stops it", async () => { assert.equal((await a.ask("gps", { action: "withdraw" })).status, 400); assert.equal((await a.ask("location", { points: [point()] })).status, 200); await panel(owner, "locations", "PATCH", { on: false }); assert.equal((await a.ask("location", { points: [point()] })).status, 400); await panel(owner, "locations", "PATCH", { on: true, confirmed: true }); });
+  test("a device that was given back sends no places", async () => { await panel(owner, "staff-phones", "POST", { id: a.id, action: "release" }); assert.equal((await a.sync()).data.location.on, false); assert.equal((await a.ask("location", { points: [point()] })).status, 400); await panel(owner, "staff-phones", "POST", { id: a.id, action: "keep" }); assert.equal((await a.sync()).data.location.on, true); });
 });
 
 describe("one executive cannot reach another's client", () => {

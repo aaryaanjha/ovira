@@ -2,14 +2,21 @@ package com.ovirascience.work;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Looper;
+import android.os.Process;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.telecom.DisconnectCause;
+import java.time.Duration;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -28,6 +35,78 @@ public class PhoneRulesTest {
         context = RuntimeEnvironment.getApplication();
         policy = PhoneLock.policy(context);
         admin = AdminReceiver.name(context);
+    }
+
+    @Test public void aDeviceThatIsGivenBackGoesBackToItsOwnHomeAndPhoneApps() {
+        shadowOf(policy).setDeviceOwner(admin);
+        new Store(context).locked(true);
+        PhoneLock.apply(context);
+        for (String name : new String[] {PhoneLock.HOME, PhoneLock.CALLS_APP})
+            assertEquals(name, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, context.getPackageManager().getComponentEnabledSetting(PhoneLock.alias(context, name)));
+        PhoneLock.follow(context, false, true);
+        for (String restriction : PhoneLock.RESTRICTIONS) assertFalse(restriction, context.getSystemService(UserManager.class).hasUserRestriction(restriction));
+        for (String name : new String[] {PhoneLock.HOME, PhoneLock.CALLS_APP})
+            assertEquals(name, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, context.getPackageManager().getComponentEnabledSetting(PhoneLock.alias(context, name)));
+    }
+
+    @Test public void ownershipIsDroppedOnlyAfterTheLiftedLockHadTimeToBeSaved() {
+        shadowOf(policy).setDeviceOwner(admin);
+        Store store = new Store(context);
+        store.locked(true);
+        PhoneLock.apply(context);
+        PhoneLock.follow(context, false, true);
+        for (String restriction : PhoneLock.RESTRICTIONS) assertFalse("lifted at once: " + restriction, context.getSystemService(UserManager.class).hasUserRestriction(restriction));
+        assertTrue("but the app is still the owner", store.releasing());
+        assertTrue("the call history is left alone from now on", store.givenBack());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT / 2));
+        PhoneLock.follow(context, false, true);
+        assertTrue(store.releasing());
+        // A restart in between: the wait begins again.
+        Settings.Global.putInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, 7);
+        PhoneLock.apply(context);
+        assertTrue(store.releasing());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
+        assertFalse("then ownership is dropped without another check-in", store.releasing());
+    }
+
+    @Test public void aRestrictionStillInForceKeepsOwnershipUntilItIsGone() {
+        shadowOf(policy).setDeviceOwner(admin);
+        Store store = new Store(context);
+        PhoneLock.follow(context, false, true);
+        // As after a power cut: the restriction is on again although the app had lifted it.
+        UserManager phone = context.getSystemService(UserManager.class);
+        shadowOf(phone).setUserRestriction(Process.myUserHandle(), UserManager.DISALLOW_BLUETOOTH, true);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
+        assertTrue("not let go with one still on", store.releasing());
+        assertFalse("and it was lifted again", phone.hasUserRestriction(UserManager.DISALLOW_BLUETOOTH));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
+        assertFalse(store.releasing());
+    }
+
+    @Test public void theOwnerCanKeepADeviceBeforeItIsLetGo() {
+        shadowOf(policy).setDeviceOwner(admin);
+        Store store = new Store(context);
+        store.locked(true);
+        PhoneLock.follow(context, false, true);
+        PhoneLock.follow(context, true, false);
+        assertFalse(store.releasing());
+        assertFalse(store.givenBack());
+        assertTrue(store.locked());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PhoneLock.RELEASE_WAIT + 1000));
+        assertTrue("still locked", context.getSystemService(UserManager.class).hasUserRestriction(UserManager.DISALLOW_INSTALL_APPS));
+    }
+
+    @Test public void aLockedDeviceOpensTheAppByItselfAfterARestart() {
+        Intent boot = new Intent(Intent.ACTION_BOOT_COMPLETED);
+        new Store(context).locked(true);
+        new BootReceiver().onReceive(context, boot);
+        assertNull("an ordinary phone is left alone", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity());
+        shadowOf(policy).setDeviceOwner(admin);
+        new BootReceiver().onReceive(context, boot);
+        assertEquals(MainActivity.class.getName(), shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity().getComponent().getClassName());
+        new Store(context).locked(false);
+        new BootReceiver().onReceive(context, boot);
+        assertNull("an unlocked device keeps its own home screen", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity());
     }
 
     @Test public void onlyEmergencyNumbersCanBeDialled() {

@@ -79,6 +79,17 @@ final class Store {
     boolean locked() { return saved.getBoolean("locked", true); }
     void locked(boolean value) { saved.edit().putBoolean("locked", value).apply(); }
 
+    /** The device is being given back: the lock is lifted, and ownership is dropped a little later (PhoneLock.release). */
+    boolean releasing() { return saved.getBoolean("releasing", false); }
+    void releasing(boolean value) { saved.edit().putBoolean("releasing", value).remove("releaseAt").remove("releaseBoot").apply(); }
+    /** When the lock was lifted, on the clock since start-up, if that was in this start-up. Otherwise 0. */
+    long releaseAt(int boot) { return saved.getInt("releaseBoot", -1) == boot ? saved.getLong("releaseAt", 0) : 0; }
+    void releaseAt(int boot, long time) { saved.edit().putInt("releaseBoot", boot).putLong("releaseAt", time).apply(); }
+
+    /** The owner gave the device back: what is on it is the holder's own again. A new lock ends this. */
+    boolean givenBack() { return saved.getBoolean("givenBack", false); }
+    void givenBack(boolean value) { saved.edit().putBoolean("givenBack", value).apply(); }
+
     /** Clients already announced with a notification, by their ID. */
     Set<String> announced() { return new HashSet<>(saved.getStringSet("announced", new HashSet<>())); }
     void announced(Set<String> ids) { saved.edit().putStringSet("announced", new HashSet<>(ids)).apply(); }

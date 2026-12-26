@@ -3,6 +3,8 @@ package com.ovirascience.work;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.role.RoleManager;
@@ -11,12 +13,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.provider.Telephony;
 import android.telecom.TelecomManager;
 import android.util.Log;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -98,6 +106,22 @@ final class PhoneLock {
         if (!next.isEmpty()) policy(context).setDefaultSmsApplication(AdminReceiver.name(context), next);
     }
 
+    static final String HOME = ".Home", CALLS_APP = ".Calls";
+
+    static ComponentName alias(Context context, String name) {
+        return new ComponentName(context.getPackageName(), context.getPackageName() + name);
+    }
+
+    /**
+     * Whether this app can be chosen as the home screen and the phone and SMS app. Withdrawn when the device is
+     * given back: Android then returns to its own apps instead of staying with this one until it is uninstalled.
+     */
+    private static void offer(Context context, boolean yes) {
+        for (String name : new String[] {HOME, CALLS_APP}) step("offer " + name, () -> context.getPackageManager().setComponentEnabledSetting(
+            alias(context, name), yes ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP));
+    }
+
     /** What the panel shows: "full", "kiosk" or "off". */
     static String state(Context context) {
         boolean pinned = context.getSystemService(ActivityManager.class).getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_LOCKED;
@@ -109,10 +133,12 @@ final class PhoneLock {
         Store store = new Store(context);
         if (released && isOwner(context)) {
             store.locked(false);
-            open(context);
-            // From here on the phone is an ordinary phone again. Undoing this needs a new setup.
-            policy(context).clearDeviceOwnerApp(context.getPackageName());
-        } else if (store.locked() != locked) {
+            store.givenBack(true);
+            if (!store.releasing()) store.releasing(true);
+            release(context);
+        } else if (store.locked() != locked || store.releasing()) {
+            // The owner can change their mind until ownership is dropped.
+            store.releasing(false);
             store.locked(locked);
             apply(context);
         }
@@ -121,13 +147,55 @@ final class PhoneLock {
 
     static void apply(Context context) {
         if (!isOwner(context)) return;
-        if (new Store(context).locked()) close(context); else open(context);
+        Store store = new Store(context);
+        if (store.releasing()) release(context);
+        else if (store.locked()) close(context);
+        else open(context);
+    }
+
+    /**
+     * How long the lifted lock is left to reach the device's storage before ownership is dropped. Android saves
+     * both a moment later, not at once: if the power went off in between, the restrictions could come back with
+     * no owner left to lift them, and the device would stay half locked for good.
+     */
+    static final long RELEASE_WAIT = 60_000;
+
+    /** Gives the device back in two steps: lift everything, and only later, if nothing is left, let go. */
+    private static void release(Context context) {
+        Store store = new Store(context);
+        if (!isOwner(context) || !store.releasing()) return;
+        int boot = Settings.Global.getInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+        // A restart or a lost process does not end this: the time is saved, and after a restart it starts again.
+        long now = SystemClock.elapsedRealtime(), since = store.releaseAt(boot);
+        if (since != 0 && now - since < RELEASE_WAIT) return;
+        // What is in force, not what this app remembers asking for: letting go with one still on keeps it for good.
+        boolean clear = Arrays.stream(RESTRICTIONS).noneMatch(restriction -> inForce(context, restriction));
+        if (since == 0 || !clear) {
+            open(context);
+            offer(context, false);
+            store.releaseAt(boot, now);
+            comeBack(context.getApplicationContext());
+            return;
+        }
+        // From here on the phone is an ordinary phone again. Undoing this needs a new setup.
+        policy(context).clearDeviceOwnerApp(context.getPackageName());
+        store.releasing(false);
+    }
+
+    /** Finishes the release after the wait, also if the app is no longer open by then. */
+    private static void comeBack(Context app) {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> release(app), RELEASE_WAIT);
+        step("come back", () -> app.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + RELEASE_WAIT + 5_000,
+            PendingIntent.getBroadcast(app, 0, new Intent(app, BootReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)));
     }
 
     private static void close(Context context) {
         DevicePolicyManager policy = policy(context);
         ComponentName admin = AdminReceiver.name(context);
         // Each step on its own: a phone maker that lacks one must not lose the rest.
+        offer(context, true);
+        new Store(context).givenBack(false);
         grant(context, CALLS);
         step("SMS app", () -> smsApp(context, true));
         grant(context, SMS);
@@ -147,7 +215,7 @@ final class PhoneLock {
         home.addCategory(Intent.CATEGORY_DEFAULT);
         step("home", () -> {
             policy.clearPackagePersistentPreferredActivities(admin, context.getPackageName());
-            policy.addPersistentPreferredActivity(admin, home, new ComponentName(context, MainActivity.class));
+            policy.addPersistentPreferredActivity(admin, home, alias(context, HOME));
         });
         step("status bar", () -> policy.setStatusBarDisabled(admin, true));
         step("camera", () -> policy.setCameraDisabled(admin, true));
@@ -168,13 +236,31 @@ final class PhoneLock {
             && (restriction.equals(UserManager.DISALLOW_DEBUGGING_FEATURES) || restriction.equals(UserManager.DISALLOW_FACTORY_RESET));
     }
 
+    /**
+     * Android keeps two records of a restriction: what this app asked for, and what is in force. If the power
+     * goes off just after lifting one, they can differ afterwards: our record says it is gone, so clearing it
+     * again does nothing, while it is still in force. Asking for it once more and clearing it puts them in step.
+     */
+    private static void lift(Context context, String restriction) {
+        DevicePolicyManager policy = policy(context);
+        ComponentName admin = AdminReceiver.name(context);
+        policy.clearUserRestriction(admin, restriction);
+        if (!inForce(context, restriction)) return;
+        policy.addUserRestriction(admin, restriction);
+        policy.clearUserRestriction(admin, restriction);
+    }
+
+    private static boolean inForce(Context context, String restriction) {
+        return context.getSystemService(UserManager.class).hasUserRestriction(restriction);
+    }
+
     /** Takes back everything close() did. */
     private static void open(Context context) {
         DevicePolicyManager policy = policy(context);
         ComponentName admin = AdminReceiver.name(context);
         step("lock packages", () -> policy.setLockTaskPackages(admin, new String[0]));
         step("SMS app", () -> smsApp(context, false));
-        for (String restriction : RESTRICTIONS) step(restriction, () -> policy.clearUserRestriction(admin, restriction));
+        for (String restriction : RESTRICTIONS) step(restriction, () -> lift(context, restriction));
         step("home", () -> policy.clearPackagePersistentPreferredActivities(admin, context.getPackageName()));
         step("status bar", () -> policy.setStatusBarDisabled(admin, false));
         step("camera", () -> policy.setCameraDisabled(admin, false));
