@@ -13,6 +13,7 @@ final class CallHistory {
     private CallHistory() {}
 
     static void clear(Context context) {
+        if (new Store(context).givenBack()) return; // A device that was given back keeps its own history.
         if (context.checkSelfPermission(Manifest.permission.WRITE_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return;
         try { context.getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls.DATE + " >= ?", new String[] {String.valueOf(Place.historyFrom(context))}); }
         catch (RuntimeException error) { Log.w("OviraWork", "Call history could not be cleared", error); }

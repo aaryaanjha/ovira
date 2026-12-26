@@ -3,6 +3,8 @@ package com.ovirascience.work;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.role.RoleManager;
@@ -13,7 +15,12 @@ import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.provider.Telephony;
 import android.telecom.TelecomManager;
 import android.util.Log;
@@ -126,11 +133,12 @@ final class PhoneLock {
         Store store = new Store(context);
         if (released && isOwner(context)) {
             store.locked(false);
-            open(context);
-            offer(context, false);
-            // From here on the phone is an ordinary phone again. Undoing this needs a new setup.
-            policy(context).clearDeviceOwnerApp(context.getPackageName());
-        } else if (store.locked() != locked) {
+            store.givenBack(true);
+            if (!store.releasing()) store.releasing(true);
+            release(context);
+        } else if (store.locked() != locked || store.releasing()) {
+            // The owner can change their mind until ownership is dropped.
+            store.releasing(false);
             store.locked(locked);
             apply(context);
         }
@@ -139,7 +147,47 @@ final class PhoneLock {
 
     static void apply(Context context) {
         if (!isOwner(context)) return;
-        if (new Store(context).locked()) close(context); else open(context);
+        Store store = new Store(context);
+        if (store.releasing()) release(context);
+        else if (store.locked()) close(context);
+        else open(context);
+    }
+
+    /**
+     * How long the lifted lock is left to reach the device's storage before ownership is dropped. Android saves
+     * both a moment later, not at once: if the power went off in between, the restrictions could come back with
+     * no owner left to lift them, and the device would stay half locked for good.
+     */
+    static final long RELEASE_WAIT = 60_000;
+
+    /** Gives the device back in two steps: lift everything, and only later, if nothing is left, let go. */
+    private static void release(Context context) {
+        Store store = new Store(context);
+        if (!isOwner(context) || !store.releasing()) return;
+        int boot = Settings.Global.getInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+        // A restart or a lost process does not end this: the time is saved, and after a restart it starts again.
+        long now = SystemClock.elapsedRealtime(), since = store.releaseAt(boot);
+        if (since != 0 && now - since < RELEASE_WAIT) return;
+        Bundle left = policy(context).getUserRestrictions(AdminReceiver.name(context));
+        boolean clear = left == null || left.keySet().stream().noneMatch(left::getBoolean);
+        if (since == 0 || !clear) {
+            open(context);
+            offer(context, false);
+            store.releaseAt(boot, now);
+            comeBack(context.getApplicationContext());
+            return;
+        }
+        // From here on the phone is an ordinary phone again. Undoing this needs a new setup.
+        policy(context).clearDeviceOwnerApp(context.getPackageName());
+        store.releasing(false);
+    }
+
+    /** Finishes the release after the wait, also if the app is no longer open by then. */
+    private static void comeBack(Context app) {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> release(app), RELEASE_WAIT);
+        step("come back", () -> app.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + RELEASE_WAIT + 5_000,
+            PendingIntent.getBroadcast(app, 0, new Intent(app, BootReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)));
     }
 
     private static void close(Context context) {
@@ -147,6 +195,7 @@ final class PhoneLock {
         ComponentName admin = AdminReceiver.name(context);
         // Each step on its own: a phone maker that lacks one must not lose the rest.
         offer(context, true);
+        new Store(context).givenBack(false);
         grant(context, CALLS);
         step("SMS app", () -> smsApp(context, true));
         grant(context, SMS);
