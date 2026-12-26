@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.UserManager;
 import android.provider.Telephony;
@@ -98,6 +99,22 @@ final class PhoneLock {
         if (!next.isEmpty()) policy(context).setDefaultSmsApplication(AdminReceiver.name(context), next);
     }
 
+    static final String HOME = ".Home", CALLS_APP = ".Calls";
+
+    static ComponentName alias(Context context, String name) {
+        return new ComponentName(context.getPackageName(), context.getPackageName() + name);
+    }
+
+    /**
+     * Whether this app can be chosen as the home screen and the phone and SMS app. Withdrawn when the device is
+     * given back: Android then returns to its own apps instead of staying with this one until it is uninstalled.
+     */
+    private static void offer(Context context, boolean yes) {
+        for (String name : new String[] {HOME, CALLS_APP}) step("offer " + name, () -> context.getPackageManager().setComponentEnabledSetting(
+            alias(context, name), yes ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP));
+    }
+
     /** What the panel shows: "full", "kiosk" or "off". */
     static String state(Context context) {
         boolean pinned = context.getSystemService(ActivityManager.class).getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_LOCKED;
@@ -110,6 +127,7 @@ final class PhoneLock {
         if (released && isOwner(context)) {
             store.locked(false);
             open(context);
+            offer(context, false);
             // From here on the phone is an ordinary phone again. Undoing this needs a new setup.
             policy(context).clearDeviceOwnerApp(context.getPackageName());
         } else if (store.locked() != locked) {
@@ -128,6 +146,7 @@ final class PhoneLock {
         DevicePolicyManager policy = policy(context);
         ComponentName admin = AdminReceiver.name(context);
         // Each step on its own: a phone maker that lacks one must not lose the rest.
+        offer(context, true);
         grant(context, CALLS);
         step("SMS app", () -> smsApp(context, true));
         grant(context, SMS);
@@ -147,7 +166,7 @@ final class PhoneLock {
         home.addCategory(Intent.CATEGORY_DEFAULT);
         step("home", () -> {
             policy.clearPackagePersistentPreferredActivities(admin, context.getPackageName());
-            policy.addPersistentPreferredActivity(admin, home, new ComponentName(context, MainActivity.class));
+            policy.addPersistentPreferredActivity(admin, home, alias(context, HOME));
         });
         step("status bar", () -> policy.setStatusBarDisabled(admin, true));
         step("camera", () -> policy.setCameraDisabled(admin, true));

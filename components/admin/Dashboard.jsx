@@ -180,6 +180,7 @@ export default function Dashboard({ user, portal: portalKey, person = "", own = 
         <span className="admin-profile-avatar" aria-hidden="true">{(user.name || user.username).slice(0, 1).toUpperCase()}</span>
         <span><strong>{user.name || user.username}</strong><small>{roleLabels[user.role]}{user.organization ? " · " + user.organization : ""}</small></span>
       </div>
+      {own && (user.permissions || []).includes("app.only") && <a className="admin-sidebar-site" href="/work">My clients and calls dashboard →</a>}
       {!pageOnly && <InstallApp path={portal.path} name={portal.app} />}
       {!pageOnly && <a className="admin-sidebar-site" href="/admin/app">Get the apps ↗</a>}
       {portalFor(user) === "/admin" && user.role !== "owner" && <a className="admin-sidebar-site" href={portalKey === "admin" ? "/staff" : "/admin"}>{portalKey === "admin" ? "Open my staff page ↗" : "Open the admin portal ↗"}</a>}

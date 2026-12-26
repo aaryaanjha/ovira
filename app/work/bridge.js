@@ -76,7 +76,11 @@
     },
     async send(id, method, resource, query, body) {
       const answer = await send(method, resource + (query ? "?id=" + encodeURIComponent(query) : ""), JSON.parse(body || "{}"));
-      if (resource === "logout") write(tokenKey, "");
+      if (resource === "logout") {
+        write(tokenKey, "");
+        // Signing in at Staff login also signed in to the person's own page: leave nothing open behind.
+        await fetch("/api/admin/session", { method: "DELETE" }).catch(() => {});
+      }
       reply(id, answer);
     },
   };

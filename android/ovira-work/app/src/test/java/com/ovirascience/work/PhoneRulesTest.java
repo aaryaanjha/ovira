@@ -2,12 +2,15 @@ package com.ovirascience.work;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.UserManager;
 import android.telecom.DisconnectCause;
 import org.junit.Before;
@@ -28,6 +31,31 @@ public class PhoneRulesTest {
         context = RuntimeEnvironment.getApplication();
         policy = PhoneLock.policy(context);
         admin = AdminReceiver.name(context);
+    }
+
+    @Test public void aDeviceThatIsGivenBackGoesBackToItsOwnHomeAndPhoneApps() {
+        shadowOf(policy).setDeviceOwner(admin);
+        new Store(context).locked(true);
+        PhoneLock.apply(context);
+        for (String name : new String[] {PhoneLock.HOME, PhoneLock.CALLS_APP})
+            assertEquals(name, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, context.getPackageManager().getComponentEnabledSetting(PhoneLock.alias(context, name)));
+        PhoneLock.follow(context, false, true);
+        assertTrue(policy.getUserRestrictions(admin) == null || policy.getUserRestrictions(admin).isEmpty());
+        for (String name : new String[] {PhoneLock.HOME, PhoneLock.CALLS_APP})
+            assertEquals(name, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, context.getPackageManager().getComponentEnabledSetting(PhoneLock.alias(context, name)));
+    }
+
+    @Test public void aLockedDeviceOpensTheAppByItselfAfterARestart() {
+        Intent boot = new Intent(Intent.ACTION_BOOT_COMPLETED);
+        new Store(context).locked(true);
+        new BootReceiver().onReceive(context, boot);
+        assertNull("an ordinary phone is left alone", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity());
+        shadowOf(policy).setDeviceOwner(admin);
+        new BootReceiver().onReceive(context, boot);
+        assertEquals(MainActivity.class.getName(), shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity().getComponent().getClassName());
+        new Store(context).locked(false);
+        new BootReceiver().onReceive(context, boot);
+        assertNull("an unlocked device keeps its own home screen", shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity());
     }
 
     @Test public void onlyEmergencyNumbersCanBeDialled() {
