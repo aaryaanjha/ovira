@@ -45,7 +45,7 @@ export default function SiteFooter({ contact, socials = [] }) {
         </nav>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} OVIRA. All rights reserved.</span>
-          <span className="footer-legal"><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a><CookieSettingsLink /></span>
+          <span className="footer-legal"><a href="/staff" rel="nofollow">Staff login</a><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a><CookieSettingsLink /></span>
         </div>
       </div>
     </footer>

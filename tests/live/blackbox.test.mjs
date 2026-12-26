@@ -62,8 +62,9 @@ describe("a care executive signed in on their own page", () => {
     for (const [method, resource, body] of writing) assert.equal((await site.ask("/api/admin/" + resource, { method, body, cookie })).status, 401, method + " " + resource);
   });
   test("not another person's page", async () => assert.equal((await site.ask("/api/admin/my-space?person=manager", { cookie })).status, 403));
-  test("is sent away from the portals", async () => {
-    for (const address of ["/admin", "/staff"]) { const answer = await site.ask(address, { cookie }); assert.ok(answer.status === 200); assert.doesNotMatch(answer.text, /All enquiries|Sign out/); }
+  test("is sent away from the admin portal, and from /staff to their own page", async () => {
+    const admin = await site.ask("/admin", { cookie }); assert.equal(admin.status, 200); assert.doesNotMatch(admin.text, /All enquiries|Sign out/);
+    const staff = await site.ask("/staff", { cookie }); assert.equal(staff.status, 307); assert.equal(staff.headers.get("location"), "/staff/yash");
   });
   test("another website cannot write with it", async () => assert.equal((await site.ask("/api/admin/my-space", { method: "POST", body: { action: "add", title: "x" }, cookie, origin: "https://evil.test" })).status, 403));
 });
